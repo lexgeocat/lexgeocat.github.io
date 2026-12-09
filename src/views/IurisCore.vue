@@ -195,14 +195,28 @@ const guirnaldasActivas = computed(() =>
   ),
 )
 
+function coincideAplicarCard(aplicarA: string | undefined, esDest: boolean, planId: string): boolean {
+  if (!aplicarA || aplicarA === 'alternado') return false
+  if (aplicarA === 'todas') return true
+  if (aplicarA === 'destacado') return esDest
+  if (aplicarA === `plan:${planId}`) return true
+  if (aplicarA.startsWith('planes:')) {
+    return aplicarA
+      .slice(7)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .includes(planId)
+  }
+  return false
+}
+
 function resolverAdornosCard(idx: number, esDest: boolean, planId: string): AdornoPromoItem[] {
   const adornos = promoVisualActiva.value?.promo?.adornos ?? []
   const cardAd = adornos.filter((a) => a.ubicacion !== 'guirnalda' && a.url)
   const res: AdornoPromoItem[] = []
   for (const a of cardAd) {
-    if (a.aplicarA === `plan:${planId}`) res.push(a)
-    else if (a.aplicarA === 'destacado' && esDest) res.push(a)
-    else if (a.aplicarA === 'todas') res.push(a)
+    if (coincideAplicarCard(a.aplicarA, esDest, planId)) res.push(a)
   }
   const alts = cardAd.filter((a) => a.aplicarA === 'alternado')
   if (alts.length > 0) {
