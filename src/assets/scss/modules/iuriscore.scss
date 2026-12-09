@@ -825,19 +825,21 @@
 .ic-plan-precio {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 4px 8px;
   flex-wrap: wrap;
 
   strong {
-    font-size: 2.15rem;
-    line-height: 1.05;
+    font-size: clamp(1.38rem, 1.8vw, 1.72rem);
+    line-height: 1.08;
     color: var(--primario-texto);
     font-family: var(--font-heading);
+    white-space: nowrap;
   }
 
   span {
     font-size: var(--fs-sm);
     color: var(--texto-3);
+    white-space: nowrap;
   }
 
   &.dinero strong {

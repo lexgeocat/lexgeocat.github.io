@@ -41,6 +41,7 @@ interface CuponPromoInfo {
     titulo?: string
     mensaje?: string
     tema?: string
+    planesAplicables?: string[]
     adornos?: AdornoPromoItem[]
   } | null
 }
@@ -211,25 +212,51 @@ function coincideAplicarCard(aplicarA: string | undefined, esDest: boolean, plan
   return false
 }
 
+function obtenerPlanesElegiblesCupon(cupon: CuponPromoInfo | null | undefined): string[] | null {
+  if (!cupon?.promo) return null
+  const exp = cupon.promo.planesAplicables
+  if (Array.isArray(exp) && exp.length > 0) {
+    const limp = exp.map((s) => String(s || '').trim()).filter(Boolean)
+    if (!limp.length || limp.includes('todos')) return null
+    return limp
+  }
+  const set = new Set<string>()
+  for (const a of (cupon.promo.adornos ?? []).filter((x) => x.ubicacion !== 'guirnalda')) {
+    const ap = String(a.aplicarA || '')
+    if (ap.startsWith('plan:') && ap.slice(5).trim()) set.add(ap.slice(5).trim())
+    else if (ap.startsWith('planes:')) {
+      ap.slice(7)
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .forEach((x) => set.add(x))
+    }
+  }
+  return set.size > 0 ? Array.from(set) : null
+}
+
+function cuponAplicaAPlan(cupon: CuponPromoInfo | null | undefined, planId: string): boolean {
+  if (!cupon) return false
+  const lista = obtenerPlanesElegiblesCupon(cupon)
+  if (!lista) return true
+  return lista.includes(planId)
+}
+
 function esCardOfertaSeleccionada(planId: string, esDest: boolean): boolean {
   const fuente = cuponActivo.value || promoVisualActiva.value
   if (!fuente) return false
   const conCupo = fuente.ilimitado || Number(fuente.restantes ?? 1) > 0
   if (!conCupo) return false
-  const cardAd = (fuente.promo?.adornos ?? []).filter((a) => a.ubicacion !== 'guirnalda')
-  const explicitos = cardAd.filter(
-    (a) => a.aplicarA.startsWith('plan:') || a.aplicarA.startsWith('planes:'),
-  )
-  if (explicitos.length > 0) {
-    return explicitos.some((a) => coincideAplicarCard(a.aplicarA, esDest, planId))
-  }
+  const lista = obtenerPlanesElegiblesCupon(fuente)
+  if (lista) return lista.includes(planId)
   return (cuponActivo.value?.descuento_pct ?? 0) > 0 || esDest
 }
 
-function tieneMontoDinero(planId: string, esDest: boolean): boolean {
-  if (esCardOfertaSeleccionada(planId, esDest)) return true
+function tieneMontoDinero(planId: string): boolean {
   const ca = cuponActivo.value
-  return Boolean(ca && ca.descuento_pct > 0 && (ca.ilimitado || Number(ca.restantes ?? 1) > 0))
+  if (!ca || ca.descuento_pct <= 0) return false
+  const conCupo = ca.ilimitado || Number(ca.restantes ?? 1) > 0
+  return conCupo && cuponAplicaAPlan(ca, planId)
 }
 
 function resolverAdornosCard(idx: number, esDest: boolean, planId: string): AdornoPromoItem[] {
@@ -316,7 +343,12 @@ function precioPlan(p: PlanCatalogo) {
   const m = modalidadActiva.value
   const eq = esEst ? 1 : (m?.max_equipos ?? 1)
   const descVol = esEst ? 0 : (m?.descuento_pct ?? 0)
-  const descCupon = cuponActivo.value?.descuento_pct ?? 0
+  const aplicaCupon = Boolean(
+    cuponActivo.value &&
+      (cuponActivo.value.ilimitado || Number(cuponActivo.value.restantes ?? 1) > 0) &&
+      cuponAplicaAPlan(cuponActivo.value, p.id),
+  )
+  const descCupon = aplicaCupon ? (cuponActivo.value?.descuento_pct ?? 0) : 0
   const bruto = p.precio_base_bs * eq
   const conVol = Math.round(bruto * (1 - descVol / 100) * 100) / 100
   const total = Math.round(bruto * (1 - descVol / 100) * (1 - descCupon / 100) * 100) / 100
@@ -351,7 +383,8 @@ function precioPlan(p: PlanCatalogo) {
 
 function linkComprar(planId: string): string {
   const modEf = planId.startsWith('est_') ? 'individual' : modSelId.value
-  const cuponQ = cuponActivo.value?.codigo
+  const aplica = Boolean(cuponActivo.value?.codigo && cuponAplicaAPlan(cuponActivo.value, planId))
+  const cuponQ = aplica && cuponActivo.value?.codigo
     ? `&cupon=${encodeURIComponent(cuponActivo.value.codigo)}`
     : ''
   return `${SITE.iuriscore.comprar}?plan=${encodeURIComponent(planId)}&mod=${encodeURIComponent(modEf)}${cuponQ}`
@@ -1337,7 +1370,7 @@ onUnmounted(() => {
           <h3 class="ic-plan-nombre">
             {{ p.nombre }}
           </h3>
-          <div :class="['ic-plan-precio', { dinero: tieneMontoDinero(p.id, p.id === 'pro_anual' || p.id === 'est_semestral') }]">
+          <div :class="['ic-plan-precio', { dinero: tieneMontoDinero(p.id) }]">
             <span
               v-if="precioPlan(p).descCupon > 0"
               class="ic-precio-tachado"
@@ -1345,7 +1378,7 @@ onUnmounted(() => {
             <strong>Bs {{ precioPlan(p).equiv }}</strong>
             <span>{{ precioPlan(p).esPerp ? 'pago único' : '/ mes' }}</span>
           </div>
-          <p :class="['ic-plan-facturado', { dinero: tieneMontoDinero(p.id, p.id === 'pro_anual' || p.id === 'est_semestral') }]">
+          <p :class="['ic-plan-facturado', { dinero: tieneMontoDinero(p.id) }]">
             <template v-if="precioPlan(p).esPerp">
               Vitalicia v1.x · {{ precioPlan(p).eq }}
               {{ precioPlan(p).eq === 1 ? 'puesto PC + Android' : 'puestos PC + Android' }}
