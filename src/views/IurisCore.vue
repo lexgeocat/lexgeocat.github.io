@@ -211,6 +211,27 @@ function coincideAplicarCard(aplicarA: string | undefined, esDest: boolean, plan
   return false
 }
 
+function esCardOfertaSeleccionada(planId: string, esDest: boolean): boolean {
+  const fuente = cuponActivo.value || promoVisualActiva.value
+  if (!fuente) return false
+  const conCupo = fuente.ilimitado || Number(fuente.restantes ?? 1) > 0
+  if (!conCupo) return false
+  const cardAd = (fuente.promo?.adornos ?? []).filter((a) => a.ubicacion !== 'guirnalda')
+  const explicitos = cardAd.filter(
+    (a) => a.aplicarA.startsWith('plan:') || a.aplicarA.startsWith('planes:'),
+  )
+  if (explicitos.length > 0) {
+    return explicitos.some((a) => coincideAplicarCard(a.aplicarA, esDest, planId))
+  }
+  return (cuponActivo.value?.descuento_pct ?? 0) > 0 || esDest
+}
+
+function tieneMontoDinero(planId: string, esDest: boolean): boolean {
+  if (esCardOfertaSeleccionada(planId, esDest)) return true
+  const ca = cuponActivo.value
+  return Boolean(ca && ca.descuento_pct > 0 && (ca.ilimitado || Number(ca.restantes ?? 1) > 0))
+}
+
 function resolverAdornosCard(idx: number, esDest: boolean, planId: string): AdornoPromoItem[] {
   const adornos = promoVisualActiva.value?.promo?.adornos ?? []
   const cardAd = adornos.filter((a) => a.ubicacion !== 'guirnalda' && a.url)
@@ -1273,7 +1294,10 @@ onUnmounted(() => {
           :key="p.id"
           :class="[
             'ic-plan-card',
-            { destacado: p.id === 'pro_anual' || p.id === 'est_semestral' },
+            {
+              destacado: p.id === 'pro_anual' || p.id === 'est_semestral',
+              'oferta-sel': esCardOfertaSeleccionada(p.id, p.id === 'pro_anual' || p.id === 'est_semestral'),
+            },
           ]"
         >
           <div
@@ -1285,7 +1309,7 @@ onUnmounted(() => {
               v-for="orn in resolverAdornosCard(idx, p.id === 'pro_anual' || p.id === 'est_semestral', p.id)"
               :key="orn.id"
               :class="['ic-orn', `ic-orn-${orn.ubicacion}`]"
-              :style="orn.escala && orn.escala !== 1 ? { transform: `scale(${orn.escala})` } : undefined"
+              :style="orn.escala && orn.escala !== 1 ? { '--ic-orn-scale': String(orn.escala) } : undefined"
             >
               <img
                 :src="orn.url"
@@ -1313,7 +1337,7 @@ onUnmounted(() => {
           <h3 class="ic-plan-nombre">
             {{ p.nombre }}
           </h3>
-          <div class="ic-plan-precio">
+          <div :class="['ic-plan-precio', { dinero: tieneMontoDinero(p.id, p.id === 'pro_anual' || p.id === 'est_semestral') }]">
             <span
               v-if="precioPlan(p).descCupon > 0"
               class="ic-precio-tachado"
@@ -1321,7 +1345,7 @@ onUnmounted(() => {
             <strong>Bs {{ precioPlan(p).equiv }}</strong>
             <span>{{ precioPlan(p).esPerp ? 'pago único' : '/ mes' }}</span>
           </div>
-          <p class="ic-plan-facturado">
+          <p :class="['ic-plan-facturado', { dinero: tieneMontoDinero(p.id, p.id === 'pro_anual' || p.id === 'est_semestral') }]">
             <template v-if="precioPlan(p).esPerp">
               Vitalicia v1.x · {{ precioPlan(p).eq }}
               {{ precioPlan(p).eq === 1 ? 'puesto PC + Android' : 'puestos PC + Android' }}
