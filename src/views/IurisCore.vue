@@ -42,6 +42,8 @@ interface CuponPromoInfo {
     mensaje?: string
     tema?: string
     planesAplicables?: string[]
+    descuentoEstudiantesPct?: number | null
+    descuentosPorPlan?: Record<string, number>
     adornos?: AdornoPromoItem[]
   } | null
 }
@@ -252,11 +254,34 @@ function esCardOfertaSeleccionada(planId: string, esDest: boolean): boolean {
   return (cuponActivo.value?.descuento_pct ?? 0) > 0 || esDest
 }
 
+function resolverDescCuponParaPlan(cupon: CuponPromoInfo | null | undefined, planId: string): number {
+  if (!cupon || !cuponAplicaAPlan(cupon, planId)) return 0
+  const porPlan = cupon.promo?.descuentosPorPlan
+  if (porPlan && typeof porPlan[planId] === 'number' && porPlan[planId] > 0) {
+    return Math.min(80, Math.round(porPlan[planId]))
+  }
+  const estPct = cupon.promo?.descuentoEstudiantesPct
+  if (planId.startsWith('est_') && typeof estPct === 'number' && estPct > 0) {
+    return Math.min(80, Math.round(estPct))
+  }
+  return Math.min(80, Math.round(Number(cupon.descuento_pct || 0)))
+}
+
+function etiquetaDescCupon(cupon: CuponPromoInfo | null | undefined): string {
+  if (!cupon) return ''
+  const b = Math.round(Number(cupon.descuento_pct || 0))
+  const est = cupon.promo?.descuentoEstudiantesPct
+  if (typeof est === 'number' && est > 0 && est !== b) {
+    return `-${b}% Abogados/Estudios · -${Math.round(est)}% Estudiantes`
+  }
+  return `-${b}% adicional`
+}
+
 function tieneMontoDinero(planId: string): boolean {
   const ca = cuponActivo.value
-  if (!ca || ca.descuento_pct <= 0) return false
+  if (!ca) return false
   const conCupo = ca.ilimitado || Number(ca.restantes ?? 1) > 0
-  return conCupo && cuponAplicaAPlan(ca, planId)
+  return conCupo && resolverDescCuponParaPlan(ca, planId) > 0
 }
 
 function resolverAdornosCard(idx: number, esDest: boolean, planId: string): AdornoPromoItem[] {
@@ -343,12 +368,10 @@ function precioPlan(p: PlanCatalogo) {
   const m = modalidadActiva.value
   const eq = esEst ? 1 : (m?.max_equipos ?? 1)
   const descVol = esEst ? 0 : (m?.descuento_pct ?? 0)
-  const aplicaCupon = Boolean(
-    cuponActivo.value &&
-      (cuponActivo.value.ilimitado || Number(cuponActivo.value.restantes ?? 1) > 0) &&
-      cuponAplicaAPlan(cuponActivo.value, p.id),
-  )
-  const descCupon = aplicaCupon ? (cuponActivo.value?.descuento_pct ?? 0) : 0
+  const descCupon =
+    cuponActivo.value && (cuponActivo.value.ilimitado || Number(cuponActivo.value.restantes ?? 1) > 0)
+      ? resolverDescCuponParaPlan(cuponActivo.value, p.id)
+      : 0
   const bruto = p.precio_base_bs * eq
   const conVol = Math.round(bruto * (1 - descVol / 100) * 100) / 100
   const total = Math.round(bruto * (1 - descVol / 100) * (1 - descCupon / 100) * 100) / 100
@@ -1203,7 +1226,7 @@ onUnmounted(() => {
               class="ic-cupon-chip"
               @click="validarYAplicarCupon(cd.codigo)"
             >
-              {{ cd.codigo }} · -{{ cd.descuento_pct }}% ({{ cd.ilimitado ? 'Ilimitado' : `Quedan ${cd.restantes}` }})
+              {{ cd.codigo }} · {{ etiquetaDescCupon(cd) }} ({{ cd.ilimitado ? 'Ilimitado' : `Quedan ${cd.restantes}` }})
             </button>
           </div>
         </div>
@@ -1238,7 +1261,7 @@ onUnmounted(() => {
         >
           <template v-if="cuponActivo">
             <span class="ic-cupon-ok">
-              ✓ Cupón <code>{{ cuponActivo.codigo }}</code> aplicado: -{{ cuponActivo.descuento_pct }}% adicional
+              ✓ Cupón <code>{{ cuponActivo.codigo }}</code> aplicado: {{ etiquetaDescCupon(cuponActivo) }}
             </span>
             <span class="ic-plan-ahorro">
               {{
