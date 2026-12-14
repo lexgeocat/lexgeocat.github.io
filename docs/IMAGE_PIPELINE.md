@@ -64,7 +64,7 @@ Action procesa, optimiza y mueve los archivos al árbol de assets de Vite.
 - **JWT**: `await getSupabase().auth.getSession()` → `data.session?.access_token`. Sin token la llamada se rechaza con "Sesión expirada".
 - **Request**:
   ```
-  POST https://stats.lexgeocat.workers.dev/upload-image
+  POST https://stats.1702.workers.dev/upload-image
   Authorization: Bearer <jwt>
   Content-Type: multipart/form-data
   [file, destino=normativa]
@@ -75,7 +75,7 @@ Action procesa, optimiza y mueve los archivos al árbol de assets de Vite.
 
 ### 2.2. Worker → raw-uploads/
 
-El Worker (no en este repo, en `stats.lexgeocat.workers.dev`):
+El Worker (no en este repo, en `stats.1702.workers.dev`):
 1. Valida el JWT contra `GET {SUPABASE_URL}/auth/v1/user`.
 2. Revalida tipo + tamaño (server-side, no se confía en el cliente).
 3. Sube el archivo crudo vía Contents API a `raw-uploads/normativa/<timestamp>-<safeName>.<ext>`.

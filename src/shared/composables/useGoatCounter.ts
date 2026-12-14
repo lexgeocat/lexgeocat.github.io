@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 
-const WORKER_BASE = 'https://stats.lexgeocat.workers.dev'
+const WORKER_BASE = 'https://stats.1702.workers.dev'
 export const FLAG_CDN = 'https://flagcdn.com/16x12/'
 const MAX_FLAGS = 6
 

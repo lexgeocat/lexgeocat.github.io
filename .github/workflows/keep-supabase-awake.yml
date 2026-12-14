@@ -23,4 +23,4 @@ jobs:
       - name: Ping IurisCore Licencias + Supabase (respaldo)
         run: |
           curl -fsS -w "IurisCore Worker: %{http_code}\n" \
-            "https://iuriscore-licencias.lexgeocat.workers.dev/health?db=1"
+            "https://iuriscore.1702.workers.dev/health?db=1"
