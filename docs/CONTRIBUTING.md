@@ -5,11 +5,15 @@
 ```bash
 npm run dev          # servidor de desarrollo Vite
 npm run build        # build producción
+npm run build:blogger # regenera y valida dist/blogspot.xml (tema del blog)
 npm run typecheck    # vue-tsc --noEmit
 npm run lint         # eslint + --fix
 npm run lint:css     # stylelint
 npm run prebuild     # genera sitemap-lgc.xml
 ```
+
+El flujo completo del tema de Blogger (qué editar, validaciones y cómo subirlo)
+está en [BLOGGER_THEME.md](./BLOGGER_THEME.md).
 
 ## Antes de hacer push
 
