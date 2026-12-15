@@ -236,10 +236,22 @@ const guirnaldasActivas = computed(() => {
 })
 
 const descuentoEstudiantePct = computed(() => {
-  const proM = planes.value.find((p) => p.id === 'pro_mensual')?.precio_base_bs ?? 59
-  const estM = planes.value.find((p) => p.id === 'est_mensual')?.precio_base_bs ?? 41
-  if (proM <= 0) return 30
-  return Math.max(0, Math.round((1 - estM / proM) * 100))
+  const pares: Array<[string, string]> = [
+    ['pro_mensual', 'est_mensual'],
+    ['pro_semestral', 'est_semestral'],
+    ['pro_anual', 'est_anual'],
+  ]
+  const pcts: number[] = []
+  for (const [proId, estId] of pares) {
+    const pro = planes.value.find((p) => p.id === proId)?.precio_base_bs
+    const est = planes.value.find((p) => p.id === estId)?.precio_base_bs
+    if (pro && est && pro > 0) {
+      pcts.push((1 - est / pro) * 100)
+    }
+  }
+  if (!pcts.length) return 30
+  const promedio = pcts.reduce((acc, x) => acc + x, 0) / pcts.length
+  return Math.max(0, Math.round(promedio))
 })
 
 const ahorroPerpetuaVs3AniosPct = computed(() => {
