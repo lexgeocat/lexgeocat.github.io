@@ -41,6 +41,8 @@ interface CuponPromoInfo {
     titulo?: string
     mensaje?: string
     tema?: string
+    vigenteDesde?: string
+    vigenteHasta?: string
     planesAplicables?: string[]
     descuentoEstudiantesPct?: number | null
     descuentosPorPlan?: Record<string, number>
@@ -75,7 +77,7 @@ interface InfoActualizacion {
 interface MediaGaleriaItem {
   id: string
   key: string
-  tipo: 'portada_pc' | 'portada_movil' | 'captura_pc' | 'captura_movil'
+  tipo: 'portada_pc' | 'portada_movil' | 'captura_pc' | 'captura_movil' | 'hero_video'
   titulo: string
   descripcion: string
   orden: number
@@ -133,7 +135,7 @@ const PLANES_RESPALDO: PlanCatalogo[] = [
     nombre: 'Estudiante Mensual',
     duracion_dias: 30,
     gracia_offline_dias: 15,
-    precio_base_bs: 29,
+    precio_base_bs: 41,
     activo: true,
   },
   {
@@ -141,7 +143,7 @@ const PLANES_RESPALDO: PlanCatalogo[] = [
     nombre: 'Estudiante Semestral',
     duracion_dias: 180,
     gracia_offline_dias: 30,
-    precio_base_bs: 129,
+    precio_base_bs: 188,
     activo: true,
   },
   {
@@ -149,7 +151,7 @@ const PLANES_RESPALDO: PlanCatalogo[] = [
     nombre: 'Estudiante Anual',
     duracion_dias: 365,
     gracia_offline_dias: 30,
-    precio_base_bs: 219,
+    precio_base_bs: 314,
     activo: true,
   },
 ]
@@ -188,15 +190,64 @@ const ORDEN_PRO = ['pro_mensual', 'pro_trimestral', 'pro_semestral', 'pro_anual'
 const ORDEN_EST = ['est_mensual', 'est_semestral', 'est_anual']
 
 const promoVisualActiva = computed<CuponPromoInfo | null>(() => {
-  if (cuponActivo.value?.promo?.adornos?.length) return cuponActivo.value
+  if (cuponActivo.value?.promo) return cuponActivo.value
   return cuponesDestacados.value[0] ?? null
 })
 
-const guirnaldasActivas = computed(() =>
-  (promoVisualActiva.value?.promo?.adornos ?? []).filter(
-    (a) => a.ubicacion === 'guirnalda' && a.url,
-  ),
+function parsearFechaVigencia(valor: string | undefined, finDeDia: boolean): Date | null {
+  const txt = String(valor || '').trim()
+  if (!txt) return null
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(txt)
+    ? `${txt}T${finDeDia ? '23:59:59.999' : '00:00:00.000'}`
+    : txt
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+function esTemaPromoVigente(promo: CuponPromoInfo['promo'] | null | undefined): boolean {
+  if (!promo) return false
+  const tema = promo.tema || 'oro'
+  const tieneRango = Boolean((promo.vigenteDesde || '').trim() || (promo.vigenteHasta || '').trim())
+  const esEstacional = tema === 'navidad' || tema === 'blackfriday' || tema === 'cyber' || tema === 'fuego'
+  if (esEstacional && !tieneRango) return false
+  const ahora = new Date()
+  const desde = parsearFechaVigencia(promo.vigenteDesde, false)
+  const hasta = parsearFechaVigencia(promo.vigenteHasta, true)
+  if (desde && ahora < desde) return false
+  if (hasta && ahora > hasta) return false
+  return true
+}
+
+function sonAdornosVigentes(promo: CuponPromoInfo['promo'] | null | undefined): boolean {
+  if (!promo?.adornos?.length) return false
+  const tieneRango = Boolean((promo.vigenteDesde || '').trim() || (promo.vigenteHasta || '').trim())
+  if (!tieneRango) return false
+  return esTemaPromoVigente(promo)
+}
+
+const bannerPromoVisible = computed(() =>
+  Boolean(promoVisualActiva.value && esTemaPromoVigente(promoVisualActiva.value.promo)),
 )
+
+const guirnaldasActivas = computed(() => {
+  const promo = promoVisualActiva.value?.promo
+  if (!sonAdornosVigentes(promo)) return []
+  return (promo?.adornos ?? []).filter((a) => a.ubicacion === 'guirnalda' && a.url)
+})
+
+const descuentoEstudiantePct = computed(() => {
+  const proM = planes.value.find((p) => p.id === 'pro_mensual')?.precio_base_bs ?? 59
+  const estM = planes.value.find((p) => p.id === 'est_mensual')?.precio_base_bs ?? 41
+  if (proM <= 0) return 30
+  return Math.max(0, Math.round((1 - estM / proM) * 100))
+})
+
+const ahorroPerpetuaVs3AniosPct = computed(() => {
+  const proM = planes.value.find((p) => p.id === 'pro_mensual')?.precio_base_bs ?? 59
+  const perp = planes.value.find((p) => p.id === 'perpetua')?.precio_base_bs ?? 1290
+  if (proM <= 0) return 39
+  return Math.max(0, Math.round((1 - perp / (proM * 36)) * 100))
+})
 
 function coincideAplicarCard(aplicarA: string | undefined, esDest: boolean, planId: string): boolean {
   if (!aplicarA || aplicarA === 'alternado') return false
@@ -247,6 +298,7 @@ function cuponAplicaAPlan(cupon: CuponPromoInfo | null | undefined, planId: stri
 function esCardOfertaSeleccionada(planId: string, esDest: boolean): boolean {
   const fuente = cuponActivo.value || promoVisualActiva.value
   if (!fuente) return false
+  if (!cuponActivo.value && !esTemaPromoVigente(fuente.promo)) return false
   const conCupo = fuente.ilimitado || Number(fuente.restantes ?? 1) > 0
   if (!conCupo) return false
   const lista = obtenerPlanesElegiblesCupon(fuente)
@@ -285,7 +337,9 @@ function tieneMontoDinero(planId: string): boolean {
 }
 
 function resolverAdornosCard(idx: number, esDest: boolean, planId: string): AdornoPromoItem[] {
-  const adornos = promoVisualActiva.value?.promo?.adornos ?? []
+  const promo = promoVisualActiva.value?.promo
+  if (!sonAdornosVigentes(promo)) return []
+  const adornos = promo?.adornos ?? []
   const cardAd = adornos.filter((a) => a.ubicacion !== 'guirnalda' && a.url)
   const res: AdornoPromoItem[] = []
   for (const a of cardAd) {
@@ -316,6 +370,10 @@ const planesVisibles = computed(() => {
     .filter((p) => p.activo && (tipoTarifa.value === 'estudiante' ? p.id.startsWith(pref) : p.id.startsWith(pref) || p.id === 'perpetua'))
     .sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id))
 })
+
+const heroVideo = computed(
+  () => galeriaMedia.value.find((i) => i.tipo === 'hero_video') ?? null,
+)
 
 const portadaPc = computed(
   () => galeriaMedia.value.find((i) => i.tipo === 'portada_pc') ?? null,
@@ -384,7 +442,7 @@ function precioPlan(p: PlanCatalogo) {
   const equiv = esPerp ? fmtBs(total) : equivNum % 1 === 0 ? String(equivNum) : equivNum.toFixed(1)
   const baseMensual =
     planes.value.find((x) => x.id === (esEst ? 'est_mensual' : 'pro_mensual'))?.precio_base_bs ??
-    (esEst ? 29 : 59)
+    (esEst ? 41 : 59)
   const ahorroMensualPct =
     meses > 1 ? Math.round((1 - p.precio_base_bs / (baseMensual * meses)) * 100) : 0
   return {
@@ -471,18 +529,18 @@ function onKeyDown(e: KeyboardEvent) {
   }
 }
 
-const faqs = [
+const faqs = computed(() => [
   {
     q: '¿Mis expedientes y escritos se suben a servidores de terceros?',
     a: 'No. IurisCore utiliza arquitectura 100 % Local-First: tu base de datos SQLite y tus archivos viven en tu ordenador y en tu teléfono. Si decides activar la sincronización entre PC y Android, todo se cifra localmente con ChaCha20-Poly1305 antes de guardarse en la carpeta privada oculta (appDataFolder) de tu propio Google Drive.',
   },
   {
-    q: '¿La licencia funciona tanto en mi PC como en mi celular Android?',
-    a: 'Sí. Cada puesto de licencia habilita el uso en Windows y su cupo complementario en Android. Solo conecta tu misma cuenta de Google (o usa tu clave IC3) para activar automáticamente ambos dispositivos y mantener tus datos sincronizados.',
+    q: '¿Cómo funciona la IA jurídica integrada en el Redactor?',
+    a: 'Directamente dentro de IurisCore Redactor 1:1 puedes conectar tu propia API key (Gemini, OpenRouter, Groq, OpenAI o NVIDIA NIM, incluso en planes gratuitos) para redactar, argumentar y revisar escritos con contexto del expediente y reglas anti-alucinación, sin copiar y pegar en chats externos.',
   },
   {
-    q: '¿Cuántos datos gasta la sincronización PC ↔ Android?',
-    a: 'Utilizamos sincronización incremental diferencial (v2): al vincular o editar expedientes solo se envía o descarga la base de datos comprimida (~200-500 KB) y únicamente los archivos nuevos o modificados. Si borras un archivo, también se limpia en la nube.',
+    q: '¿La licencia funciona tanto en mi PC como en mi celular Android?',
+    a: 'Sí. Cada puesto de licencia habilita el uso en Windows y su cupo complementario en Android. Solo conecta tu misma cuenta de Google (o usa tu clave IC3) para activar automáticamente ambos dispositivos y mantener tus datos sincronizados.',
   },
   {
     q: '¿Funciona en computadoras antiguas con Windows 7 o sin internet?',
@@ -490,9 +548,63 @@ const faqs = [
   },
   {
     q: '¿Qué ocurre al vencer la prueba gratuita de 3 días o al renovar mi plan?',
-    a: 'Tus expedientes y documentos siempre se conservan intactos en tu dispositivo. Al finalizar los 3 días de prueba, el sistema te solicita activar un plan (Mensual, Trimestral, Semestral, Anual o Tarifa Estudiante -50 %). Si renuevas antes de vencer conservas un 15 % de descuento preferencial.',
+    a: `Tus expedientes y documentos siempre se conservan intactos en tu dispositivo. Al finalizar los 3 días de prueba, el sistema te solicita activar un plan (Mensual, Trimestral, Semestral, Anual o Tarifa Estudiante -${descuentoEstudiantePct.value} %). Si renuevas antes de vencer conservas un 15 % de descuento preferencial.`,
   },
-]
+])
+
+function bulletsDePlan(p: PlanCatalogo): string[] {
+  const esPerp = p.id === 'perpetua' || p.duracion_dias === null
+  const offlineDias = p.gracia_offline_dias ?? (esPerp ? 365 : 30)
+  const mapa: Record<string, string[]> = {
+    pro_mensual: [
+      'Ideal para empezar en casos reales sin compromiso largo',
+      `Hasta ${offlineDias} días continuos sin internet`,
+      'Renovación anticipada con -15 %',
+    ],
+    pro_trimestral: [
+      'Pensado para cubrir un ciclo procesal completo',
+      `Hasta ${offlineDias} días continuos sin internet`,
+      'Renovación anticipada con -15 %',
+    ],
+    pro_semestral: [
+      'Equilibrio ideal para ejercicio independiente continuo',
+      `Hasta ${offlineDias} días continuos sin internet`,
+      'Renovación anticipada con -15 %',
+    ],
+    pro_anual: [
+      'Menor costo mensual del catálogo profesional',
+      `Hasta ${offlineDias} días continuos sin internet`,
+      'Congela tarifa con -15 % al renovar antes de vencer',
+    ],
+    perpetua: [
+      'Uso indefinido de toda la serie v1.x sin cuotas',
+      `Hasta ${offlineDias} días continuos sin internet`,
+      'Descuento Estudio (-15 % a -35 %) y cupón acumulable',
+    ],
+    est_mensual: [
+      `Tarifa universitaria (-${descuentoEstudiantePct.value} %) · 1 PC + 1 Android`,
+      `Hasta ${offlineDias} días continuos sin internet`,
+      'Validación instantánea con C.I. y matrícula QR',
+    ],
+    est_semestral: [
+      'Cubre un semestre académico completo con ahorro extra',
+      `Hasta ${offlineDias} días continuos sin internet`,
+      'Renovación anticipada con -15 %',
+    ],
+    est_anual: [
+      'Año académico completo al menor costo universitario',
+      `Hasta ${offlineDias} días continuos sin internet`,
+      'Renovación anticipada con -15 %',
+    ],
+  }
+  return (
+    mapa[p.id] || [
+      esPerp ? 'Uso indefinido sin renovaciones' : `Vigencia de ${p.duracion_dias ?? 30} días`,
+      `Hasta ${offlineDias} días continuos sin internet`,
+      esPerp ? 'Descuento Estudio hasta -35 %' : 'Renovación anticipada con -15 %',
+    ]
+  )
+}
 
 function textoTamanoMb(mb: number | null | undefined): string {
   return mb ? `${Number(mb).toFixed(1)} MB` : 'Directo'
@@ -561,13 +673,14 @@ onUnmounted(() => {
           </div>
 
           <h1 class="ic-hero-title">
-            Tu despacho jurídico completo, rápido, offline y sincronizado.
+            Todo el contexto de tu estudio jurídico, rápido, offline y con IA integrada.
           </h1>
           <p class="ic-hero-sub">
-            <strong>IurisCore · Legal Hub</strong> integra expedientes, clientes, escritos, modelos
-            inteligentes en <strong>Redactor Forense 1:1</strong>, códigos en organigramas
-            interactivos y búsqueda de jurisprudencia boliviana (<strong>TSJ &amp; TCP</strong>)
-            con sincronización cifrada PC ↔ Android en tu propio Google Drive.
+            <strong>IurisCore · Legal Hub</strong> reúne expedientes,
+            <strong>Redactor Forense 1:1 con IA jurídica integrada</strong>, códigos en
+            <strong>organigramas</strong>, procesos en <strong>flujogramas</strong> y jurisprudencia
+            boliviana (<strong>TSJ &amp; TCP</strong>), con sincronización cifrada PC ↔ Android en
+            <strong>tu propio Google Drive</strong>.
           </p>
 
           <div class="ic-cta-row">
@@ -600,29 +713,49 @@ onUnmounted(() => {
               <i
                 aria-hidden="true"
                 class="fa-solid fa-circle-check"
-              /> Sin suscripciones ocultas
+              /> Nube propia cifrada (ChaCha20)
             </span>
             <span>
               <i
                 aria-hidden="true"
                 class="fa-solid fa-circle-check"
-              /> 100 % funcional sin internet
+              /> IA jurídica en el Redactor
             </span>
             <span>
               <i
                 aria-hidden="true"
                 class="fa-solid fa-circle-check"
-              /> Datos cifrados con ChaCha20
+              /> Windows 7 a 11 y Android Offline
             </span>
           </div>
         </div>
 
         <div
-          v-if="portadaPc || portadaMovil"
+          v-if="heroVideo || portadaPc || portadaMovil"
           class="ic-showcase-stage"
         >
+          <div
+            v-if="heroVideo"
+            class="ic-device-pc"
+          >
+            <div class="ic-device-pc-bar">
+              <span class="ic-dot" /><span class="ic-dot" /><span class="ic-dot" />
+              <span class="ic-device-title">IurisCore · Demostración en vivo</span>
+            </div>
+            <video
+              class="ic-device-pc-img"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              :poster="portadaPc?.url || ''"
+              :src="heroVideo.url"
+            />
+          </div>
+
           <button
-            v-if="portadaPc"
+            v-else-if="portadaPc"
             type="button"
             class="ic-device-pc"
             :aria-label="`Ampliar ${portadaPc.titulo}`"
@@ -705,13 +838,13 @@ onUnmounted(() => {
             <div class="ic-eco-item">
               <i
                 aria-hidden="true"
-                class="fa-solid fa-file-contract"
+                class="fa-solid fa-wand-magic-sparkles"
               />
               <div>
-                <strong>Redactor Forense con Impresión 1:1</strong>
+                <strong>Redactor Forense 1:1 + IA Jurídica</strong>
                 <span>
-                  Edita memoriales, minutas y contratos con variables automáticas del expediente e
-                  imprime en Carta, Oficio o A4 tal como ves en pantalla.
+                  Edita memoriales con impresión exacta Carta, Oficio o A4 y asistencia de IA
+                  multiproveedor (Gemini, OpenRouter, Groq, OpenAI) integrada en el editor.
                 </span>
               </div>
             </div>
@@ -721,10 +854,10 @@ onUnmounted(() => {
                 class="fa-solid fa-sitemap"
               />
               <div>
-                <strong>Normativa en Esquema, Organigrama y PDF</strong>
+                <strong>Normativa en Organigramas y Flujogramas</strong>
                 <span>
-                  Navega cualquier ley por título, capítulo y artículo con cita jurídica en un clic y
-                  mapas jerárquicos interactivos.
+                  Navega leyes en árbol jerárquico con cita jurídica en un clic y modela procesos
+                  paso a paso para escritorio y móvil.
                 </span>
               </div>
             </div>
@@ -744,13 +877,13 @@ onUnmounted(() => {
             <div class="ic-eco-item">
               <i
                 aria-hidden="true"
-                class="fa-solid fa-cloud-arrow-up"
+                class="fa-solid fa-shield-halved"
               />
               <div>
-                <strong>Sincronización Incremental Inteligente</strong>
+                <strong>Tu Propia Nube Cifrada en Google Drive</strong>
                 <span>
-                  Transfiere solo los cambios nuevos entre ordenador y celular ahorrando datos y
-                  tiempo, cifrado de extremo a extremo.
+                  Sincronización incremental delta v2 cifrada con ChaCha20-Poly1305 en tu carpeta
+                  privada <code>drive.appdata</code>, sin servidores terceros.
                 </span>
               </div>
             </div>
@@ -766,21 +899,21 @@ onUnmounted(() => {
         <div class="ic-trust-item">
           <i
             aria-hidden="true"
-            class="fa-solid fa-database"
+            class="fa-solid fa-shield-halved"
           />
           <div>
-            <strong>Arquitectura Local-First</strong>
-            <span>Tus expedientes jamás se venden ni se exponen en servidores ajenos.</span>
+            <strong>Tu Propia Nube Cifrada</strong>
+            <span>Sincroniza deltas en Google Drive (drive.appdata) con ChaCha20-Poly1305.</span>
           </div>
         </div>
         <div class="ic-trust-item">
           <i
             aria-hidden="true"
-            class="fa-solid fa-bolt"
+            class="fa-solid fa-wand-magic-sparkles"
           />
           <div>
-            <strong>Sincronización Delta</strong>
-            <span>Un cambio pequeño sincroniza kilobytes, no toda tu biblioteca.</span>
+            <strong>IA Jurídica en el Redactor</strong>
+            <span>Conecta tu propia API key (incluso gratuita) sin salir del documento.</span>
           </div>
         </div>
         <div class="ic-trust-item">
@@ -790,7 +923,7 @@ onUnmounted(() => {
           />
           <div>
             <strong>Win10/11 + Win7 + Android</strong>
-            <span>Compatible con equipos modernos (64-bit) y antiguos (32-bit).</span>
+            <span>Compatible con equipos modernos (64-bit), antiguos (32-bit) y APK móvil.</span>
           </div>
         </div>
         <div class="ic-trust-item">
@@ -799,8 +932,8 @@ onUnmounted(() => {
             class="fa-solid fa-qrcode"
           />
           <div>
-            <strong>Activación Inmediata QR</strong>
-            <span>Activa con cuenta Google o clave offline IC3 en minutos.</span>
+            <strong>Activación Online y Offline</strong>
+            <span>Activa con cuenta Google o clave offline IC3 por QR Simple.</span>
           </div>
         </div>
       </div>
@@ -825,26 +958,27 @@ onUnmounted(() => {
           <div class="card-i">
             <i
               aria-hidden="true"
-              class="fa-solid fa-briefcase"
+              class="fa-solid fa-wand-magic-sparkles"
             />
           </div>
-          <h3>Gestión de Expedientes y Partes</h3>
+          <h3>Redactor 1:1 + IA Jurídica Integrada</h3>
           <p>
-            Registra clientes, contrapartes y actuaciones; genera escritos desde modelos en
-            segundos y conserva cada documento en bóveda auto-reparable.
+            Procesador jurídico con regla, columnas e impresión exacta Carta, Oficio y A4. Incluye
+            asistente de IA multiproveedor (Gemini, OpenRouter, Groq, OpenAI) dentro del editor con
+            reglas anti-alucinación.
           </p>
         </article>
         <article class="card reveal">
           <div class="card-i">
             <i
               aria-hidden="true"
-              class="fa-solid fa-pen-ruler"
+              class="fa-solid fa-shield-halved"
             />
           </div>
-          <h3>IurisCore Redactor Independiente</h3>
+          <h3>Nube Propia Cifrada (Google Drive)</h3>
           <p>
-            Procesador jurídico con regla, sangrías, columnas, resaltados Forenses, analizador de
-            estilo, diccionarios integrados y exportación Word / PDF exacta.
+            Sincronización incremental delta v2 cifrada con ChaCha20-Poly1305 directo en la carpeta
+            oculta <code>drive.appdata</code> de tu cuenta Google. Sin servidores terceros.
           </p>
         </article>
         <article class="card reveal">
@@ -857,7 +991,7 @@ onUnmounted(() => {
           <h3>Normativa + Organigramas</h3>
           <p>
             Indexa códigos y leyes PDF automáticamente; visualiza su árbol completo en organigrama
-            vertical u horizontal y copia citas exactas.
+            vertical u horizontal y copia citas exactas en un clic.
           </p>
         </article>
         <article class="card reveal">
@@ -870,7 +1004,20 @@ onUnmounted(() => {
           <h3>Procedimientos y Flujogramas</h3>
           <p>
             Modela procesos por carriles, plazos, requisitos y decisiones; recórrelos paso a paso en
-            audiencia o desde el móvil a pantalla completa.
+            audiencia o desde tu Android a pantalla completa sin conexión.
+          </p>
+        </article>
+        <article class="card reveal">
+          <div class="card-i">
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-briefcase"
+            />
+          </div>
+          <h3>Expedientes y Colaboración (.lhcaso)</h3>
+          <p>
+            Gestiona clientes, contrapartes y actuaciones en bóveda SQLite auto-reparable; comparte
+            casos <code>.lhcaso</code> o bibliotecas del estudio <code>.lhbib</code> en red local.
           </p>
         </article>
         <article class="card reveal">
@@ -880,23 +1027,10 @@ onUnmounted(() => {
               class="fa-solid fa-gavel"
             />
           </div>
-          <h3>Buscador TSJ &amp; TCP + Biblioteca</h3>
+          <h3>Jurisprudencia TSJ/TCP y FTS5</h3>
           <p>
-            Consulta jurisprudencia boliviana actualizada, descárgala en PDF a tu biblioteca offline
-            y ábrela en Windows o Android al instante.
-          </p>
-        </article>
-        <article class="card reveal">
-          <div class="card-i">
-            <i
-              aria-hidden="true"
-              class="fa-solid fa-spell-check"
-            />
-          </div>
-          <h3>Diccionarios Jurídicos FTS5</h3>
-          <p>
-            Glosarios doctrinales (Cabanellas, Ossorio y tus propios PDFs) con búsqueda instantánea
-            de definiciones y lectura sincronizada por página.
+            Consulta jurisprudencia boliviana en línea para archivarla offline junto a tus propios
+            diccionarios jurídicos PDF con búsqueda instantánea FTS5 por página.
           </p>
         </article>
       </div>
@@ -1173,14 +1307,14 @@ onUnmounted(() => {
       </div>
 
       <div
-        v-if="promoVisualActiva"
+        v-if="bannerPromoVisible && promoVisualActiva"
         class="ic-promo-banner"
         :data-tema="promoVisualActiva.promo?.tema || 'oro'"
       >
         <div class="ic-promo-banner-info">
           <div class="ic-promo-banner-top">
             <strong>
-              {{ promoVisualActiva.promo?.titulo || `¡Promoción activa: -${promoVisualActiva.descuento_pct}% adicional!` }}
+              {{ promoVisualActiva.promo?.titulo || `Beneficio vigente: -${promoVisualActiva.descuento_pct}% adicional` }}
             </strong>
             <span class="ic-stock-badge">
               {{
@@ -1201,7 +1335,7 @@ onUnmounted(() => {
           <span class="ic-cupon-pill-code">{{ promoVisualActiva.codigo }}</span>
           <button
             type="button"
-            class="btn btn-gold"
+            class="btn btn-gold ic-promo-cta"
             @click="validarYAplicarCupon(promoVisualActiva.codigo)"
           >
             {{ cuponActivo?.codigo === promoVisualActiva.codigo ? 'Cupón aplicado ✓' : `Aplicar ${promoVisualActiva.codigo}` }}
@@ -1209,11 +1343,51 @@ onUnmounted(() => {
         </div>
       </div>
 
+      <div
+        class="ic-included-strip"
+        aria-label="Incluido en todos los planes"
+      >
+        <div class="ic-included-item">
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-circle-check"
+          />
+          <span>Redactor 1:1 + IA jurídica integrada</span>
+        </div>
+        <div class="ic-included-item">
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-circle-check"
+          />
+          <span>Nube propia Google Drive (ChaCha20)</span>
+        </div>
+        <div class="ic-included-item">
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-circle-check"
+          />
+          <span>Organigramas, Flujogramas, TSJ/TCP y FTS5</span>
+        </div>
+        <div class="ic-included-item">
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-circle-check"
+          />
+          <span>Windows 10/11, Win7 Offline y Android</span>
+        </div>
+      </div>
+
       <div :class="['ic-cupon-bar', { aplicado: Boolean(cuponActivo) }]">
         <div class="ic-cupon-bar-izq">
-          <strong>🎟️ Cupón de descuento (opcional)</strong>
+          <strong>
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-ticket"
+            />
+            ¿Tienes un cupón de descuento?
+          </strong>
           <small>
-            Escribe tu cupón (ej. <code>NAVIDAD</code>) para recalcular todos los planes al instante y llevarlo aplicado al adquirir.
+            Escribe tu código para recalcular todos los planes al instante y llevarlo aplicado al adquirir.
           </small>
           <div
             v-if="cuponesDestacados.length"
@@ -1295,7 +1469,7 @@ onUnmounted(() => {
           :class="['ic-tipo-btn', { activo: tipoTarifa === 'estudiante' }]"
           @click="tipoTarifa = 'estudiante'"
         >
-          Estudiantes de Derecho (-50 %)
+          Estudiantes de Derecho (-{{ descuentoEstudiantePct }} %)
         </button>
       </div>
 
@@ -1326,7 +1500,7 @@ onUnmounted(() => {
           class="fa-solid fa-graduation-cap"
         />
         <span>
-          <strong>Tarifa Universitaria (-50 %):</strong> 1 PC Windows + 1 Android con acceso íntegro.
+          <strong>Tarifa Universitaria (-{{ descuentoEstudiantePct }} %):</strong> 1 PC Windows + 1 Android con acceso íntegro.
           Verificación automática al instante con <strong>C.I. + Matrícula con QR + Selfie</strong> (las fotos se borran al instante tras verificar).
         </span>
       </div>
@@ -1376,19 +1550,23 @@ onUnmounted(() => {
           <span
             v-if="p.id === 'pro_anual'"
             class="ic-plan-badge"
-          >Más popular · -37 %</span>
+          >Más popular{{ precioPlan(p).ahorroMensualPct > 0 ? ` · -${precioPlan(p).ahorroMensualPct} %` : '' }}</span>
           <span
             v-else-if="p.id === 'est_semestral'"
             class="ic-plan-badge"
-          >Recomendado</span>
+          >Recomendado{{ precioPlan(p).ahorroMensualPct > 0 ? ` · -${precioPlan(p).ahorroMensualPct} %` : '' }}</span>
           <span
             v-else-if="precioPlan(p).esPerp"
-            class="ic-plan-ahorro"
-          >Pago único · -39 % vs 3 años</span>
+            class="ic-plan-badge oro"
+          >Pago único · -{{ ahorroPerpetuaVs3AniosPct }} % vs 3 años</span>
           <span
             v-else-if="precioPlan(p).ahorroMensualPct > 0"
-            class="ic-plan-ahorro"
+            class="ic-plan-badge ahorro"
           >Ahorra {{ precioPlan(p).ahorroMensualPct }} % vs mensual</span>
+          <span
+            v-else
+            class="ic-plan-badge base"
+          >Mensual flexible</span>
 
           <h3 class="ic-plan-nombre">
             {{ p.nombre }}
@@ -1427,26 +1605,15 @@ onUnmounted(() => {
             </template>
           </span>
           <ul class="ic-plan-lista">
-            <li>
+            <li
+              v-for="bullet in bulletsDePlan(p)"
+              :key="bullet"
+            >
               <i
                 aria-hidden="true"
                 class="fa-solid fa-circle-check"
               />
-              <span>Hasta {{ p.gracia_offline_dias ?? 30 }} días de trabajo 100 % offline</span>
-            </li>
-            <li>
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-circle-check"
-              />
-              <span>Sincronización cifrada incremental PC ↔ Android</span>
-            </li>
-            <li>
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-circle-check"
-              />
-              <span>Renovación preferencial (-15 %) antes de vencer</span>
+              <span>{{ bullet }}</span>
             </li>
           </ul>
           <a
