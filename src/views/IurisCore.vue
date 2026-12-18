@@ -543,24 +543,28 @@ function onKeyDown(e: KeyboardEvent) {
 
 const faqs = computed(() => [
   {
+    q: '¿Puedo usar IurisCore en Mac, iPhone o iPad sin instalar programas?',
+    a: 'Sí. Ingresa a nuestra App Web / PWA (legal-hub.1702.workers.dev) desde Safari, Chrome o Edge. Funciona con base de datos SQLite WASM y almacenamiento privado OPFS en tu navegador, sincroniza con Google Drive y puedes agregarla a tu pantalla de inicio.',
+  },
+  {
     q: '¿Mis expedientes y escritos se suben a servidores de terceros?',
-    a: 'No. IurisCore utiliza arquitectura 100 % Local-First: tu base de datos SQLite y tus archivos viven en tu ordenador y en tu teléfono. Si decides activar la sincronización entre PC y Android, todo se cifra localmente con ChaCha20-Poly1305 antes de guardarse en la carpeta privada oculta (appDataFolder) de tu propio Google Drive.',
+    a: 'No. IurisCore utiliza arquitectura 100 % Local-First: tu base de datos SQLite y tus archivos viven en tu ordenador, teléfono o almacenamiento privado del navegador. Si activas la sincronización entre PC, Android y Web, todo se cifra localmente con ChaCha20-Poly1305 en la carpeta oculta (appDataFolder) de tu Google Drive.',
   },
   {
-    q: '¿Cómo funciona la IA jurídica integrada en el Redactor?',
-    a: 'Directamente dentro de IurisCore Redactor 1:1 puedes conectar tu propia API key (Gemini, OpenRouter, Groq, OpenAI o NVIDIA NIM, incluso en planes gratuitos) para redactar, argumentar y revisar escritos con contexto del expediente y reglas anti-alucinación, sin copiar y pegar en chats externos.',
+    q: '¿Cómo funciona la IA jurídica integrada y el Motor de Campos en el Redactor?',
+    a: 'Directamente dentro de IurisCore Redactor 1:1 puedes trabajar con modelos parametrizados por partes, género y representación (o editar documentos Word directos sin campos) e integrar tu propia API key (Gemini, OpenRouter, Groq, OpenAI o NVIDIA NIM) con reglas anti-alucinación.',
   },
   {
-    q: '¿La licencia funciona tanto en mi PC como en mi celular Android?',
-    a: 'Sí. Cada puesto de licencia habilita el uso en Windows y su cupo complementario en Android. Solo conecta tu misma cuenta de Google (o usa tu clave IC3) para activar automáticamente ambos dispositivos y mantener tus datos sincronizados.',
+    q: '¿Un puesto de licencia activa PC, Android y la App Web simultáneamente?',
+    a: 'Sí. Cada puesto de licencia habilita Windows, su cupo móvil en Android y acceso desde la App Web (macOS, iOS o PC). Solo vincula tu misma cuenta Google para activar todos tus entornos y mantener tus casos sincronizados.',
   },
   {
     q: '¿Funciona en computadoras antiguas con Windows 7 o sin internet?',
-    a: 'Sí. Además de la edición moderna para Windows 10/11 (32 y 64 bits), ofrecemos una edición Legacy Offline para Windows 7 (32 y 64 bits) que no requiere WebView2 ni conexión permanente a internet.',
+    a: 'Sí. Además de la edición moderna para Windows 10/11 (32 y 64 bits) y la App Web PWA, ofrecemos una edición Legacy Offline para Windows 7 SP1 (32 y 64 bits) que no requiere WebView2 ni conexión permanente.',
   },
   {
     q: '¿Qué ocurre al vencer la prueba gratuita de 3 días o al renovar mi plan?',
-    a: `Tus expedientes y documentos siempre se conservan intactos en tu dispositivo. Al finalizar los 3 días de prueba, el sistema te solicita activar un plan (Mensual, Trimestral, Semestral, Anual o Tarifa Estudiante -${descuentoEstudiantePct.value} %). Si renuevas antes de vencer conservas un 15 % de descuento preferencial.`,
+    a: `Tus expedientes y documentos siempre se conservan intactos en tu dispositivo. Al finalizar los 3 días de prueba, el sistema te solicita activar un plan (Mensual, Trimestral, Semestral, Anual, Permanente o Tarifa Estudiante -${descuentoEstudiantePct.value} %). Si renuevas antes de vencer conservas un 15 % de descuento preferencial.`,
   },
 ])
 
@@ -594,7 +598,7 @@ function bulletsDePlan(p: PlanCatalogo): string[] {
       'Descuento Estudio (-15 % a -35 %) y cupón acumulable',
     ],
     est_mensual: [
-      `Tarifa universitaria (-${descuentoEstudiantePct.value} %) · 1 PC + 1 Android`,
+      `Tarifa universitaria (-${descuentoEstudiantePct.value} %) · PC + Android + Web`,
       `Hasta ${offlineDias} días continuos sin internet`,
       'Validación instantánea con C.I. y matrícula QR',
     ],
@@ -678,35 +682,35 @@ onUnmounted(() => {
               />
               {{
                 infoVer?.version
-                  ? `Versión actual v${infoVer.version} disponible`
-                  : 'Windows 10/11 · Windows 7 · Android'
+                  ? `v${infoVer.version} · PC, Android y App Web (Mac / iOS)`
+                  : 'Windows 10/11 · Win7 Offline · Android · App Web'
               }}
             </span>
           </div>
 
           <h1 class="ic-hero-title">
-            Todo el contexto de tu estudio jurídico, rápido, offline y con IA integrada.
+            Todo el contexto de tu estudio jurídico, en PC, móvil y navegador.
           </h1>
           <p class="ic-hero-sub">
-            <strong>IurisCore · Legal Hub</strong> reúne expedientes,
-            <strong>Redactor Forense 1:1 con IA jurídica integrada</strong>, códigos en
-            <strong>organigramas</strong>, procesos en <strong>flujogramas</strong> y jurisprudencia
-            boliviana (<strong>TSJ &amp; TCP</strong>), con sincronización cifrada PC ↔ Android en
-            <strong>tu propio Google Drive</strong>.
+            <strong>IurisCore · Legal Hub</strong> reúne expedientes en 5 etapas,
+            <strong>Redactor Forense 1:1 con Motor de Campos e IA</strong>,
+            <strong>calculadoras de plazos y asistencia familiar</strong>, códigos en
+            <strong>organigramas</strong>, flujogramas y jurisprudencia (<strong>TSJ &amp; TCP</strong>),
+            sincronizados <strong>PC ↔ Móvil ↔ App Web</strong> en tu propio Google Drive.
           </p>
 
           <div class="ic-cta-row">
             <a
               class="btn btn-gold"
-              :href="SITE.iuriscore.home"
+              :href="SITE.iuriscore.webApp"
               target="_blank"
               rel="noopener"
             >
               <i
                 aria-hidden="true"
-                class="fa-solid fa-up-right-from-square"
+                class="fa-solid fa-globe"
               />
-              Sitio oficial IurisCore
+              Abrir App Web gratis ↗
             </a>
             <a
               class="btn btn-teal"
@@ -716,11 +720,29 @@ onUnmounted(() => {
                 aria-hidden="true"
                 class="fa-solid fa-download"
               />
-              Descargas directas
+              Descargar PC / Android
+            </a>
+            <a
+              class="btn btn-ghost"
+              :href="SITE.iuriscore.home"
+              target="_blank"
+              rel="noopener"
+            >
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-up-right-from-square"
+              />
+              Portal oficial
             </a>
           </div>
 
           <div class="ic-hero-garantias">
+            <span>
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-circle-check"
+              /> Sin instalar en Mac, iPhone, iPad y PC
+            </span>
             <span>
               <i
                 aria-hidden="true"
@@ -733,12 +755,6 @@ onUnmounted(() => {
                 class="fa-solid fa-circle-check"
               /> IA jurídica en el Redactor
             </span>
-            <span>
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-circle-check"
-              /> Windows 7 a 11 y Android Offline
-            </span>
           </div>
         </div>
 
@@ -746,6 +762,13 @@ onUnmounted(() => {
           v-if="heroVideo || portadaPc || portadaMovil"
           class="ic-showcase-stage"
         >
+          <span class="ic-device-web-tag">
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-globe"
+            />
+            App Web · Mac / iPhone / PC
+          </span>
           <div
             v-if="heroVideo"
             class="ic-device-pc"
@@ -775,7 +798,7 @@ onUnmounted(() => {
           >
             <div class="ic-device-pc-bar">
               <span class="ic-dot" /><span class="ic-dot" /><span class="ic-dot" />
-              <span class="ic-device-title">IurisCore · Windows Desktop</span>
+              <span class="ic-device-title">IurisCore · Windows, Web y Mac</span>
             </div>
             <img
               :src="portadaPc.url"
@@ -790,27 +813,27 @@ onUnmounted(() => {
           >
             <div class="ic-eco-head">
               <strong>Ecosistema Jurídico Integrado</strong>
-              <span class="ic-eco-estado">PC + Android Sync v2</span>
+              <span class="ic-eco-estado">PC · Móvil · Web Sync v2</span>
             </div>
             <div class="ic-eco-nodos">
+              <div class="ic-eco-item">
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-globe"
+                />
+                <div>
+                  <strong>App Web / PWA Local-First</strong>
+                  <span>Mac, iPhone, iPad y PC sin instalar programas.</span>
+                </div>
+              </div>
               <div class="ic-eco-item">
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-file-contract"
                 />
                 <div>
-                  <strong>Redactor Forense con Impresión 1:1</strong>
-                  <span>Memoriales, contratos y minutas en Carta, Oficio o A4.</span>
-                </div>
-              </div>
-              <div class="ic-eco-item">
-                <i
-                  aria-hidden="true"
-                  class="fa-solid fa-sitemap"
-                />
-                <div>
-                  <strong>Normativa en Organigrama y PDF</strong>
-                  <span>Códigos indexados con citas jurídicas en un clic.</span>
+                  <strong>Redactor 1:1 + Motor de Campos</strong>
+                  <span>Memoriales y minutas en Carta, Oficio o A4.</span>
                 </div>
               </div>
             </div>
@@ -843,46 +866,46 @@ onUnmounted(() => {
           class="ic-eco-card"
         >
           <div class="ic-eco-head">
-            <strong>Ecosistema Jurídico Integrado</strong>
-            <span class="ic-eco-estado">PC + Android Sync v2</span>
+            <strong>Ecosistema Jurídico Multiplataforma</strong>
+            <span class="ic-eco-estado">PC · Móvil · Web Sync v2</span>
           </div>
           <div class="ic-eco-nodos">
+            <div class="ic-eco-item">
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-globe"
+              />
+              <div>
+                <strong>Nueva App Web / PWA (PC, Mac, iPhone e iPad)</strong>
+                <span>
+                  Corre directo en Safari, Chrome o Edge con SQLite WASM + OPFS privado en tu
+                  equipo y sincronización automática con Google Drive.
+                </span>
+              </div>
+            </div>
             <div class="ic-eco-item">
               <i
                 aria-hidden="true"
                 class="fa-solid fa-wand-magic-sparkles"
               />
               <div>
-                <strong>Redactor Forense 1:1 + IA Jurídica</strong>
+                <strong>Redactor Forense 1:1 + Motor de Campos + IA</strong>
                 <span>
-                  Edita memoriales con impresión exacta Carta, Oficio o A4 y asistencia de IA
-                  multiproveedor (Gemini, OpenRouter, Groq, OpenAI) integrada en el editor.
+                  Memoriales en Carta, Oficio o A4 con variables tipadas por género, modelos
+                  <code>.lhmodel</code> o Word directo e IA multiproveedor integrada.
                 </span>
               </div>
             </div>
             <div class="ic-eco-item">
               <i
                 aria-hidden="true"
-                class="fa-solid fa-sitemap"
+                class="fa-solid fa-calculator"
               />
               <div>
-                <strong>Normativa en Organigramas y Flujogramas</strong>
+                <strong>Herramientas Legales y Jurisprudencia TSJ/TCP</strong>
                 <span>
-                  Navega leyes en árbol jerárquico con cita jurídica en un clic y modela procesos
-                  paso a paso para escritorio y móvil.
-                </span>
-              </div>
-            </div>
-            <div class="ic-eco-item">
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-landmark"
-              />
-              <div>
-                <strong>Jurisprudencia Bolivia (TSJ y TCP)</strong>
-                <span>
-                  Busca autos supremos y sentencias constitucionales en línea, guárdalas offline y
-                  vincúlalas directo a tus expedientes.
+                  Calendario Legal, Calculadora de Plazos Procesales y de Asistencia Familiar,
+                  organigramas, flujogramas y búsqueda FTS5 offline.
                 </span>
               </div>
             </div>
@@ -934,8 +957,8 @@ onUnmounted(() => {
             class="fa-solid fa-laptop-code"
           />
           <div>
-            <strong>Win10/11 + Win7 + Android</strong>
-            <span>Compatible con equipos modernos (64-bit), antiguos (32-bit) y APK móvil.</span>
+            <strong>Windows, Android y App Web</strong>
+            <span>Nativo para PC/Android y PWA para macOS, iPhone, iPad y navegadores.</span>
           </div>
         </div>
         <div class="ic-trust-item">
@@ -944,8 +967,8 @@ onUnmounted(() => {
             class="fa-solid fa-qrcode"
           />
           <div>
-            <strong>Activación Online y Offline</strong>
-            <span>Activa con cuenta Google o clave offline IC3 por QR Simple.</span>
+            <strong>Activación Online, Google y IC3</strong>
+            <span>Activa en todos tus entornos con tu cuenta Google o clave offline IC3.</span>
           </div>
         </div>
       </div>
@@ -960,8 +983,8 @@ onUnmounted(() => {
           Diseñado para el trabajo forense real en Bolivia
         </h2>
         <p class="sd">
-          Todo lo que un abogado o estudio jurídico necesita en un solo sistema rápido, claro y
-          offline.
+          Todo lo que un abogado o estudio jurídico necesita para redactar con campos o Word directo,
+          controlar plazos y litigar sin entregar sus expedientes a terceros.
         </p>
       </div>
 
@@ -973,50 +996,23 @@ onUnmounted(() => {
               class="fa-solid fa-wand-magic-sparkles"
             />
           </div>
-          <h3>Redactor 1:1 + IA Jurídica Integrada</h3>
+          <h3>Redactor 1:1 + Motor de Campos + IA</h3>
           <p>
-            Procesador jurídico con regla, columnas e impresión exacta Carta, Oficio y A4. Incluye
-            asistente de IA multiproveedor (Gemini, OpenRouter, Groq, OpenAI) dentro del editor con
-            reglas anti-alucinación.
+            Impresión exacta Carta, Oficio y A4. Parametriza partes, género y representación o
+            edita <code>.docx</code> directos con asistencia de IA jurídica anti-alucinación integrada.
           </p>
         </article>
         <article class="card reveal">
           <div class="card-i">
             <i
               aria-hidden="true"
-              class="fa-solid fa-shield-halved"
+              class="fa-solid fa-calendar-check"
             />
           </div>
-          <h3>Nube Propia Cifrada (Google Drive)</h3>
+          <h3>Herramientas: Plazos y Asistencia</h3>
           <p>
-            Sincronización incremental delta v2 cifrada con ChaCha20-Poly1305 directo en la carpeta
-            oculta <code>drive.appdata</code> de tu cuenta Google. Sin servidores terceros.
-          </p>
-        </article>
-        <article class="card reveal">
-          <div class="card-i">
-            <i
-              aria-hidden="true"
-              class="fa-solid fa-book-open"
-            />
-          </div>
-          <h3>Normativa + Organigramas</h3>
-          <p>
-            Indexa códigos y leyes PDF automáticamente; visualiza su árbol completo en organigrama
-            vertical u horizontal y copia citas exactas en un clic.
-          </p>
-        </article>
-        <article class="card reveal">
-          <div class="card-i">
-            <i
-              aria-hidden="true"
-              class="fa-solid fa-diagram-project"
-            />
-          </div>
-          <h3>Procedimientos y Flujogramas</h3>
-          <p>
-            Modela procesos por carriles, plazos, requisitos y decisiones; recórrelos paso a paso en
-            audiencia o desde tu Android a pantalla completa sin conexión.
+            Calendario Legal con Google Calendar y Contactos, <strong>Calculadora de Plazos Procesales</strong> y
+            <strong>Calculadora de Asistencia Familiar</strong> (fijación y devengados).
           </p>
         </article>
         <article class="card reveal">
@@ -1026,10 +1022,24 @@ onUnmounted(() => {
               class="fa-solid fa-briefcase"
             />
           </div>
-          <h3>Expedientes y Colaboración (.lhcaso)</h3>
+          <h3>Expedientes en 5 Etapas (.lhcaso)</h3>
           <p>
-            Gestiona clientes, contrapartes y actuaciones en bóveda SQLite auto-reparable; comparte
-            casos <code>.lhcaso</code> o bibliotecas del estudio <code>.lhbib</code> en red local.
+            Flujo ordenado (<code>1·Partes</code>, <code>2·Modelo</code>, <code>3·Datos</code>,
+            <code>4·Documentos</code>, <code>5·Jurisprudencia</code>) y paquetes colaborativos
+            <code>.lhcaso</code> / <code>.lhbib</code>.
+          </p>
+        </article>
+        <article class="card reveal">
+          <div class="card-i">
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-diagram-project"
+            />
+          </div>
+          <h3>Normativa y Flujogramas Offline</h3>
+          <p>
+            Indexa códigos PDF en organigramas jerárquicos con cita en un clic y recorre procesos por
+            carriles y plazos desde tu celular en audiencia sin conexión.
           </p>
         </article>
         <article class="card reveal">
@@ -1041,8 +1051,21 @@ onUnmounted(() => {
           </div>
           <h3>Jurisprudencia TSJ/TCP y FTS5</h3>
           <p>
-            Consulta jurisprudencia boliviana en línea para archivarla offline junto a tus propios
-            diccionarios jurídicos PDF con búsqueda instantánea FTS5 por página.
+            Consulta resoluciones desde escritorio, móvil o App Web, archívalas offline y busca al
+            instante por página en tus diccionarios jurídicos FTS5.
+          </p>
+        </article>
+        <article class="card reveal">
+          <div class="card-i">
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-shield-halved"
+            />
+          </div>
+          <h3>Nube Propia Google Drive (ChaCha20)</h3>
+          <p>
+            Sincronización incremental delta v2 cifrada entre Windows, Android y Navegador Web en
+            tu carpeta oculta <code>drive.appdata</code>, sin servidores ajenos.
           </p>
         </article>
       </div>
@@ -1057,10 +1080,10 @@ onUnmounted(() => {
       <div class="sh center">
         <span class="sl">VISTAS REALES DEL SISTEMA</span>
         <h2 class="st">
-          Galería de Interfaces (PC y Android)
+          Galería de Interfaces (PC, Android y Web)
         </h2>
         <p class="sd">
-          Explora las pantallas del entorno de escritorio para Windows y la experiencia táctil en
+          Explora las pantallas del entorno de escritorio, la App Web y la experiencia táctil en
           dispositivos móviles.
         </p>
       </div>
@@ -1143,14 +1166,53 @@ onUnmounted(() => {
       <div class="sh center">
         <span class="sl">MULTIPLATAFORMA REAL</span>
         <h2 class="st">
-          Descarga la edición exacta para tu equipo
+          Usa la App Web o descarga la edición para tu equipo
         </h2>
         <p class="sd">
-          Instaladores oficiales alojados en el portal de IurisCore. Una misma licencia activa PC y Android.
+          Accede directo desde navegador en Mac, iPhone, iPad o PC, o instala la app nativa en Windows y Android.
         </p>
       </div>
 
       <div class="ic-plat-grid">
+        <article class="ic-plat-card destacado">
+          <div class="ic-plat-ico">
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-globe"
+            />
+          </div>
+          <h3>App Web / PWA (Mac, iOS y PC)</h3>
+          <p>
+            Corre en Safari, Chrome o Edge sin instalar ejecutables, con SQLite WASM + OPFS privado
+            en tu navegador.
+          </p>
+          <ul class="ic-plat-specs">
+            <li>
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-check"
+              /> Safari iPhone/Mac: Compartir → Agregar a inicio
+            </li>
+            <li>
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-check"
+              /> Sync cifrada ChaCha20 con tu Google Drive
+            </li>
+          </ul>
+          <div class="ic-plat-actions">
+            <a
+              class="btn btn-gold ic-dl-btn"
+              :href="SITE.iuriscore.webApp"
+              target="_blank"
+              rel="noopener"
+            >
+              <span>Abrir App Web ahora ↗</span>
+              <span class="ic-dl-meta">PWA</span>
+            </a>
+          </div>
+        </article>
+
         <article class="ic-plat-card">
           <div class="ic-plat-ico">
             <i
@@ -1314,7 +1376,7 @@ onUnmounted(() => {
         </h2>
         <p class="sd">
           Todos los planes incluyen soporte en Bolivia, pago por QR Simple o transferencia BCP, derecho a renovación
-          preferencial (-15 %) y uso simultáneo PC + Android.
+          preferencial (-15 %) y uso simultáneo PC + Android + App Web.
         </p>
       </div>
 
@@ -1364,7 +1426,7 @@ onUnmounted(() => {
             aria-hidden="true"
             class="fa-solid fa-circle-check"
           />
-          <span>Redactor 1:1 + IA jurídica integrada</span>
+          <span>Redactor 1:1 + Motor de Campos e IA</span>
         </div>
         <div class="ic-included-item">
           <i
@@ -1378,14 +1440,14 @@ onUnmounted(() => {
             aria-hidden="true"
             class="fa-solid fa-circle-check"
           />
-          <span>Organigramas, Flujogramas, TSJ/TCP y FTS5</span>
+          <span>Plazos, Asistencia Familiar, TSJ/TCP y FTS5</span>
         </div>
         <div class="ic-included-item">
           <i
             aria-hidden="true"
             class="fa-solid fa-circle-check"
           />
-          <span>Windows 10/11, Win7 Offline y Android</span>
+          <span>Windows 7–11, Android y App Web (Mac/iOS)</span>
         </div>
       </div>
 
@@ -1512,7 +1574,7 @@ onUnmounted(() => {
           class="fa-solid fa-graduation-cap"
         />
         <span>
-          <strong>Tarifa Universitaria (-{{ descuentoEstudiantePct }} %):</strong> 1 PC Windows + 1 Android con acceso íntegro.
+          <strong>Tarifa Universitaria (-{{ descuentoEstudiantePct }} %):</strong> 1 PC Windows + Android + App Web con acceso íntegro.
           Verificación automática al instante con <strong>C.I. + Matrícula con QR + Selfie</strong> (las fotos se borran al instante tras verificar).
         </span>
       </div>
@@ -1594,7 +1656,7 @@ onUnmounted(() => {
           <p :class="['ic-plan-facturado', { dinero: tieneMontoDinero(p.id) }]">
             <template v-if="precioPlan(p).esPerp">
               Vitalicia v1.x · {{ precioPlan(p).eq }}
-              {{ precioPlan(p).eq === 1 ? 'puesto PC + Android' : 'puestos PC + Android' }}
+              {{ precioPlan(p).eq === 1 ? 'puesto (PC + Android + Web)' : 'puestos (PC + Android + Web)' }}
             </template>
             <template v-else>
               Facturado
@@ -1604,7 +1666,7 @@ onUnmounted(() => {
               >Bs {{ precioPlan(p).conVol }}</span>
               <strong>Bs {{ precioPlan(p).total }}</strong> · {{ p.duracion_dias ?? 30 }} días ·
               {{ precioPlan(p).eq }}
-              {{ precioPlan(p).eq === 1 ? 'puesto PC + Android' : 'puestos PC + Android' }}
+              {{ precioPlan(p).eq === 1 ? 'puesto (PC + Android + Web)' : 'puestos (PC + Android + Web)' }}
             </template>
           </p>
           <span
@@ -1732,10 +1794,16 @@ onUnmounted(() => {
         style="text-align: center; margin-top: 28px"
       >
         <a
+          :href="SITE.iuriscore.webApp"
+          target="_blank"
+          rel="noopener"
+        >Abrir App Web IurisCore ↗</a>
+        ·
+        <a
           :href="SITE.iuriscore.home"
           target="_blank"
           rel="noopener"
-        >Sitio oficial IurisCore</a>
+        >Portal oficial IurisCore</a>
         ·
         <a
           :href="SITE.iuriscore.privacidad"

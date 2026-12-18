@@ -576,16 +576,15 @@ onUnmounted(() => {
                 IurisCore · Legal Hub
               </h2>
               <p class="ic-home-sub">
-                Windows 10/11 (32/64 bits) · Windows 7 Offline · Android
+                Windows 10/11 · Windows 7 Offline · Android · App Web (Mac / iOS / PC)
               </p>
             </div>
           </div>
           <p class="ic-home-desc">
-            Administra expedientes, clientes, escritos, modelos automatizados en Word/Redactor
-            propio con impresión 1:1, códigos en organigramas interactivos y jurisprudencia del TSJ
-            y TCP <strong>sin depender de internet ni pagar servidores mensuales</strong>. Conecta tu
-            cuenta de Google Drive para sincronizar de forma cifrada e incremental entre tu PC y tu
-            celular.
+            Administra expedientes en 5 etapas, redacta con motor de campos e IA jurídica en formato
+            Carta, Oficio y A4, calcula plazos procesales y asistencia familiar, explora códigos en
+            organigramas y jurisprudencia TSJ/TCP <strong>sin depender de servidores terceros</strong>.
+            Sincroniza cifrado entre Windows, Android y nuestra nueva App Web mediante Google Drive.
           </p>
           <div class="ic-home-bullets">
             <span><i
@@ -594,31 +593,31 @@ onUnmounted(() => {
             /> Privacidad 100 % Local-First + ChaCha20</span>
             <span><i
               aria-hidden="true"
-              class="fa-solid fa-file-word"
-            /> IurisCore Redactor Independiente</span>
+              class="fa-solid fa-globe"
+            /> Nueva App Web (Mac, iPhone, iPad y PC)</span>
             <span><i
               aria-hidden="true"
               class="fa-solid fa-diagram-project"
-            /> Organigramas y Flujogramas</span>
+            /> Organigramas, Flujogramas y Plazos</span>
             <span><i
               aria-hidden="true"
               class="fa-solid fa-mobile-screen-button"
-            /> Licencia unificada PC + Android</span>
+            /> Licencia unificada PC + Android + Web</span>
           </div>
           <div class="ic-home-ctas">
             <a
               class="btn btn-gold"
-              :href="SITE.iuriscore.home"
+              :href="SITE.iuriscore.webApp"
               target="_blank"
               rel="noopener"
             >
               <i
                 aria-hidden="true"
-                class="fa-solid fa-up-right-from-square"
-              /> Sitio oficial IurisCore
+                class="fa-solid fa-globe"
+              /> Abrir App Web ↗
             </a>
             <router-link
-              class="btn btn-ghost"
+              class="btn btn-teal"
               to="/pages/iuriscore.html"
             >
               <i
@@ -626,6 +625,14 @@ onUnmounted(() => {
                 class="fa-solid fa-scale-balanced"
               /> Ficha técnica y descargas
             </router-link>
+            <a
+              class="btn btn-ghost"
+              :href="SITE.iuriscore.home"
+              target="_blank"
+              rel="noopener"
+            >
+              Portal IurisCore ↗
+            </a>
           </div>
         </div>
         <div class="ic-home-visual">
@@ -634,17 +641,17 @@ onUnmounted(() => {
               <span class="ic-dot" />
               <span class="ic-dot" />
               <span class="ic-dot" />
-              <span class="ic-preview-tit">Ecosistema IurisCore · PC &amp; Android</span>
+              <span class="ic-preview-tit">Ecosistema IurisCore · PC, Móvil &amp; Web</span>
             </div>
             <ul class="ic-preview-lista">
               <li>
                 <i
                   aria-hidden="true"
-                  class="fa-solid fa-folder-open"
+                  class="fa-solid fa-globe"
                 />
                 <div>
-                  <strong>Expedientes y Escritos</strong>
-                  <span>Control completo de partes, actuaciones y archivos locales</span>
+                  <strong>App Web / PWA (Sin instalar)</strong>
+                  <span>SQLite WASM + OPFS privado en Windows, macOS, iPhone e iPad</span>
                 </div>
               </li>
               <li>
@@ -653,8 +660,8 @@ onUnmounted(() => {
                   class="fa-solid fa-pen-nib"
                 />
                 <div>
-                  <strong>Redactor Forense 1:1</strong>
-                  <span>Impresión exacta en Carta, Oficio y A4 sin márgenes desplazados</span>
+                  <strong>Redactor 1:1 + Motor de Campos e IA</strong>
+                  <span>Impresión exacta Carta, Oficio y A4 y calculadoras legales</span>
                 </div>
               </li>
               <li>
@@ -674,7 +681,7 @@ onUnmounted(() => {
                 />
                 <div>
                   <strong>Sync Incremental Cifrada</strong>
-                  <span>Transfiere solo los cambios entre ordenador y celular</span>
+                  <span>Transfiere solo los cambios entre ordenador, móvil y navegador</span>
                 </div>
               </li>
             </ul>

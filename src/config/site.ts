@@ -23,6 +23,7 @@ export const SITE = {
   goatcounter: 'https://lexgeocat.goatcounter.com',
   iuriscore: {
     home: 'https://iuriscore.1702.workers.dev/',
+    webApp: 'https://legal-hub.1702.workers.dev',
     api: 'https://iuriscore.1702.workers.dev',
     comprar: 'https://iuriscore.1702.workers.dev/comprar',
     descargar: 'https://iuriscore.1702.workers.dev/descargar',
