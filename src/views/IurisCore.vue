@@ -168,6 +168,7 @@ const tipoTarifa = ref<'profesional' | 'estudiante'>('profesional')
 const modSelId = ref<string>('individual')
 const infoVer = ref<InfoActualizacion | null>(null)
 const galeriaMedia = ref<MediaGaleriaItem[]>([])
+const licenciasActivas = ref<number>(1)
 const filtroGaleria = ref<'todas' | 'pc' | 'movil'>('todas')
 const lightboxItem = ref<MediaGaleriaItem | null>(null)
 const faqAbierta = ref<number | null>(0)
@@ -630,14 +631,18 @@ onMounted(async () => {
   requestAnimationFrame(() => reveal.observe())
   window.addEventListener('keydown', onKeyDown)
   try {
-    const [rCat, rVer, rMed] = await Promise.all([
+    const [rCat, rVer, rMed, rStats] = await Promise.all([
       fetch(`${SITE.iuriscore.api}/api/catalogo`),
       fetch(`${SITE.iuriscore.api}/api/actualizaciones/info`),
       fetch(`${SITE.iuriscore.api}/api/media/galeria`),
+      fetch(`${SITE.iuriscore.api}/api/stats/public`),
     ])
     const resCat = rCat.ok ? ((await rCat.json()) as RespuestaCatalogoApi) : null
     const resVer = rVer.ok ? ((await rVer.json()) as InfoActualizacion) : null
     const resMed = rMed.ok ? ((await rMed.json()) as RespuestaMediaApi) : null
+    const resStats = rStats.ok
+      ? ((await rStats.json()) as { ok?: boolean; licenciasActivas?: number })
+      : null
     if (resCat?.ok && Array.isArray(resCat.planes) && resCat.planes.length > 0) {
       planes.value = resCat.planes
     }
@@ -652,6 +657,9 @@ onMounted(async () => {
     }
     if (resMed?.ok && Array.isArray(resMed.items)) {
       galeriaMedia.value = resMed.items
+    }
+    if (resStats?.ok && typeof resStats.licenciasActivas === 'number' && resStats.licenciasActivas > 0) {
+      licenciasActivas.value = resStats.licenciasActivas
     }
   } catch {
     /* usa catálogo de respaldo si está offline */
@@ -755,6 +763,25 @@ onUnmounted(() => {
                 class="fa-solid fa-circle-check"
               /> IA jurídica en el Redactor
             </span>
+          </div>
+
+          <div
+            class="ic-live-counter"
+            aria-label="Profesionales con licencia activa"
+          >
+            <span
+              class="ic-live-dot"
+              aria-hidden="true"
+            />
+            <span class="ic-live-num">{{ licenciasActivas }}</span>
+            <div class="ic-live-meta">
+              <strong>{{
+                licenciasActivas === 1
+                  ? 'Profesional con licencia activa'
+                  : 'Profesionales con licencia activa'
+              }}</strong>
+              <span>Registro verificado en tiempo real</span>
+            </div>
           </div>
         </div>
 
