@@ -169,6 +169,8 @@ const modSelId = ref<string>('individual')
 const infoVer = ref<InfoActualizacion | null>(null)
 const galeriaMedia = ref<MediaGaleriaItem[]>([])
 const licenciasActivas = ref<number>(1)
+const statsProfesionales = ref<number>(1)
+const statsEstudiantes = ref<number>(0)
 const filtroGaleria = ref<'todas' | 'pc' | 'movil'>('todas')
 const lightboxItem = ref<MediaGaleriaItem | null>(null)
 const faqAbierta = ref<number | null>(0)
@@ -641,7 +643,12 @@ onMounted(async () => {
     const resVer = rVer.ok ? ((await rVer.json()) as InfoActualizacion) : null
     const resMed = rMed.ok ? ((await rMed.json()) as RespuestaMediaApi) : null
     const resStats = rStats.ok
-      ? ((await rStats.json()) as { ok?: boolean; licenciasActivas?: number })
+      ? ((await rStats.json()) as {
+          ok?: boolean
+          licenciasActivas?: number
+          profesionales?: number
+          estudiantes?: number
+        })
       : null
     if (resCat?.ok && Array.isArray(resCat.planes) && resCat.planes.length > 0) {
       planes.value = resCat.planes
@@ -660,6 +667,12 @@ onMounted(async () => {
     }
     if (resStats?.ok && typeof resStats.licenciasActivas === 'number' && resStats.licenciasActivas > 0) {
       licenciasActivas.value = resStats.licenciasActivas
+      if (typeof resStats.profesionales === 'number') {
+        statsProfesionales.value = resStats.profesionales
+      }
+      if (typeof resStats.estudiantes === 'number') {
+        statsEstudiantes.value = resStats.estudiantes
+      }
     }
   } catch {
     /* usa catálogo de respaldo si está offline */
@@ -767,20 +780,47 @@ onUnmounted(() => {
 
           <div
             class="ic-live-counter"
-            aria-label="Profesionales con licencia activa"
+            aria-label="Comunidad activa de abogados, estudios y estudiantes de Derecho"
           >
-            <span
-              class="ic-live-dot"
-              aria-hidden="true"
-            />
-            <span class="ic-live-num">{{ licenciasActivas }}</span>
+            <div class="ic-live-kpi">
+              <span class="ic-live-pill">
+                <span
+                  class="ic-live-dot"
+                  aria-hidden="true"
+                />
+                EN VIVO
+              </span>
+              <span class="ic-live-num">{{ licenciasActivas }}</span>
+            </div>
             <div class="ic-live-meta">
               <strong>{{
                 licenciasActivas === 1
-                  ? 'Profesional con licencia activa'
-                  : 'Profesionales con licencia activa'
+                  ? 'Abogado, estudio o estudiante de Derecho con licencia activa'
+                  : 'Abogados, estudios y estudiantes de Derecho con licencia activa'
               }}</strong>
-              <span>Registro verificado en tiempo real</span>
+              <div class="ic-live-badges">
+                <span class="ic-live-chip">
+                  <i
+                    aria-hidden="true"
+                    class="fa-solid fa-scale-balanced"
+                  />
+                  Abogados &amp; Estudios<template v-if="statsProfesionales > 0">: {{ statsProfesionales }}</template>
+                </span>
+                <span class="ic-live-chip">
+                  <i
+                    aria-hidden="true"
+                    class="fa-solid fa-graduation-cap"
+                  />
+                  Estudiantes de Derecho (-30 %)<template v-if="statsEstudiantes > 0">: {{ statsEstudiantes }}</template>
+                </span>
+                <span class="ic-live-chip">
+                  <i
+                    aria-hidden="true"
+                    class="fa-solid fa-shield-halved"
+                  />
+                  Registro real verificado
+                </span>
+              </div>
             </div>
           </div>
         </div>

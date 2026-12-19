@@ -102,35 +102,71 @@
 }
 
 .ic-live-counter {
+  margin-top: var(--sp-5);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--primario-claro) 0%, var(--card) 58%, rgba(22, 163, 74, 0.08) 100%);
+  border: 1.5px solid var(--primario-borde);
+  box-shadow: var(--sh3);
+  position: relative;
+  overflow: hidden;
+  max-width: 560px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(180deg, var(--primario), var(--ok, #16a34a));
+  }
+}
+
+.ic-live-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 74px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--primario-claro);
+  border: 1px solid var(--primario-borde);
+  flex-shrink: 0;
+}
+
+.ic-live-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin-top: var(--sp-4);
-  padding: 8px 14px;
-  border-radius: 999px;
-  background-color: var(--card);
-  border: 1px solid var(--border2);
-  box-shadow: var(--sh1);
-  font-size: var(--fs-sm);
-  color: var(--text2);
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ok, #16a34a);
+  margin-bottom: 3px;
 }
 
 .ic-live-dot {
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
   background-color: var(--ok, #16a34a);
-  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
-  animation: icPulseLive 2.2s infinite;
+  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.65);
+  animation: icPulseLive 2s infinite;
   flex-shrink: 0;
 }
 
 @keyframes icPulseLive {
   0% {
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.65);
   }
   70% {
-    box-shadow: 0 0 0 7px rgba(22, 163, 74, 0);
+    box-shadow: 0 0 0 8px rgba(22, 163, 74, 0);
   }
   100% {
     box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
@@ -138,14 +174,62 @@
 }
 
 .ic-live-num {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-display, var(--font-mono, ui-monospace, monospace));
+  font-size: 30px;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  color: var(--primario-texto);
 }
 
 .ic-live-meta {
-  color: var(--muted, var(--texto-3));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  strong {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.25;
+  }
+}
+
+.ic-live-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ic-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+
+  i {
+    color: var(--primario-texto);
+  }
+}
+
+@media (max-width: 560px) {
+  .ic-live-counter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .ic-live-kpi {
+    flex-direction: row;
+    justify-content: space-between;
+  }
 }
 
 .ic-eco-card {
