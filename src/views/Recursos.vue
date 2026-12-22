@@ -2,7 +2,7 @@
 import TopicPage from '../shared/components/TopicPage.vue'
 import { getTopic } from '../content/topics'
 import { SITE } from '../config/site'
-import iuriscoreLogo from '@/assets/img/iuriscore-logo.png'
+import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
 const topic = getTopic('recursos')!
 </script>
 
@@ -11,11 +11,10 @@ const topic = getTopic('recursos')!
     <template #before-features>
       <div class="ic-promo-banner reveal">
         <div class="ic-promo-izq">
-          <img
-            :src="iuriscoreLogo"
-            alt="Logo IurisCore Legal Hub"
+          <IurisCoreLogo
             class="ic-promo-logo"
-          >
+            label="Logo IurisCore Legal Hub"
+          />
           <div>
             <span class="ic-badge-producto">Software Jurídico Propio · Windows &amp; Android</span>
             <h3>IurisCore · Legal Hub + Redactor Forense</h3>

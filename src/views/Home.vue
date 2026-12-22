@@ -6,7 +6,7 @@ import type { HeroMapLayer } from '@/shared/components/bolivia-map'
 import { SITE } from '../config/site'
 import { useBloggerFeed } from '../features/blog/useBloggerFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
-import iuriscoreLogo from '@/assets/img/iuriscore-logo.png'
+import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
 
 const activeMapLayer = ref<HeroMapLayer>(null)
 const mapParallax = ref({ x: 0, y: 0 })
@@ -566,11 +566,10 @@ onUnmounted(() => {
         <div class="ic-home-texto">
           <span class="sl">SOFTWARE JURÍDICO · PRODUCTO OFICIAL</span>
           <div class="ic-home-head">
-            <img
-              :src="iuriscoreLogo"
-              alt="IurisCore Legal Hub"
+            <IurisCoreLogo
               class="ic-home-logo"
-            >
+              label="IurisCore Legal Hub"
+            />
             <div>
               <h2 class="st">
                 IurisCore · Legal Hub

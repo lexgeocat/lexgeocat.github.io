@@ -28,11 +28,9 @@
 .ic-hero-logo {
   width: 60px;
   height: 60px;
-  border-radius: 14px;
-  object-fit: cover;
-  border: 1px solid var(--border2);
-  box-shadow: var(--sh2);
-  background-color: var(--card);
+  flex: none;
+  background-color: transparent;
+  border-color: transparent;
 }
 
 .ic-pill-ver {
@@ -1197,10 +1195,9 @@
 .ic-home-logo {
   width: 56px;
   height: 56px;
-  border-radius: 13px;
-  object-fit: cover;
-  border: 1px solid var(--border2);
-  box-shadow: var(--sh);
+  flex: none;
+  background-color: transparent;
+  border-color: transparent;
 }
 
 .ic-home-sub {
@@ -1343,10 +1340,9 @@
 .ic-promo-logo {
   width: 58px;
   height: 58px;
-  border-radius: 13px;
-  object-fit: cover;
-  border: 1px solid var(--border2);
   flex: none;
+  background-color: transparent;
+  border-color: transparent;
 }
 
 .ic-badge-producto {

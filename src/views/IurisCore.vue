@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { SITE } from '../config/site'
 import { useReveal } from '../shared/composables/useReveal'
-import iuriscoreLogo from '@/assets/img/iuriscore-logo.png'
+import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
 
 interface PlanCatalogo {
   id: string
@@ -691,11 +691,10 @@ onUnmounted(() => {
       <div class="ic-hero-grid">
         <div>
           <div class="ic-hero-brand">
-            <img
-              :src="iuriscoreLogo"
-              alt="IurisCore Legal Hub"
+            <IurisCoreLogo
               class="ic-hero-logo"
-            >
+              label="IurisCore Legal Hub"
+            />
             <span class="ic-pill-ver">
               <i
                 aria-hidden="true"
