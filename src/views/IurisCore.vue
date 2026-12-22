@@ -78,6 +78,7 @@ interface MediaGaleriaItem {
   id: string
   key: string
   tipo: 'portada_pc' | 'portada_movil' | 'captura_pc' | 'captura_movil' | 'hero_video'
+  slot?: string
   titulo: string
   descripcion: string
   orden: number
@@ -168,18 +169,17 @@ const tipoTarifa = ref<'profesional' | 'estudiante'>('profesional')
 const modSelId = ref<string>('individual')
 const infoVer = ref<InfoActualizacion | null>(null)
 const galeriaMedia = ref<MediaGaleriaItem[]>([])
-const licenciasActivas = ref<number>(1)
-const statsProfesionales = ref<number>(1)
-const statsEstudiantes = ref<number>(0)
 const filtroGaleria = ref<'todas' | 'pc' | 'movil'>('todas')
 const lightboxItem = ref<MediaGaleriaItem | null>(null)
 const faqAbierta = ref<number | null>(0)
 const cuponesDestacados = ref<CuponPromoInfo[]>([])
+const promoBannerIdx = ref<number>(0)
 const cuponInput = ref<string>('')
 const cuponActivo = ref<CuponPromoInfo | null>(null)
 const cuponError = ref<string>('')
 const validandoCupon = ref<boolean>(false)
 let cuponDebounce: ReturnType<typeof setTimeout> | null = null
+let promoRotateTimer: ReturnType<typeof setInterval> | null = null
 
 const reveal = useReveal()
 
@@ -194,14 +194,49 @@ const ORDEN_EST = ['est_mensual', 'est_semestral', 'est_anual']
 
 const promoVisualActiva = computed<CuponPromoInfo | null>(() => {
   if (cuponActivo.value?.promo) return cuponActivo.value
-  return cuponesDestacados.value[0] ?? null
+  const lista = cuponesDestacados.value
+  if (!lista.length) return null
+  return lista[promoBannerIdx.value % lista.length] ?? lista[0] ?? null
 })
+
+function avanzarPromoBanner(delta: number, manual = true) {
+  if (manual && promoRotateTimer) {
+    clearInterval(promoRotateTimer)
+    promoRotateTimer = null
+  }
+  const n = cuponesDestacados.value.length
+  if (n <= 1) return
+  promoBannerIdx.value = (promoBannerIdx.value + delta + n) % n
+}
+
+function etiquetaTemaBanner(tema: string | undefined): string {
+  switch (tema) {
+    case 'anonuevo':
+      return 'AÑO NUEVO'
+    case 'navidad':
+      return 'TEMPORADA'
+    case 'blackfriday':
+      return 'EDICIÓN DORADA'
+    case 'cyber':
+      return 'FLASH SALE'
+    case 'esmeralda':
+      return 'BENEFICIO ACTIVO'
+    case 'azul':
+      return 'ESTUDIOS'
+    case 'morado':
+      return 'EXCLUSIVO'
+    case 'fuego':
+      return 'TIEMPO LIMITADO'
+    default:
+      return 'PROMOCIÓN'
+  }
+}
 
 function parsearFechaVigencia(valor: string | undefined, finDeDia: boolean): Date | null {
   const txt = String(valor || '').trim()
   if (!txt) return null
   const iso = /^\d{4}-\d{2}-\d{2}$/.test(txt)
-    ? `${txt}T${finDeDia ? '23:59:59.999' : '00:00:00.000'}`
+    ? `${txt}T${finDeDia ? '23:59:59.999' : '00:00:00.000'}-04:00`
     : txt
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? null : d
@@ -209,10 +244,6 @@ function parsearFechaVigencia(valor: string | undefined, finDeDia: boolean): Dat
 
 function esTemaPromoVigente(promo: CuponPromoInfo['promo'] | null | undefined): boolean {
   if (!promo) return false
-  const tema = promo.tema || 'oro'
-  const tieneRango = Boolean((promo.vigenteDesde || '').trim() || (promo.vigenteHasta || '').trim())
-  const esEstacional = tema === 'navidad' || tema === 'blackfriday' || tema === 'cyber' || tema === 'fuego'
-  if (esEstacional && !tieneRango) return false
   const ahora = new Date()
   const desde = parsearFechaVigencia(promo.vigenteDesde, false)
   const hasta = parsearFechaVigencia(promo.vigenteHasta, true)
@@ -223,8 +254,6 @@ function esTemaPromoVigente(promo: CuponPromoInfo['promo'] | null | undefined): 
 
 function sonAdornosVigentes(promo: CuponPromoInfo['promo'] | null | undefined): boolean {
   if (!promo?.adornos?.length) return false
-  const tieneRango = Boolean((promo.vigenteDesde || '').trim() || (promo.vigenteHasta || '').trim())
-  if (!tieneRango) return false
   return esTemaPromoVigente(promo)
 }
 
@@ -387,16 +416,35 @@ const planesVisibles = computed(() => {
 })
 
 const heroVideo = computed(
-  () => galeriaMedia.value.find((i) => i.tipo === 'hero_video') ?? null,
+  () =>
+    galeriaMedia.value.find((i) => i.slot === 'hero_video') ??
+    galeriaMedia.value.find((i) => i.tipo === 'hero_video') ??
+    null,
 )
 
 const portadaPc = computed(
-  () => galeriaMedia.value.find((i) => i.tipo === 'portada_pc') ?? null,
+  () =>
+    galeriaMedia.value.find((i) => i.slot === 'hero_pc') ??
+    galeriaMedia.value.find((i) => i.tipo === 'portada_pc') ??
+    null,
 )
 
 const portadaMovil = computed(
-  () => galeriaMedia.value.find((i) => i.tipo === 'portada_movil') ?? null,
+  () =>
+    galeriaMedia.value.find((i) => i.slot === 'hero_movil') ??
+    galeriaMedia.value.find((i) => i.tipo === 'portada_movil') ??
+    null,
 )
+
+function formatearEtiquetaModalidad(m: ModalidadCatalogo): string {
+  if (m.max_equipos <= 1 || m.id === 'individual') {
+    return 'Individual (1 puesto)'
+  }
+  const limpia = m.nombre.replace(/\s*\([^)]*\)/g, '').trim()
+  const yaDicePuestos = new RegExp(`\\b${m.max_equipos}\\s*puestos?`, 'i').test(limpia)
+  const base = yaDicePuestos ? limpia : `${limpia} (${m.max_equipos} puestos)`
+  return m.descuento_pct > 0 ? `${base} (-${m.descuento_pct}%)` : base
+}
 
 const capturasGaleria = computed(() => {
   const capturas = galeriaMedia.value.filter(
@@ -451,22 +499,27 @@ function precioPlan(p: PlanCatalogo) {
   const ahorro = Math.round((bruto - total) * 100) / 100
   const dias = p.duracion_dias ?? 30
   const meses = esPerp ? 36 : dias >= 360 ? 12 : Math.max(1, Math.round(dias / 30))
-  const equivSinNum = Math.round((conVol / meses) * 10) / 10
+  const refSinDesc = descCupon > 0 ? conVol : bruto
+  const equivRefSinNum = Math.round((refSinDesc / meses) * 10) / 10
   const equivNum = Math.round((total / meses) * 10) / 10
-  const equivSin = esPerp ? fmtBs(conVol) : equivSinNum % 1 === 0 ? String(equivSinNum) : equivSinNum.toFixed(1)
+  const equivSin = esPerp ? fmtBs(refSinDesc) : equivRefSinNum % 1 === 0 ? String(equivRefSinNum) : equivRefSinNum.toFixed(1)
   const equiv = esPerp ? fmtBs(total) : equivNum % 1 === 0 ? String(equivNum) : equivNum.toFixed(1)
   const baseMensual =
     planes.value.find((x) => x.id === (esEst ? 'est_mensual' : 'pro_mensual'))?.precio_base_bs ??
     (esEst ? 41 : 59)
   const ahorroMensualPct =
     meses > 1 ? Math.round((1 - p.precio_base_bs / (baseMensual * meses)) * 100) : 0
+  const ahorroVsMensualNum =
+    !esPerp && meses > 1 ? Math.max(0, Math.round(baseMensual * eq * meses - total)) : 0
   return {
     esPerp,
     total: fmtBs(total),
-    conVol: fmtBs(conVol),
+    refSinDesc: fmtBs(refSinDesc),
     bruto: fmtBs(bruto),
     ahorro: fmtBs(ahorro),
     ahorroNum: ahorro,
+    ahorroVsMensual: fmtBs(ahorroVsMensualNum),
+    ahorroVsMensualNum,
     eq,
     desc: descVol,
     descCupon,
@@ -478,12 +531,15 @@ function precioPlan(p: PlanCatalogo) {
 }
 
 function linkComprar(planId: string): string {
-  const modEf = planId.startsWith('est_') ? 'individual' : modSelId.value
+  const esEst = planId.startsWith('est_')
+  const modEf = esEst ? 'individual' : modSelId.value
+  const eqEf = esEst ? 1 : (modalidadActiva.value?.max_equipos ?? 1)
+  const eqQ = !esEst && eqEf > 1 ? `&eq=${eqEf}` : ''
   const aplica = Boolean(cuponActivo.value?.codigo && cuponAplicaAPlan(cuponActivo.value, planId))
   const cuponQ = aplica && cuponActivo.value?.codigo
     ? `&cupon=${encodeURIComponent(cuponActivo.value.codigo)}`
     : ''
-  return `${SITE.iuriscore.comprar}?plan=${encodeURIComponent(planId)}&mod=${encodeURIComponent(modEf)}${cuponQ}`
+  return `${SITE.iuriscore.comprar}?plan=${encodeURIComponent(planId)}&mod=${encodeURIComponent(modEf)}${eqQ}${cuponQ}`
 }
 
 async function validarYAplicarCupon(codigoRaw: string) {
@@ -633,23 +689,14 @@ onMounted(async () => {
   requestAnimationFrame(() => reveal.observe())
   window.addEventListener('keydown', onKeyDown)
   try {
-    const [rCat, rVer, rMed, rStats] = await Promise.all([
+    const [rCat, rVer, rMed] = await Promise.all([
       fetch(`${SITE.iuriscore.api}/api/catalogo`),
       fetch(`${SITE.iuriscore.api}/api/actualizaciones/info`),
       fetch(`${SITE.iuriscore.api}/api/media/galeria`),
-      fetch(`${SITE.iuriscore.api}/api/stats/public`),
     ])
     const resCat = rCat.ok ? ((await rCat.json()) as RespuestaCatalogoApi) : null
     const resVer = rVer.ok ? ((await rVer.json()) as InfoActualizacion) : null
     const resMed = rMed.ok ? ((await rMed.json()) as RespuestaMediaApi) : null
-    const resStats = rStats.ok
-      ? ((await rStats.json()) as {
-          ok?: boolean
-          licenciasActivas?: number
-          profesionales?: number
-          estudiantes?: number
-        })
-      : null
     if (resCat?.ok && Array.isArray(resCat.planes) && resCat.planes.length > 0) {
       planes.value = resCat.planes
     }
@@ -658,21 +705,17 @@ onMounted(async () => {
     }
     if (resCat?.ok && Array.isArray(resCat.cuponesDestacados)) {
       cuponesDestacados.value = resCat.cuponesDestacados
+      if (cuponesDestacados.value.length > 1) {
+        promoRotateTimer = setInterval(() => {
+          if (!cuponActivo.value) avanzarPromoBanner(1, false)
+        }, 6500)
+      }
     }
     if (resVer?.ok) {
       infoVer.value = resVer
     }
     if (resMed?.ok && Array.isArray(resMed.items)) {
       galeriaMedia.value = resMed.items
-    }
-    if (resStats?.ok && typeof resStats.licenciasActivas === 'number' && resStats.licenciasActivas > 0) {
-      licenciasActivas.value = resStats.licenciasActivas
-      if (typeof resStats.profesionales === 'number') {
-        statsProfesionales.value = resStats.profesionales
-      }
-      if (typeof resStats.estudiantes === 'number') {
-        statsEstudiantes.value = resStats.estudiantes
-      }
     }
   } catch {
     /* usa catálogo de respaldo si está offline */
@@ -681,6 +724,10 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown)
+  if (promoRotateTimer) {
+    clearInterval(promoRotateTimer)
+    promoRotateTimer = null
+  }
   reveal.disconnect()
 })
 </script>
@@ -688,6 +735,60 @@ onUnmounted(() => {
 <template>
   <section class="ic-hero">
     <div class="c">
+      <div
+        v-if="bannerPromoVisible && promoVisualActiva"
+        class="ic-promo-banner"
+        :data-tema="promoVisualActiva.promo?.tema || 'oro'"
+      >
+        <div class="ic-promo-banner-info">
+          <div class="ic-promo-banner-top">
+            <span class="ic-promo-banner-tag">{{ etiquetaTemaBanner(promoVisualActiva.promo?.tema) }}</span>
+            <strong>
+              {{ promoVisualActiva.promo?.titulo || `Beneficio vigente: -${promoVisualActiva.descuento_pct}% adicional` }}
+            </strong>
+          </div>
+          <span class="ic-promo-banner-msg">
+            {{
+              promoVisualActiva.promo?.mensaje ||
+                `Usa el cupón ${promoVisualActiva.codigo} para obtener -${promoVisualActiva.descuento_pct}% adicional al adquirir con QR.`
+            }}
+          </span>
+        </div>
+        <div class="ic-promo-banner-act">
+          <div
+            v-if="cuponesDestacados.length > 1"
+            class="ic-promo-pager"
+            aria-label="Cambiar promoción"
+          >
+            <button
+              type="button"
+              class="ic-promo-pager-btn"
+              aria-label="Promoción anterior"
+              @click="avanzarPromoBanner(-1, true)"
+            >
+              ‹
+            </button>
+            <span class="ic-promo-pager-lbl">{{ (promoBannerIdx % cuponesDestacados.length) + 1 }}/{{ cuponesDestacados.length }}</span>
+            <button
+              type="button"
+              class="ic-promo-pager-btn"
+              aria-label="Siguiente promoción"
+              @click="avanzarPromoBanner(1, true)"
+            >
+              ›
+            </button>
+          </div>
+          <span class="ic-cupon-pill-code">{{ promoVisualActiva.codigo }}</span>
+          <a
+            href="#planes"
+            class="btn btn-gold ic-promo-cta"
+            @click="validarYAplicarCupon(promoVisualActiva.codigo)"
+          >
+            {{ cuponActivo?.codigo === promoVisualActiva.codigo ? 'Aplicado ✓' : `Aplicar ${promoVisualActiva.codigo} →` }}
+          </a>
+        </div>
+      </div>
+
       <div class="ic-hero-grid">
         <div>
           <div class="ic-hero-brand">
@@ -761,66 +862,20 @@ onUnmounted(() => {
               <i
                 aria-hidden="true"
                 class="fa-solid fa-circle-check"
-              /> Sin instalar en Mac, iPhone, iPad y PC
+              /> Sin instalar en Mac, iPhone e iPad
             </span>
             <span>
               <i
                 aria-hidden="true"
                 class="fa-solid fa-circle-check"
-              /> Nube propia cifrada (ChaCha20)
+              /> Respaldo privado en tu Google Drive
             </span>
             <span>
               <i
                 aria-hidden="true"
                 class="fa-solid fa-circle-check"
-              /> IA jurídica en el Redactor
+              /> Pago local por QR Simple en Bs
             </span>
-          </div>
-
-          <div
-            class="ic-live-counter"
-            aria-label="Comunidad activa de abogados, estudios y estudiantes de Derecho"
-          >
-            <div class="ic-live-kpi">
-              <span class="ic-live-pill">
-                <span
-                  class="ic-live-dot"
-                  aria-hidden="true"
-                />
-                EN VIVO
-              </span>
-              <span class="ic-live-num">{{ licenciasActivas }}</span>
-            </div>
-            <div class="ic-live-meta">
-              <strong>{{
-                licenciasActivas === 1
-                  ? 'Abogado, estudio o estudiante de Derecho con licencia activa'
-                  : 'Abogados, estudios y estudiantes de Derecho con licencia activa'
-              }}</strong>
-              <div class="ic-live-badges">
-                <span class="ic-live-chip">
-                  <i
-                    aria-hidden="true"
-                    class="fa-solid fa-scale-balanced"
-                  />
-                  Abogados &amp; Estudios<template v-if="statsProfesionales > 0">: {{ statsProfesionales }}</template>
-                </span>
-                <span class="ic-live-chip">
-                  <i
-                    aria-hidden="true"
-                    class="fa-solid fa-graduation-cap"
-                  />
-                  Estudiantes de Derecho (-30 %)<template v-if="statsEstudiantes > 0">: {{ statsEstudiantes }}</template>
-                </span>
-                <span class="ic-live-chip">
-                  <i
-                    aria-hidden="true"
-                    class="fa-solid fa-shield-halved"
-                  />
-                  Registro real verificado
-                </span>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -1453,16 +1508,10 @@ onUnmounted(() => {
       >
         <div class="ic-promo-banner-info">
           <div class="ic-promo-banner-top">
+            <span class="ic-promo-banner-tag">{{ etiquetaTemaBanner(promoVisualActiva.promo?.tema) }}</span>
             <strong>
               {{ promoVisualActiva.promo?.titulo || `Beneficio vigente: -${promoVisualActiva.descuento_pct}% adicional` }}
             </strong>
-            <span class="ic-stock-badge">
-              {{
-                promoVisualActiva.ilimitado
-                  ? '∞ Cupos ilimitados'
-                  : `Quedan ${promoVisualActiva.restantes} de ${promoVisualActiva.usos_maximos} cupos`
-              }}
-            </span>
           </div>
           <span class="ic-promo-banner-msg">
             {{
@@ -1472,13 +1521,36 @@ onUnmounted(() => {
           </span>
         </div>
         <div class="ic-promo-banner-act">
+          <div
+            v-if="cuponesDestacados.length > 1"
+            class="ic-promo-pager"
+            aria-label="Cambiar promoción"
+          >
+            <button
+              type="button"
+              class="ic-promo-pager-btn"
+              aria-label="Promoción anterior"
+              @click="avanzarPromoBanner(-1, true)"
+            >
+              ‹
+            </button>
+            <span class="ic-promo-pager-lbl">{{ (promoBannerIdx % cuponesDestacados.length) + 1 }}/{{ cuponesDestacados.length }}</span>
+            <button
+              type="button"
+              class="ic-promo-pager-btn"
+              aria-label="Siguiente promoción"
+              @click="avanzarPromoBanner(1, true)"
+            >
+              ›
+            </button>
+          </div>
           <span class="ic-cupon-pill-code">{{ promoVisualActiva.codigo }}</span>
           <button
             type="button"
             class="btn btn-gold ic-promo-cta"
             @click="validarYAplicarCupon(promoVisualActiva.codigo)"
           >
-            {{ cuponActivo?.codigo === promoVisualActiva.codigo ? 'Cupón aplicado ✓' : `Aplicar ${promoVisualActiva.codigo}` }}
+            {{ cuponActivo?.codigo === promoVisualActiva.codigo ? 'Aplicado ✓' : `Aplicar ${promoVisualActiva.codigo} →` }}
           </button>
         </div>
       </div>
@@ -1540,7 +1612,7 @@ onUnmounted(() => {
               class="ic-cupon-chip"
               @click="validarYAplicarCupon(cd.codigo)"
             >
-              {{ cd.codigo }} · {{ etiquetaDescCupon(cd) }} ({{ cd.ilimitado ? 'Ilimitado' : `Quedan ${cd.restantes}` }})
+              {{ cd.codigo }} · {{ etiquetaDescCupon(cd) }}
             </button>
           </div>
         </div>
@@ -1580,8 +1652,10 @@ onUnmounted(() => {
             <span class="ic-plan-ahorro">
               {{
                 cuponActivo.ilimitado
-                  ? '∞ Usos ilimitados'
-                  : `Quedan ${cuponActivo.restantes} de ${cuponActivo.usos_maximos} disponibles`
+                  ? 'Cupón activo'
+                  : (cuponActivo.restantes !== null && cuponActivo.usos_maximos && cuponActivo.restantes < cuponActivo.usos_maximos && cuponActivo.restantes <= 10
+                    ? `Últimos ${cuponActivo.restantes} cupos`
+                    : 'Cupón aplicado')
               }}
             </span>
           </template>
@@ -1626,9 +1700,7 @@ onUnmounted(() => {
           :class="['ic-mod-btn', { activo: modSelId === m.id }]"
           @click="modSelId = m.id"
         >
-          {{ m.nombre }} ({{ m.max_equipos }}
-          {{ m.max_equipos === 1 ? 'puesto' : 'puestos'
-          }}{{ m.descuento_pct > 0 ? ` · -${m.descuento_pct}%` : '' }})
+          {{ formatearEtiquetaModalidad(m) }}
         </button>
       </div>
       <div
@@ -1711,39 +1783,48 @@ onUnmounted(() => {
           <h3 class="ic-plan-nombre">
             {{ p.nombre }}
           </h3>
-          <div :class="['ic-plan-precio', { dinero: tieneMontoDinero(p.id) }]">
-            <span
-              v-if="precioPlan(p).descCupon > 0"
-              class="ic-precio-tachado"
-            >Bs {{ precioPlan(p).equivSin }}</span>
-            <strong>Bs {{ precioPlan(p).equiv }}</strong>
-            <span>{{ precioPlan(p).esPerp ? 'pago único' : '/ mes' }}</span>
-          </div>
-          <p :class="['ic-plan-facturado', { dinero: tieneMontoDinero(p.id) }]">
-            <template v-if="precioPlan(p).esPerp">
-              Vitalicia v1.x · {{ precioPlan(p).eq }}
-              {{ precioPlan(p).eq === 1 ? 'puesto (PC + Android + Web)' : 'puestos (PC + Android + Web)' }}
-            </template>
-            <template v-else>
-              Facturado
+          <div class="ic-plan-pricebox">
+            <span class="ic-plan-pricecap">{{ precioPlan(p).esPerp ? 'Inversión única v1.x' : 'Equivalente mensual' }}</span>
+            <div :class="['ic-plan-precio', { dinero: tieneMontoDinero(p.id) }]">
               <span
-                v-if="precioPlan(p).descCupon > 0"
+                v-if="precioPlan(p).descCupon > 0 || precioPlan(p).desc > 0"
                 class="ic-precio-tachado"
-              >Bs {{ precioPlan(p).conVol }}</span>
-              <strong>Bs {{ precioPlan(p).total }}</strong> · {{ p.duracion_dias ?? 30 }} días ·
-              {{ precioPlan(p).eq }}
-              {{ precioPlan(p).eq === 1 ? 'puesto (PC + Android + Web)' : 'puestos (PC + Android + Web)' }}
-            </template>
-          </p>
-          <span
-            v-if="precioPlan(p).ahorroNum > 0"
-            class="ic-plan-ahorro"
-          >
-            Ahorras Bs {{ precioPlan(p).ahorro }}
-            <template v-if="precioPlan(p).desc > 0 || precioPlan(p).descCupon > 0">
-              ({{ [precioPlan(p).desc > 0 ? `Volumen -${precioPlan(p).desc}%` : '', precioPlan(p).descCupon > 0 ? `Cupón -${precioPlan(p).descCupon}%` : ''].filter(Boolean).join(' + ') }})
-            </template>
-          </span>
+              >Bs {{ precioPlan(p).equivSin }}</span>
+              <strong>Bs {{ precioPlan(p).equiv }}</strong>
+              <span>{{ precioPlan(p).esPerp ? 'pago único' : '/ mes' }}</span>
+            </div>
+            <p :class="['ic-plan-facturado', { dinero: tieneMontoDinero(p.id) }]">
+              <template v-if="precioPlan(p).esPerp">
+                Total hoy: <strong>Bs {{ precioPlan(p).total }}</strong> · Vitalicia ({{ precioPlan(p).eq }}
+                {{ precioPlan(p).eq === 1 ? 'puesto' : 'puestos' }})
+              </template>
+              <template v-else>
+                Total hoy:
+                <span
+                  v-if="precioPlan(p).descCupon > 0 || precioPlan(p).desc > 0"
+                  class="ic-precio-tachado"
+                >Bs {{ precioPlan(p).refSinDesc }}</span>
+                <strong>Bs {{ precioPlan(p).total }}</strong> · {{ p.duracion_dias ?? 30 }} días ·
+                {{ precioPlan(p).eq }}
+                {{ precioPlan(p).eq === 1 ? 'puesto' : 'puestos' }}
+              </template>
+            </p>
+            <span
+              v-if="precioPlan(p).ahorroNum > 0"
+              class="ic-plan-ahorro"
+            >
+              Ahorras Bs {{ precioPlan(p).ahorro }}
+              <template v-if="precioPlan(p).desc > 0 || precioPlan(p).descCupon > 0">
+                ({{ [precioPlan(p).desc > 0 ? `Volumen -${precioPlan(p).desc}%` : '', precioPlan(p).descCupon > 0 ? `Cupón -${precioPlan(p).descCupon}%` : ''].filter(Boolean).join(' + ') }})
+              </template>
+            </span>
+            <span
+              v-else-if="precioPlan(p).ahorroVsMensualNum > 0"
+              class="ic-plan-ahorro"
+            >
+              Ahorras Bs {{ precioPlan(p).ahorroVsMensual }} vs mensual (-{{ precioPlan(p).ahorroMensualPct }}%)
+            </span>
+          </div>
           <ul class="ic-plan-lista">
             <li
               v-for="bullet in bulletsDePlan(p)"
@@ -1870,6 +1951,12 @@ onUnmounted(() => {
           target="_blank"
           rel="noopener"
         >Portal oficial IurisCore</a>
+        ·
+        <a
+          :href="SITE.iuriscore.guias"
+          target="_blank"
+          rel="noopener"
+        >Guías IA y Tutoriales</a>
         ·
         <a
           :href="SITE.iuriscore.privacidad"

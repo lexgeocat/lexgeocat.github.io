@@ -689,21 +689,54 @@
   position: relative;
   overflow: hidden;
   border-radius: var(--rm);
-  padding: 18px 20px;
-  margin: 0 auto var(--sp-4);
+  padding: 14px 18px;
+  margin: 0 auto var(--sp-5);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px 18px;
+  gap: 12px 18px;
   border: 1px solid var(--primario-borde);
   background: linear-gradient(125deg, var(--primario-claro) 0%, var(--card) 75%);
   color: var(--text);
   box-shadow: var(--sh2);
 
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--primario), transparent);
+  }
+
+  &[data-tema='anonuevo'] {
+    border-color: var(--primario);
+    background:
+      radial-gradient(circle at 12% 20%, rgb(253 230 138 / 18%) 0%, transparent 45%),
+      radial-gradient(circle at 88% 82%, rgb(56 189 248 / 18%) 0%, transparent 46%),
+      linear-gradient(125deg, #0b1021 0%, #151c36 52%, #241b0b 100%);
+    color: #fff;
+
+    &::before {
+      background: linear-gradient(90deg, rgb(212 175 55 / 40%), #fde68a, #7dd3fc, #fde68a, rgb(212 175 55 / 40%));
+    }
+
+    strong {
+      color: var(--primario-texto);
+    }
+
+    .ic-promo-banner-msg {
+      color: #fff;
+    }
+  }
+
   &[data-tema='navidad'] {
     border-color: var(--primario);
-    background: linear-gradient(120deg, #7f1d1d 0%, #991b1b 45%, #14532d 100%);
+    background:
+      radial-gradient(circle at 10% 25%, rgb(201 162 74 / 16%) 0%, transparent 48%),
+      linear-gradient(120deg, #161b24 0%, #1c221f 52%, #241d12 100%);
     color: #fff;
 
     strong,
@@ -714,8 +747,14 @@
 
   &[data-tema='blackfriday'] {
     border-color: var(--primario);
-    background: linear-gradient(125deg, #05060b 0%, #111827 55%, #1f1406 100%);
+    background:
+      radial-gradient(circle at 14% 18%, rgb(224 189 99 / 20%) 0%, transparent 45%),
+      linear-gradient(125deg, #080b10 0%, #141720 55%, #231909 100%);
     color: #fff;
+
+    &::before {
+      background: linear-gradient(90deg, rgb(184 140 46 / 45%), #fde047, rgb(184 140 46 / 45%));
+    }
 
     strong {
       color: var(--primario-texto);
@@ -728,8 +767,14 @@
 
   &[data-tema='cyber'] {
     border-color: var(--primario);
-    background: linear-gradient(125deg, #050a18 0%, #0f172a 55%, #1e1b4b 100%);
+    background:
+      radial-gradient(circle at 12% 18%, rgb(56 189 248 / 22%) 0%, transparent 45%),
+      linear-gradient(125deg, #050a18 0%, #0f172a 55%, #1e1b4b 100%);
     color: #fff;
+
+    &::before {
+      background: linear-gradient(90deg, #06b6d4, #a855f7, #38bdf8);
+    }
 
     strong,
     .ic-promo-banner-msg {
@@ -738,6 +783,7 @@
   }
 
   &[data-tema='esmeralda'] {
+    border-color: var(--ok-borde);
     background: linear-gradient(120deg, #064e3b 0%, #065f46 55%, #0f172a 100%);
     color: #fff;
 
@@ -748,7 +794,8 @@
   }
 
   &[data-tema='azul'] {
-    background: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 55%, #0f172a 100%);
+    border-color: var(--primario);
+    background: linear-gradient(120deg, #172554 0%, #1d4ed8 55%, #0f172a 100%);
     color: #fff;
 
     strong,
@@ -758,7 +805,8 @@
   }
 
   &[data-tema='morado'] {
-    background: linear-gradient(120deg, #4c1d95 0%, #6d28d9 55%, #0f172a 100%);
+    border-color: var(--primario);
+    background: linear-gradient(120deg, #3b0764 0%, #6d28d9 55%, #0f172a 100%);
     color: #fff;
 
     strong,
@@ -768,6 +816,7 @@
   }
 
   &[data-tema='fuego'] {
+    border-color: var(--primario);
     background: linear-gradient(120deg, #7c2d12 0%, #9a3412 52%, #111827 100%);
     color: #fff;
 
@@ -776,6 +825,53 @@
       color: #fff;
     }
   }
+}
+
+.ic-promo-banner-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  background-color: var(--primario-claro);
+  border: 1px solid var(--primario-borde);
+  color: inherit;
+}
+
+.ic-promo-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 24%);
+  border: 1px solid var(--primario-borde);
+}
+
+.ic-promo-pager-btn {
+  border: 0;
+  background: rgb(255 255 255 / 14%);
+  color: inherit;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+}
+
+.ic-promo-pager-lbl {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  opacity: 0.92;
+  padding: 0 3px;
 }
 
 .ic-promo-banner-info {
@@ -1023,6 +1119,28 @@
   color: var(--text);
 }
 
+.ic-plan-pricebox {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: var(--superficie-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ic-plan-card.destacado .ic-plan-pricebox {
+  border-color: var(--primario-borde);
+}
+
+.ic-plan-pricecap {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+
 .ic-plan-precio {
   display: flex;
   align-items: baseline;
@@ -1030,8 +1148,8 @@
   flex-wrap: wrap;
 
   strong {
-    font-size: clamp(1.38rem, 1.8vw, 1.72rem);
-    line-height: 1.08;
+    font-size: clamp(1.48rem, 2vw, 1.85rem);
+    line-height: 1.06;
     color: var(--primario-texto);
     font-family: var(--font-body);
     font-variant-numeric: tabular-nums;
@@ -1040,7 +1158,7 @@
 
   span {
     font-size: var(--fs-sm);
-    color: var(--texto-3);
+    color: var(--text2);
     white-space: nowrap;
   }
 
@@ -1051,9 +1169,12 @@
 
 .ic-plan-facturado {
   margin: 0;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
-  color: var(--text2);
+  color: var(--text);
+  line-height: 1.45;
 }
 
 .ic-plan-facturado.dinero strong {
@@ -1305,7 +1426,7 @@
   }
 }
 
-.ic-promo-banner {
+.ic-promo-banner.ic-banner-showcase {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1317,6 +1438,10 @@
   background-color: var(--card);
   border: 1px solid var(--primario-borde);
   box-shadow: var(--sh2);
+
+  &::before {
+    display: none;
+  }
 }
 
 .ic-promo-izq {

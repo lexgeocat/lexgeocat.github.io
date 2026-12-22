@@ -9,7 +9,7 @@ const topic = getTopic('recursos')!
 <template>
   <TopicPage :topic="topic">
     <template #before-features>
-      <div class="ic-promo-banner reveal">
+      <div class="ic-promo-banner ic-banner-showcase reveal">
         <div class="ic-promo-izq">
           <IurisCoreLogo
             class="ic-promo-logo"
