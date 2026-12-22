@@ -245,9 +245,7 @@ function parsearFechaVigencia(valor: string | undefined, finDeDia: boolean): Dat
 function esTemaPromoVigente(promo: CuponPromoInfo['promo'] | null | undefined): boolean {
   if (!promo) return false
   const ahora = new Date()
-  const desde = parsearFechaVigencia(promo.vigenteDesde, false)
   const hasta = parsearFechaVigencia(promo.vigenteHasta, true)
-  if (desde && ahora < desde) return false
   if (hasta && ahora > hasta) return false
   return true
 }
