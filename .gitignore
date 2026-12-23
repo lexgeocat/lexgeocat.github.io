@@ -33,3 +33,6 @@ __pycache__/
 
 # Script: imágenes ya procesadas (auditoría local, no se suben)
 raw-uploads/_processed/
+
+# Cloudflare Wrangler
+.wrangler/

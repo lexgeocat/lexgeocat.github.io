@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [vue(), jsonldPlugin()],
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
+      '@': resolve(import.meta.dirname, 'src'),
     },
   },
   css: {

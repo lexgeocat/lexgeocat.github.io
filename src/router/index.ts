@@ -1,7 +1,20 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { getSupabase } from '../lib/supabase/client'
 import adminRoutes from '../admin/routes'
-import { seo } from '../routes.meta'
+import { ROUTES, seo } from '../routes.meta'
+
+// Cloudflare Workers Static Assets (auto-trailing-slash) quita `.html` de la URL;
+// redirigir al path canónico `.html` mantiene compatibilidad total con GitHub Pages.
+const cleanHtmlRedirects: RouteRecordRaw[] = ROUTES.filter((r) => r.path.endsWith('.html')).map(
+  (r) => ({
+    path: r.path.slice(0, -5),
+    redirect: (to) => ({
+      path: r.path,
+      query: to.query,
+      hash: to.hash,
+    }),
+  }),
+)
 
 const router = createRouter({
   history: createWebHistory(),
@@ -175,6 +188,7 @@ const router = createRouter({
         ...seo('/pages/terminos.html'),
       },
     },
+    ...cleanHtmlRedirects,
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
