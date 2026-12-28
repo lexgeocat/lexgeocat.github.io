@@ -125,7 +125,7 @@ const PLANES_RESPALDO: PlanCatalogo[] = [
   },
   {
     id: 'perpetua',
-    nombre: 'Permanente (v1.x)',
+    nombre: 'Licencia Permanente v2.x',
     duracion_dias: null,
     gracia_offline_dias: 365,
     precio_base_bs: 1290,
@@ -159,8 +159,8 @@ const PLANES_RESPALDO: PlanCatalogo[] = [
 
 const MODALIDADES_RESPALDO: ModalidadCatalogo[] = [
   { id: 'individual', nombre: 'Individual', max_equipos: 1, descuento_pct: 0 },
-  { id: 'estudio_3', nombre: 'Estudio 3 PCs', max_equipos: 3, descuento_pct: 15 },
-  { id: 'estudio_5', nombre: 'Estudio 5 PCs', max_equipos: 5, descuento_pct: 25 },
+  { id: 'estudio_3', nombre: 'Estudio 2–3 puestos', max_equipos: 3, descuento_pct: 15 },
+  { id: 'estudio_5', nombre: 'Estudio 4–6 puestos', max_equipos: 5, descuento_pct: 25 },
 ]
 
 const planes = ref<PlanCatalogo[]>(PLANES_RESPALDO)
@@ -438,6 +438,12 @@ function formatearEtiquetaModalidad(m: ModalidadCatalogo): string {
   if (m.max_equipos <= 1 || m.id === 'individual') {
     return 'Individual (1 puesto)'
   }
+  if (m.id === 'estudio_3') {
+    return `Estudio 2–3 puestos (-${m.descuento_pct || 15}%)`
+  }
+  if (m.id === 'estudio_5') {
+    return `Estudio 4–6 puestos (-${m.descuento_pct || 25}%)`
+  }
   const limpia = m.nombre.replace(/\s*\([^)]*\)/g, '').trim()
   const yaDicePuestos = new RegExp(`\\b${m.max_equipos}\\s*puestos?`, 'i').test(limpia)
   const base = yaDicePuestos ? limpia : `${limpia} (${m.max_equipos} puestos)`
@@ -627,53 +633,52 @@ const faqs = computed(() => [
 
 function bulletsDePlan(p: PlanCatalogo): string[] {
   const esPerp = p.id === 'perpetua' || p.duracion_dias === null
-  const offlineDias = p.gracia_offline_dias ?? (esPerp ? 365 : 30)
   const mapa: Record<string, string[]> = {
     pro_mensual: [
-      'Ideal para empezar en casos reales sin compromiso largo',
-      `Hasta ${offlineDias} días continuos sin internet`,
+      'Ideal para probar en casos reales sin compromiso largo',
+      'Trabajo offline continuo (verificación silenciosa mensual)',
       'Renovación anticipada con -15 %',
     ],
     pro_trimestral: [
       'Pensado para cubrir un ciclo procesal completo',
-      `Hasta ${offlineDias} días continuos sin internet`,
+      'Trabajo offline continuo (verificación silenciosa periódica)',
       'Renovación anticipada con -15 %',
     ],
     pro_semestral: [
       'Equilibrio ideal para ejercicio independiente continuo',
-      `Hasta ${offlineDias} días continuos sin internet`,
+      'Trabajo offline continuo (verificación silenciosa periódica)',
       'Renovación anticipada con -15 %',
     ],
     pro_anual: [
       'Menor costo mensual del catálogo profesional',
-      `Hasta ${offlineDias} días continuos sin internet`,
+      'Trabajo offline continuo (verificación silenciosa periódica)',
       'Congela tarifa con -15 % al renovar antes de vencer',
     ],
     perpetua: [
-      'Uso indefinido de toda la serie v1.x sin cuotas',
-      `Hasta ${offlineDias} días continuos sin internet`,
+      'Uso indefinido de toda la serie v2.x sin cuotas',
+      'Trabajo offline prolongado sin suscripciones ni cuotas',
       'Descuento Estudio (-15 % a -35 %) y cupón acumulable',
     ],
     est_mensual: [
       `Tarifa universitaria (-${descuentoEstudiantePct.value} %) · PC + Android + Web`,
-      `Hasta ${offlineDias} días continuos sin internet`,
+      'Trabajo offline continuo (verificación silenciosa mensual)',
       'Validación instantánea con C.I. y matrícula QR',
     ],
     est_semestral: [
       'Cubre un semestre académico completo con ahorro extra',
-      `Hasta ${offlineDias} días continuos sin internet`,
+      'Trabajo offline continuo (verificación silenciosa periódica)',
       'Renovación anticipada con -15 %',
     ],
     est_anual: [
       'Año académico completo al menor costo universitario',
-      `Hasta ${offlineDias} días continuos sin internet`,
+      'Trabajo offline continuo (verificación silenciosa periódica)',
       'Renovación anticipada con -15 %',
     ],
   }
   return (
     mapa[p.id] || [
-      esPerp ? 'Uso indefinido sin renovaciones' : `Vigencia de ${p.duracion_dias ?? 30} días`,
-      `Hasta ${offlineDias} días continuos sin internet`,
+      esPerp ? 'Uso indefinido de toda la serie v2.x sin cuotas' : `Vigencia de ${p.duracion_dias ?? 30} días`,
+      esPerp ? 'Trabajo offline prolongado sin suscripciones' : 'Trabajo offline continuo (verificación silenciosa)',
       esPerp ? 'Descuento Estudio hasta -35 %' : 'Renovación anticipada con -15 %',
     ]
   )
@@ -1128,10 +1133,10 @@ onUnmounted(() => {
               class="fa-solid fa-calendar-check"
             />
           </div>
-          <h3>Herramientas: Plazos y Asistencia</h3>
+          <h3>4 Calculadoras, Aranceles y Agenda</h3>
           <p>
-            Calendario Legal con Google Calendar y Contactos, <strong>Calculadora de Plazos Procesales</strong> y
-            <strong>Calculadora de Asistencia Familiar</strong> (fijación y devengados).
+            Asistencia Familiar (Ley 603), Plazos Hábiles (D.S. 2750), Liquidación Laboral y
+            Días-Multa con <code>decimal.js</code>, aranceles y Google Calendar / Contactos.
           </p>
         </article>
         <article class="card reveal">
@@ -1152,13 +1157,13 @@ onUnmounted(() => {
           <div class="card-i">
             <i
               aria-hidden="true"
-              class="fa-solid fa-diagram-project"
+              class="fa-solid fa-file-pdf"
             />
           </div>
-          <h3>Normativa y Flujogramas Offline</h3>
+          <h3>PDF Studio 100 % Local y OCR Offline</h3>
           <p>
-            Indexa códigos PDF en organigramas jerárquicos con cita en un clic y recorre procesos por
-            carriles y plazos desde tu celular en audiencia sin conexión.
+            Compresor inteligente desde 25 KB (-80 % en imágenes), PDF digital → Word conservando
+            imágenes, OCR por zonas offline y limpieza/división ZIP de expedientes.
           </p>
         </article>
         <article class="card reveal">
@@ -1576,7 +1581,7 @@ onUnmounted(() => {
             aria-hidden="true"
             class="fa-solid fa-circle-check"
           />
-          <span>Plazos, Asistencia Familiar, TSJ/TCP y FTS5</span>
+          <span>PDF Studio 100 % local, OCR offline, TSJ/TCP y FTS5</span>
         </div>
         <div class="ic-included-item">
           <i
@@ -1779,10 +1784,10 @@ onUnmounted(() => {
           >Mensual flexible</span>
 
           <h3 class="ic-plan-nombre">
-            {{ p.nombre }}
+            {{ p.id === 'perpetua' ? 'Licencia Permanente v2.x' : p.nombre }}
           </h3>
           <div class="ic-plan-pricebox">
-            <span class="ic-plan-pricecap">{{ precioPlan(p).esPerp ? 'Inversión única v1.x' : 'Equivalente mensual' }}</span>
+            <span class="ic-plan-pricecap">{{ precioPlan(p).esPerp ? 'Inversión única v2.x' : 'Equivalente mensual' }}</span>
             <div :class="['ic-plan-precio', { dinero: tieneMontoDinero(p.id) }]">
               <span
                 v-if="precioPlan(p).descCupon > 0 || precioPlan(p).desc > 0"
