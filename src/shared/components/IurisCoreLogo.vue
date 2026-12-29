@@ -42,26 +42,26 @@ withDefaults(
 }
 
 .ic-iso-est {
-  fill: #0d1b2d;
-  stroke: #0d1b2d;
+  fill: #12151c;
+  stroke: #12151c;
   stroke-width: 6;
   stroke-linejoin: round;
 }
 
 .ic-iso-ac {
-  fill: #0097bd;
-  stroke: #0097bd;
+  fill: #9e7b3b;
+  stroke: #9e7b3b;
   stroke-width: 4;
   stroke-linejoin: round;
 }
 
 [data-color-scheme='dark'] .ic-iso-est {
-  fill: #eaf1fa;
-  stroke: #eaf1fa;
+  fill: #f4f3ee;
+  stroke: #f4f3ee;
 }
 
 [data-color-scheme='dark'] .ic-iso-ac {
-  fill: #38bdf8;
-  stroke: #38bdf8;
+  fill: #c9a45c;
+  stroke: #c9a45c;
 }
 </style>
