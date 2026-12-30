@@ -8,6 +8,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -149,6 +150,32 @@ function validateBloggerXml(xml) {
   }
   if (stack.length > 0 && !errors.some((e) => e.startsWith('Desbalance XML'))) {
     errors.push(`Etiquetas XML sin cerrar: ${stack.join(', ')}`)
+  }
+
+  // Validar sintaxis JavaScript de todos los bloques <script> inline
+  const scriptRe = /<script([^>]*)>([\s\S]*?)<\/script>/gi
+  let sm
+  while ((sm = scriptRe.exec(xml)) !== null) {
+    const attrs = (sm[1] || '').trim()
+    if (attrs.endsWith('/') || /\bsrc=/i.test(attrs) || /application\/ld\+json/i.test(attrs)) continue
+    let code = sm[2] || ''
+    if (/<(?:data:|b:|expr:)/i.test(code)) continue
+    const cdataMatch = code.match(/<!\[CDATA\[([\s\S]*?)\]\]>/)
+    if (cdataMatch) {
+      code = cdataMatch[1]
+    } else {
+      code = code
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;|&apos;/g, "'")
+    }
+    try {
+      new vm.Script(code)
+    } catch (err) {
+      errors.push(`Error de sintaxis JavaScript en <script>: ${err.message}`)
+    }
   }
 
   if (errors.length > 0) {
