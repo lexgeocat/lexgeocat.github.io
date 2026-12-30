@@ -118,18 +118,20 @@ function getSessionId(): string {
   }
 }
 
-function sendPing(payload: Record<string, unknown>): void {
+function sendPing(payload: Record<string, unknown>, preferBeacon = false): void {
   if (isNoTrack()) return
   try {
     const body = JSON.stringify({ site: 'main', ...payload })
-    if (navigator.sendBeacon) {
-      const blob = new Blob([body], { type: 'application/json' })
+    if (preferBeacon && navigator.sendBeacon) {
+      const blob = new Blob([body], { type: 'text/plain;charset=UTF-8' })
       if (navigator.sendBeacon(`${WORKER_BASE}/ping`, blob)) return
     }
     fetch(`${WORKER_BASE}/ping`, {
       method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body,
-      headers: { 'Content-Type': 'application/json' },
       keepalive: true,
     }).catch(() => {})
   } catch {
@@ -145,7 +147,7 @@ function flushDuration(): void {
   }
   const segs = Math.round(accVisibleMs / 1000)
   if (segs >= 2) {
-    sendPing({ t: 'd', p: currentPath, s: getSessionId(), d: segs })
+    sendPing({ t: 'd', p: currentPath, s: getSessionId(), d: segs }, true)
     accVisibleMs = 0
   }
 }

@@ -22,11 +22,25 @@ const ALLOWED_SITES = new Set(['main', 'blog']);
 const GITHUB_OWNER = 'lexgeocat';
 const GITHUB_REPO = 'lexgeocat.github.io';
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-};
+function getCorsHeaders(request) {
+  const origin = request?.headers?.get('Origin');
+  if (origin) {
+    return {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '86400',
+      Vary: 'Origin',
+    };
+  }
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Max-Age': '86400',
+  };
+}
 
 const REGEX_BOT =
   /(bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegrambot|discordbot|headlesschrome|phantomjs|puppeteer|playwright|lighthouse|pagespeed|curl|wget|python-requests|go-http-client|uptime|pingdom|gtmetrix|ahrefs|semrush|mj12bot|yandex|baiduspider|bingpreview|applebot|bytespider|gptbot|claudebot|oai-searchbot|mediapartners-google|adsbot|feedfetcher|ia_archiver)/i;
@@ -52,12 +66,12 @@ function permitirPingIp(ip, maxPorMinuto = 90) {
   return true;
 }
 
-function jsonResponse(body, status = 200, extra = {}) {
+function jsonResponse(body, status = 200, extra = {}, request = null) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      ...CORS_HEADERS,
+      ...getCorsHeaders(request),
       ...extra,
     },
   });
@@ -973,13 +987,14 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const cors = getCorsHeaders(request);
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: cors });
     }
 
     if (path === '/upload-image') {
-      if (request.method !== 'POST') return jsonResponse({ error: 'Método no permitido, usa POST' }, 405);
+      if (request.method !== 'POST') return jsonResponse({ error: 'Método no permitido, usa POST' }, 405, {}, request);
       return handleImageUpload(request, env);
     }
 
@@ -987,77 +1002,77 @@ export default {
     if (request.method === 'POST' && path === '/ping') {
       const ip = request.headers.get('CF-Connecting-IP') || 'anon';
       if (!env.ANALYTICS_DB || !permitirPingIp(ip)) {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
+        return new Response(null, { status: 204, headers: cors });
       }
       const len = Number(request.headers.get('content-length') || 0);
-      if (len > 2048) return new Response(null, { status: 204, headers: CORS_HEADERS });
+      if (len > 2048) return new Response(null, { status: 204, headers: cors });
       let payload = null;
       try {
         const raw = await request.text();
         if (raw && raw.length <= 2048) payload = JSON.parse(raw);
       } catch {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
+        return new Response(null, { status: 204, headers: cors });
       }
       if (payload) {
         const ahora = Math.floor(Date.now() / 1000);
         ctx.waitUntil(registrarPing(env.ANALYTICS_DB, request, payload, env, ahora).catch(() => {}));
       }
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: cors });
     }
 
     // ── Resumen público (Principal o Blog) ──
     if (request.method === 'GET' && path === '/public') {
       if (!env.ANALYTICS_DB) {
-        return jsonResponse({ ok: true, mostrar: false, totalVistas: 0, vistasHoy: 0, enLinea: 0, totalPaises: 0, paises: [] });
+        return jsonResponse({ ok: true, mostrar: false, totalVistas: 0, vistasHoy: 0, enLinea: 0, totalPaises: 0, paises: [] }, 200, {}, request);
       }
       const sitio = normalizarSitio(url.searchParams.get('site'));
       try {
         const data = await obtenerResumenPublico(env.ANALYTICS_DB, sitio);
-        return jsonResponse(data, 200, { 'Cache-Control': 'public, max-age=60' });
+        return jsonResponse(data, 200, { 'Cache-Control': 'public, max-age=60' }, request);
       } catch {
-        return jsonResponse({ ok: true, mostrar: false, totalVistas: 0, vistasHoy: 0, enLinea: 0, totalPaises: 0, paises: [] });
+        return jsonResponse({ ok: true, mostrar: false, totalVistas: 0, vistasHoy: 0, enLinea: 0, totalPaises: 0, paises: [] }, 200, {}, request);
       }
     }
 
     // ── Populares (Top 5 Más Leídos del Blog) ──
     if (request.method === 'GET' && path === '/popular') {
-      if (!env.ANALYTICS_DB) return jsonResponse({ stats: [] });
+      if (!env.ANALYTICS_DB) return jsonResponse({ stats: [] }, 200, {}, request);
       const sitio = normalizarSitio(url.searchParams.get('site') || 'blog');
       const limit = parseInt(url.searchParams.get('limit') || '50', 10);
       try {
         const data = await obtenerPopulares(env.ANALYTICS_DB, sitio, limit);
-        return jsonResponse(data, 200, { 'Cache-Control': 'public, max-age=120' });
+        return jsonResponse(data, 200, { 'Cache-Control': 'public, max-age=120' }, request);
       } catch {
-        return jsonResponse({ stats: [] });
+        return jsonResponse({ stats: [] }, 200, {}, request);
       }
     }
 
     // ── Endpoints Admin (protegidos por Supabase Auth JWT) ──
     if (path.startsWith('/admin/visitas')) {
       if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-        return jsonResponse({ ok: false, error: 'Configuración de autenticación incompleta.' }, 500);
+        return jsonResponse({ ok: false, error: 'Configuración de autenticación incompleta.' }, 500, {}, request);
       }
       const user = await validateSupabaseSession(request.headers.get('Authorization'), env);
-      if (!user) return jsonResponse({ ok: false, error: 'No autorizado' }, 401);
+      if (!user) return jsonResponse({ ok: false, error: 'No autorizado' }, 401, {}, request);
       if (!env.ANALYTICS_DB) {
-        return jsonResponse({ ok: false, error: 'Base D1 ANALYTICS_DB no vinculada.' }, 503);
+        return jsonResponse({ ok: false, error: 'Base D1 ANALYTICS_DB no vinculada.' }, 503, {}, request);
       }
 
       if (request.method === 'GET' && path === '/admin/visitas') {
         const data = await consultarPanelAdmin(env.ANALYTICS_DB, url);
-        return jsonResponse(data);
+        return jsonResponse(data, 200, {}, request);
       }
       if (request.method === 'PATCH' && path === '/admin/visitas/config') {
         const body = await request.json().catch(() => ({}));
         const res = await actualizarConfigAdmin(env.ANALYTICS_DB, body);
-        return jsonResponse(res);
+        return jsonResponse(res, 200, {}, request);
       }
       if (request.method === 'GET' && path === '/admin/visitas/exportar') {
         const { csv, filename } = await exportarCsvAdmin(env.ANALYTICS_DB, url);
         return new Response(csv, {
           status: 200,
           headers: {
-            ...CORS_HEADERS,
+            ...cors,
             'Content-Type': 'text/csv; charset=utf-8',
             'Content-Disposition': `attachment; filename="${filename}"`,
             'Cache-Control': 'no-store',
@@ -1066,7 +1081,7 @@ export default {
       }
       if (request.method === 'POST' && path === '/admin/visitas/consolidar') {
         const res = await consolidarYLimpiar(env.ANALYTICS_DB, Math.floor(Date.now() / 1000));
-        return jsonResponse({ ok: true, ...res });
+        return jsonResponse({ ok: true, ...res }, 200, {}, request);
       }
     }
 
@@ -1074,7 +1089,7 @@ export default {
       ok: true,
       service: 'LexGeoCat Stats & Media Worker',
       endpoints: ['/ping (POST)', '/public?site=main|blog', '/popular?site=blog', '/admin/visitas', '/upload-image (POST)'],
-    });
+    }, 200, {}, request);
   },
 
   async scheduled(_controller, env) {

@@ -1,6 +1,11 @@
 name = "stats"
 main = "worker.js"
 compatibility_date = "2026-01-01"
+preview_urls = false
+
+[vars]
+SUPABASE_URL = "https://uhpgvwljcuovlwywlxat.supabase.co"
+SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVocGd2d2xqY3Vvdmx3eXdseGF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3MjAwMDgsImV4cCI6MjA5NzI5NjAwOH0.IvjGKtd3wE2HK2VViYjvAn_6fqn_PVA6zwjMQjilvMk"
 
 [triggers]
 crons = ["0 */6 * * *"]
@@ -10,9 +15,7 @@ binding = "ANALYTICS_DB"
 database_name = "lexgeocat-analytics"
 database_id = "753fdade-d9cc-4621-87f8-02f8e262198f"
 
-# Secrets requeridos (wrangler secret put <NOMBRE> -c scripts/wrangler.stats.toml):
+# Secret privado (ya cargado en Cloudflare con wrangler secret put GITHUB_TOKEN -c scripts/wrangler.stats.toml):
 # - GITHUB_TOKEN
-# - SUPABASE_URL
-# - SUPABASE_ANON_KEY
 # Opcional:
 # - ANALYTICS_SALT (si no se define, usa SUPABASE_ANON_KEY como salt para el hash diario)
