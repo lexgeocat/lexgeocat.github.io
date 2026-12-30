@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useReveal, useCounters } from '../shared/composables/useReveal'
-import BoliviaMapSvg from '@/shared/components/BoliviaMapSvg.vue'
-import type { HeroMapLayer } from '@/shared/components/bolivia-map'
+import HeroBgCanvas2D from '@/shared/components/HeroBgCanvas2D.vue'
+import HeroBoliviaCanvas from '@/shared/components/HeroBoliviaCanvas.vue'
+import type { HeroMapLayer, StageMode } from '@/shared/components/bolivia-map'
 import { useCmsStore } from '../stores/cms'
 import { useBlogFeed } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
@@ -10,7 +11,7 @@ import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
 
 const cms = useCmsStore()
 const activeMapLayer = ref<HeroMapLayer>(null)
-const mapParallax = ref({ x: 0, y: 0 })
+const stageMode = ref<StageMode>('3d')
 
 const ESP_CARD_CLASS: Record<string, string> = {
   derecho: 'esp-derecho',
@@ -28,24 +29,6 @@ const especialidadesHome = computed(() =>
 
 function setMapLayer(layer: HeroMapLayer) {
   activeMapLayer.value = layer
-}
-
-function handleHeroVisualMove(e: MouseEvent) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const target = e.currentTarget as HTMLElement | null
-  if (!target) return
-  const rect = target.getBoundingClientRect()
-  if (!rect.width || !rect.height) return
-  const nx = (e.clientX - rect.left) / rect.width - 0.5
-  const ny = (e.clientY - rect.top) / rect.height - 0.5
-  mapParallax.value = {
-    x: Number((nx * 6).toFixed(2)),
-    y: Number((ny * 6).toFixed(2)),
-  }
-}
-
-function resetHeroVisualMove() {
-  mapParallax.value = { x: 0, y: 0 }
 }
 
 const {
@@ -69,8 +52,6 @@ const {
 })
 const reveal = useReveal()
 const counters = useCounters()
-
-let onMouseMove: ((e: MouseEvent) => void) | null = null
 
 function updateStatEl(id: string, count: number, suffix = '') {
   const el = document.getElementById(id)
@@ -96,16 +77,6 @@ onMounted(() => {
     })
   })
 
-  const bgMap = document.querySelector('.hero-bg-grid') as HTMLElement | null
-  if (bgMap) {
-    onMouseMove = (e: MouseEvent) => {
-      const x = e.clientX / window.innerWidth - 0.5
-      const y = e.clientY / window.innerHeight - 0.5
-      bgMap.style.transform = `translate(${x * 24}px, ${y * 24}px)`
-    }
-    window.addEventListener('mousemove', onMouseMove, { passive: true })
-  }
-
   updateStatEl('stat-articulos', blogTotal.value || 0, blogTotal.value ? '+' : '')
   updateStatEl('stat-especialidades', especialidadesHome.value.length || 7)
   const svcNum = Number.parseInt(cms.homeSections.stat_servicios || '40', 10) || 40
@@ -120,17 +91,13 @@ onMounted(() => {
 onUnmounted(() => {
   reveal.disconnect()
   counters.disconnect()
-  if (onMouseMove) window.removeEventListener('mousemove', onMouseMove)
 })
 </script>
 
 <template>
   <section class="hero">
     <div class="hero-bg">
-      <div
-        class="hero-bg-grid"
-        aria-hidden="true"
-      />
+      <HeroBgCanvas2D />
       <div
         class="hero-bg-fade"
         aria-hidden="true"
@@ -246,20 +213,10 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div
-          class="hero-visual"
-          @mousemove="handleHeroVisualMove"
-          @mouseleave="resetHeroVisualMove"
-        >
-          <div
-            class="floating-dashboard"
-            :style="{
-              '--fd-px': `${mapParallax.x}px`,
-              '--fd-py': `${mapParallax.y}px`,
-            }"
-          >
-            <BoliviaMapSvg
-              class="fd-bg-map"
+        <div class="hero-visual">
+          <div class="floating-dashboard floating-dashboard--canvas">
+            <HeroBoliviaCanvas
+              v-model:mode="stageMode"
               :active-layer="activeMapLayer"
             />
             <router-link

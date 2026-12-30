@@ -260,13 +260,20 @@
   .floating-dashboard {
     position: relative;
     width: 100%;
-    max-width: 520px;
-    height: 520px;
+    max-width: 550px;
+    height: 550px;
     display: flex;
     justify-content: center;
     align-items: center;
 
-    /* Anillo geodésico exterior */
+    &--canvas {
+      &::before,
+      &::after {
+        display: none;
+      }
+    }
+
+    /* Anillo geodésico exterior (solo fallback SVG) */
     &::before {
       content: '';
       position: absolute;
@@ -634,32 +641,32 @@
   }
 
   .fdc-1 {
-    top: 2%;
-    right: 0;
+    top: 8%;
+    right: -4%;
     animation: lgc-float1 6s ease-in-out infinite;
   }
 
   .fdc-2 {
-    top: 15%;
-    left: -2%;
+    top: 16%;
+    left: -5%;
     animation: lgc-float2 7s ease-in-out infinite;
   }
 
   .fdc-3 {
-    bottom: 26%;
-    left: -3%;
+    bottom: 22%;
+    left: -6%;
     animation: lgc-float3 8s ease-in-out infinite;
   }
 
   .fdc-4 {
-    top: 48%;
-    right: -2%;
+    top: 47%;
+    right: -6%;
     animation: lgc-float2 6.5s ease-in-out infinite;
   }
 
   .fdc-5 {
-    bottom: 2%;
-    right: 4%;
+    bottom: 8%;
+    right: -2%;
     animation: lgc-float1 7.5s ease-in-out infinite;
   }
 
