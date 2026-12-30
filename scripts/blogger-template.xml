@@ -222,7 +222,7 @@ a.blog-badge:hover{background:#60a5fa;color:#080f21;transform:translateY(-1px)}
 .mob-search-wrap input::placeholder{color:var(--text3)}
 .mob-search-btn{background:var(--gold);border:none;border-radius:6px;color:var(--bg);font-size:.75rem;font-weight:600;padding:5px 14px;cursor:pointer;white-space:nowrap;transition:background .2s}
 .mob-search-btn:hover{background:var(--gold2)}
-.mob-gc-stats{width:100%;box-sizing:border-box;justify-content:center;flex-wrap:wrap;white-space:normal;gap:6px;margin-bottom:16px}
+.mob-lg-stats{width:100%;box-sizing:border-box;justify-content:center;flex-wrap:wrap;white-space:normal;gap:6px;margin-bottom:16px}
 .th-btn-mob{display:none}
 @media(max-width:900px){.th-btn-mob{display:inline-flex}}
 .mob-nav{list-style:none;display:flex;flex-direction:column;gap:4px}
@@ -527,27 +527,27 @@ a.blog-badge:hover{background:#60a5fa;color:#080f21;transform:translateY(-1px)}
 #comments .item-control.blog-admin{display:inline-flex;align-items:center}
 .feed-links{display:none}
 .post-feeds{display:none}
-/* ── GoatCounter stats ── */
-.gc-stats-bar{display:flex;align-items:center;gap:8px;padding:5px 12px;background:var(--nav-pill-bg);border:1px solid var(--nav-borde);border-radius:8px;font-family:var(--font-mono);font-size:.72rem;color:var(--nav-texto);white-space:nowrap;min-width:60px;transition:border-color .25s}
-.gc-stats-bar:hover{border-color:var(--nav-accent)}
-.gc-stat-item{display:inline-flex;align-items:center;gap:5px}
-.gc-stat-item i{color:var(--nav-accent);font-size:11px}
-.gc-val{font-weight:600;color:#fff;letter-spacing:.02em}
-.gc-lbl{color:var(--nav-texto-mutado);font-size:.66rem;letter-spacing:.05em}
-.mob-gc-stats{background:var(--bg2);border-color:var(--border);color:var(--text2)}
-.mob-gc-stats .gc-val{color:var(--text)}
-.mob-gc-stats .gc-lbl{color:var(--text3)}
-.mob-gc-stats .gc-stat-item i{color:var(--gold)}
-.gc-sep{color:var(--border2);font-size:.7rem;padding:0 2px}
-.gc-locs{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}
-.gc-flag-item{cursor:default;display:inline-flex;align-items:center;justify-content:center;transition:transform .18s;border-radius:2px;overflow:hidden}
-.gc-flag-item:hover{transform:scale(1.35)}
-.gc-flag-img{display:block;width:16px;height:12px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
-.gc-tooltip{position:fixed;z-index:99999;background:var(--bg2);color:var(--gold);font-family:var(--font-mono);font-size:.7rem;padding:5px 10px;border-radius:6px;border:1px solid rgba(201,168,76,.2);pointer-events:none;white-space:nowrap;box-shadow:var(--sh2)}
-.gc-more-stats{display:inline-flex;align-items:center;justify-content:center;width:16px;height:12px;text-decoration:none;color:var(--gold);font-size:10px;transition:color .2s,transform .18s}
-.gc-more-stats:hover{color:var(--gold2);transform:scale(1.3)}
-@media(max-width:900px){.gc-more-stats{display:none}}
-@media(max-width:900px){.gc-stats-bar:not(.mob-gc-stats){display:none}}
+/* ── Estadísticas propias LexGeoCat ── */
+.lg-stats-bar{display:flex;align-items:center;gap:8px;padding:5px 12px;background:var(--nav-pill-bg);border:1px solid var(--nav-borde);border-radius:8px;font-family:var(--font-mono);font-size:.72rem;color:var(--nav-texto);white-space:nowrap;min-width:60px;transition:border-color .25s}
+.lg-stats-bar:hover{border-color:var(--nav-accent)}
+.lg-stat-item{display:inline-flex;align-items:center;gap:5px}
+.lg-stat-item i{color:var(--nav-accent);font-size:11px}
+.lg-val{font-weight:600;color:#fff;letter-spacing:.02em}
+.lg-lbl{color:var(--nav-texto-mutado);font-size:.66rem;letter-spacing:.05em}
+.lg-live{padding:1px 7px;border-radius:999px;background:rgba(16,185,129,.16);border:1px solid rgba(52,211,153,.42);color:#34d399;font-size:.66rem;font-weight:700}
+.lg-live-dot{width:6px;height:6px;border-radius:50%;background:#34d399;animation:lgPulseDot 2s infinite}
+@keyframes lgPulseDot{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}70%{box-shadow:0 0 0 5px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.mob-lg-stats{background:var(--bg2);border-color:var(--border);color:var(--text2)}
+.mob-lg-stats .lg-val{color:var(--text)}
+.mob-lg-stats .lg-lbl{color:var(--text3)}
+.mob-lg-stats .lg-stat-item i{color:var(--gold)}
+.lg-sep{color:var(--border2);font-size:.7rem;padding:0 2px}
+.lg-locs{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.lg-flag-item{cursor:default;display:inline-flex;align-items:center;justify-content:center;transition:transform .18s;border-radius:2px;overflow:hidden}
+.lg-flag-item:hover{transform:scale(1.35)}
+.lg-flag-img{display:block;width:16px;height:12px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.lg-tooltip{position:fixed;z-index:99999;background:var(--bg2);color:var(--gold);font-family:var(--font-mono);font-size:.7rem;padding:5px 10px;border-radius:6px;border:1px solid rgba(201,168,76,.2);pointer-events:none;white-space:nowrap;box-shadow:var(--sh2)}
+@media(max-width:900px){.lg-stats-bar:not(.mob-lg-stats){display:none}}
 /* ── Responsive misc ── */
 @media(max-width:768px){.ly{gap:24px}.at{max-width:100%}.at-body{max-width:100%;font-size:1rem}.at-t{font-size:1.85rem}.at-body h2{font-size:1.35rem}.at-meta{flex-wrap:wrap;gap:10px;font-size:.78rem}.at-share{flex-wrap:wrap;gap:8px}.at-body pre{padding:16px 18px;font-size:.84rem}.at-body ul,.at-body ol{margin-left:1.2em}.page-wrap{padding:calc(var(--h) + 44px + 20px) 20px 52px}}
 @media(max-width:480px){.c,.hi,.nav-inner{padding-left:16px;padding-right:16px}.at-t{font-size:1.5rem;letter-spacing:-.01em}.at-body{font-size:1rem;line-height:1.75}.at-body h2{font-size:1.3rem;margin:28px 0 12px}.at-body h3{font-size:1.1rem}.at-body blockquote{padding:14px 18px;margin:20px 0}.at-body pre{padding:16px;font-size:.82rem}.at-share{flex-wrap:wrap;gap:8px;padding:14px 16px}.page-wrap{padding:calc(var(--h) + 44px + 16px) 16px 48px}.blog-list-header{padding:28px 0 18px}.blog-list-title{font-size:1.5rem}.blp-title{font-size:1.1rem}.bp-btn{padding:8px 14px;font-size:.76rem}.bp-n{width:34px;height:34px}.at-cats{gap:6px}.at-cat{font-size:.65rem;padding:3px 10px}.at-meta{flex-direction:column;align-items:flex-start;gap:8px}}
@@ -691,7 +691,7 @@ a.blog-badge:hover{background:#60a5fa;color:#080f21;transform:translateY(-1px)}
               <i class='fa-brands fa-whatsapp' />
             </a>
           </div>
-          <div class='gc-stats-bar' id='gc-stats-widget' />
+          <div class='lg-stats-bar' id='lg-stats-widget' />
           <button aria-label='Buscar artículos' class='srch-wrap srch-open-btn' id='srch-open-btn'
             type='button'>
             <i class='fa-solid fa-magnifying-glass' />
@@ -774,7 +774,7 @@ a.blog-badge:hover{background:#60a5fa;color:#080f21;transform:translateY(-1px)}
           </button>
         </div>
       </div>
-      <div class='gc-stats-bar mob-gc-stats' id='gc-stats-widget-mob' />
+      <div class='lg-stats-bar mob-lg-stats' id='lg-stats-widget-mob' />
       <ul class='mob-nav'>
         <li>
           <a href='{{SITE_URL}}/'>
@@ -2037,9 +2037,9 @@ a.blog-badge:hover{background:#60a5fa;color:#080f21;transform:translateY(-1px)}
         +'<kbd style="font-size:.65rem;color:var(--text3);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-family:var(--font-mono)">\u2318K</kbd>'
         +'</div>'));
 
-      /* ── 1. Top 5 Más Leídos (GoatCounter + feed) ── */
+      /* ── 1. Top 5 Más Leídos (Analítica propia D1 + feed) ── */
       var viewMap={};
-      fetch('{{GOATCOUNTER_WORKER}}/popular?site=blog&limit=100',{cache:'no-store'})
+      fetch('{{STATS_WORKER}}/popular?site=blog&limit=100',{cache:'no-store'})
         .then(function(r){return r.json()})
         .then(function(data){
           var stats=(data&&Array.isArray(data.stats))?data.stats:[];
@@ -2346,26 +2346,86 @@ a.blog-badge:hover{background:#60a5fa;color:#080f21;transform:translateY(-1px)}
       }
     })();
 
-    /* ── GoatCounter widget ── */
+    /* ── Analítica propia LexGeoCat (Blog) ── */
     (function(){
-      var WORKER_BASE='{{GOATCOUNTER_WORKER}}';
-      var WORKER_SITE='?site=blog';
-      var FLAG_CDN='https://flagcdn.com/16x12/';
+      var WORKER_BASE='{{STATS_WORKER}}';
+      var FLAG_CDN='https://flagcdn.com/24x18/';
+      var FLAG_CDN_2X='https://flagcdn.com/48x36/';
       var MAX_FLAGS=6;
       var COUNTRY_ES={BO:'Bolivia',AR:'Argentina',CL:'Chile',PE:'Perú',CO:'Colombia',MX:'México',ES:'España',US:'Estados Unidos',BR:'Brasil',EC:'Ecuador',PY:'Paraguay',UY:'Uruguay',VE:'Venezuela',PA:'Panamá',CR:'Costa Rica',GT:'Guatemala',HN:'Honduras',SV:'El Salvador',NI:'Nicaragua',CU:'Cuba',DO:'Rep. Dominicana',PR:'Puerto Rico',DE:'Alemania',FR:'Francia',IT:'Italia',GB:'Reino Unido',PT:'Portugal',NL:'Países Bajos',RU:'Rusia',CN:'China',JP:'Japón',KR:'Corea del Sur',IN:'India',AU:'Australia',CA:'Canadá',ZA:'Sudáfrica',NG:'Nigeria',EG:'Egipto',SG:'Singapur',CH:'Suiza',SE:'Suecia',NO:'Noruega',DK:'Dinamarca',FI:'Finlandia',PL:'Polonia',CZ:'Rep. Checa',AT:'Austria',BE:'Bélgica',TR:'Turquía',IL:'Israel',UA:'Ucrania',TH:'Tailandia',ID:'Indonesia'};
 
-      function apiFetch(path,cb){
-        var ctrl=new AbortController(),timeout=setTimeout(function(){ctrl.abort()},8000);
-        fetch(WORKER_BASE+path+WORKER_SITE,{cache:'no-store',signal:ctrl.signal})
-          .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
-          .then(cb).catch(function(e){if(e.name!=='AbortError')console.warn('[GC]',e.message)})
-          .finally(function(){clearTimeout(timeout)});
+      var noTrack=false;
+      try{noTrack=localStorage.getItem('lexgeocat_no_track')==='1'}catch(_){}
+      var isBot=!!navigator.webdriver;
+
+      function sid(){
+        try{
+          var s=sessionStorage.getItem('lg_sid');
+          if(s&&s.length>=8)return s;
+          var chars='abcdefghijklmnopqrstuvwxyz0123456789';
+          s='';
+          for(var i=0;i<12;i++)s+=chars.charAt(Math.floor(Math.random()*chars.length));
+          sessionStorage.setItem('lg_sid',s);
+          return s;
+        }catch(_){return ''}
       }
+
+      function sendPing(obj){
+        if(noTrack||isBot)return;
+        try{
+          obj.site='blog';
+          var body=JSON.stringify(obj);
+          if(navigator.sendBeacon){
+            var blob=new Blob([body],{type:'application/json'});
+            if(navigator.sendBeacon(WORKER_BASE+'/ping',blob))return;
+          }
+          fetch(WORKER_BASE+'/ping',{method:'POST',body:body,headers:{'Content-Type':'application/json'},keepalive:true}).catch(function(){});
+        }catch(_){}
+      }
+
+      var curPath=location.pathname||'/';
+      var sessionId=sid();
+      var qs=new URLSearchParams(location.search||'');
+      if(!noTrack&&!isBot){
+        var h1=document.querySelector('h1.at-t, h1.post-title, h1');
+        var titulo=(h1&&h1.textContent?h1.textContent.trim():document.title||'').slice(0,150);
+        sendPing({
+          t:'v',p:curPath,tt:titulo,r:document.referrer||'',s:sessionId,
+          sc:(screen.width||0)+'x'+(screen.height||0),
+          us:qs.get('utm_source')||'',um:qs.get('utm_medium')||'',uc:qs.get('utm_campaign')||''
+        });
+      }
+
+      var visStart=Date.now(),accMs=0,durSent=false;
+      function flushDur(){
+        if(noTrack||isBot||durSent||!sessionId)return;
+        if(document.visibilityState==='visible')accMs+=Math.max(0,Date.now()-visStart);
+        var segs=Math.round(accMs/1000);
+        if(segs>=2){durSent=true;sendPing({t:'d',p:curPath,s:sessionId,d:segs});}
+      }
+      document.addEventListener('visibilitychange',function(){
+        if(document.visibilityState==='hidden'){accMs+=Math.max(0,Date.now()-visStart);flushDur();}
+        else{visStart=Date.now();}
+      });
+      window.addEventListener('pagehide',flushDur);
+
+      document.addEventListener('click',function(ev){
+        if(noTrack||isBot)return;
+        var el=ev.target&&ev.target.closest?ev.target.closest('a,button'):null;
+        if(!el)return;
+        var href=(el.getAttribute('href')||'').toLowerCase();
+        var evName='';
+        if(href.indexOf('wa.me')>=0||href.indexOf('whatsapp.com')>=0)evName='clic_whatsapp';
+        else if(href.indexOf('iuriscore')>=0||href.indexOf('legal-hub')>=0)evName='clic_iuriscore';
+        else if(href.indexOf('lexgeocat.github.io')>=0)evName='clic_web_principal';
+        else if(el.className&&String(el.className).indexOf('share')>=0)evName='clic_compartir';
+        if(evName)sendPing({t:'e',p:curPath,e:evName,s:sessionId});
+      },true);
 
       var _tip=null;
       function showTip(item){
         hideTip();
-        var t=document.createElement('div');t.className='gc-tooltip';t.textContent=item.dataset.tip;t.style.cssText='visibility:hidden;position:fixed';
+        var t=document.createElement('div');t.className='lg-tooltip';t.textContent=item.dataset.tip;t.style.cssText='visibility:hidden;position:fixed';
         document.body.appendChild(t);
         var r=item.getBoundingClientRect(),tw=t.offsetWidth,th=t.offsetHeight;
         var left=Math.max(8,Math.min(r.left+r.width/2-tw/2,window.innerWidth-tw-8));
@@ -2377,66 +2437,78 @@ a.blog-badge:hover{background:#60a5fa;color:#080f21;transform:translateY(-1px)}
       document.addEventListener('click',hideTip);
       document.addEventListener('scroll',hideTip,{passive:true});
 
-      function updateViews(el){
-        apiFetch('/total',function(data){
-          var n=(data&&typeof data.total==='number')?data.total:0;
-          el.textContent=n>0?n.toLocaleString('es-BO'):'\u2014';
-        });
+      function animateVal(el,target){
+        if(!el)return;
+        if(target<=1||!window.requestAnimationFrame){el.textContent=target>0?target.toLocaleString('es-BO'):'\u2014';return;}
+        var start=performance.now(),dur=650;
+        function step(now){
+          var p=Math.min(1,(now-start)/dur),ease=1-Math.pow(1-p,3);
+          el.textContent=Math.round(target*ease).toLocaleString('es-BO');
+          if(p<1)requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
       }
 
-      function updateFlags(wrap){
-        apiFetch('/locations',function(data){
-          var stats=(data&&Array.isArray(data.stats))?data.stats:[];
-          if(!stats.length)return;
-          var frag=document.createDocumentFragment(),shown=0;
-          for(var i=0;i<stats.length&&shown<MAX_FLAGS;i++){
-            var loc=stats[i],raw=(loc.id||'').toUpperCase(),code=raw.slice(0,2);
+      function renderWidget(el,data,esMovil){
+        if(!el)return;
+        if(!data||data.mostrar===false){el.style.display='none';return;}
+        el.innerHTML='';
+        var total=Number(data.totalVistas||0);
+        var enLinea=Number(data.enLinea||0);
+        var paises=Array.isArray(data.paises)?data.paises:[];
+
+        var viewsSpan=document.createElement('span');viewsSpan.className='lg-stat-item lg-views';
+        viewsSpan.innerHTML='<i class="fa-solid fa-eye"></i><span class="lg-val">\u2014</span><span class="lg-lbl">'+(total===1?'visita':'visitas')+'</span>';
+        el.appendChild(viewsSpan);
+        animateVal(viewsSpan.querySelector('.lg-val'),total);
+
+        if(enLinea>0){
+          var liveSpan=document.createElement('span');liveSpan.className='lg-stat-item lg-live';
+          liveSpan.dataset.tip=enLinea+' en línea ahora';
+          liveSpan.innerHTML='<span class="lg-live-dot"></span><span>'+enLinea+(esMovil?' en línea':'')+'</span>';
+          el.appendChild(liveSpan);
+        }
+
+        if(paises.length>0){
+          var sep=document.createElement('span');sep.className='lg-sep';sep.textContent='|';
+          var flagsWrap=document.createElement('span');flagsWrap.className='lg-stat-item lg-locs';
+          for(var i=0;i<paises.length&&i<MAX_FLAGS;i++){
+            var code=String(paises[i].codigo||'').toUpperCase().slice(0,2);
             if(!/^[A-Z]{2}$/.test(code))continue;
-            var views=(loc.count||0).toLocaleString('es-BO'),name=COUNTRY_ES[code]||code;
-            var span=document.createElement('span');span.className='gc-flag-item';span.dataset.tip=name+': '+views+' vistas';
-            var img=document.createElement('img');img.className='gc-flag-img';img.src=FLAG_CDN+code.toLowerCase()+'.png';img.alt=name;img.width=16;img.height=12;img.loading='lazy';
-            span.appendChild(img);frag.appendChild(span);shown++;
+            var views=Number(paises[i].vistas||0).toLocaleString('es-BO'),name=COUNTRY_ES[code]||code;
+            var span=document.createElement('span');span.className='lg-flag-item';span.dataset.tip=name+': '+views+' vistas';
+            var img=document.createElement('img');img.className='lg-flag-img';img.src=FLAG_CDN+code.toLowerCase()+'.png';img.srcset=FLAG_CDN_2X+code.toLowerCase()+'.png 2x';img.alt=name;img.width=16;img.height=12;img.loading='lazy';
+            span.appendChild(img);flagsWrap.appendChild(span);
           }
-          var a=document.createElement('a');a.className='gc-flag-item gc-more-stats';a.href='https://lexgeocatblog.goatcounter.com/';a.target='_blank';a.rel='noopener';a.dataset.tip='Ver más estadísticas';
-          var icon=document.createElement('i');icon.className='fa-solid fa-chart-simple';a.appendChild(icon);frag.appendChild(a);
-          wrap.appendChild(frag);
-          wrap.querySelectorAll('.gc-flag-item[data-tip]').forEach(function(item){
-            item.addEventListener('mouseenter',function(){showTip(item)});
-            item.addEventListener('mouseleave',hideTip);
-            item.addEventListener('click',function(e){if(item.tagName==='A')return;e.stopPropagation();_tip?hideTip():showTip(item)});
-          });
+          el.appendChild(sep);el.appendChild(flagsWrap);
+        }
+
+        el.querySelectorAll('[data-tip]').forEach(function(item){
+          item.addEventListener('mouseenter',function(){showTip(item)});
+          item.addEventListener('mouseleave',hideTip);
+          item.addEventListener('click',function(e){e.stopPropagation();_tip?hideTip():showTip(item)});
         });
       }
 
-      function initWidget(el){
-        if(!el||el.dataset.gcInit)return;
-        el.dataset.gcInit='1';
-        var uid=el.id||'gc';
-        var viewsId=uid+'-views';
-        var flagsId=uid+'-flags';
-        var viewsSpan=document.createElement('span');viewsSpan.className='gc-stat-item gc-views';
-        viewsSpan.innerHTML='<i class="fa-solid fa-eye"></i><span class="gc-val" id="'+viewsId+'">\u2014</span><span class="gc-lbl">vistas</span>';
-        var sep=document.createElement('span');sep.className='gc-sep';sep.textContent='|';
-        var flagsWrap=document.createElement('span');flagsWrap.className='gc-stat-item gc-locs';flagsWrap.id=flagsId;
-        el.appendChild(viewsSpan);el.appendChild(sep);el.appendChild(flagsWrap);
-        var viewsEl=document.getElementById(viewsId);
-        updateViews(viewsEl);
-        updateFlags(flagsWrap);
+      function loadStats(){
+        var w1=document.getElementById('lg-stats-widget');
+        var w2=document.getElementById('lg-stats-widget-mob');
+        if(!w1&&!w2)return;
+        fetch(WORKER_BASE+'/public?site=blog',{cache:'no-store'})
+          .then(function(r){return r.ok?r.json():null})
+          .then(function(data){
+            renderWidget(w1,data,false);
+            renderWidget(w2,data,true);
+          })
+          .catch(function(){});
       }
 
-      function buildWidget(){
-        initWidget(document.getElementById('gc-stats-widget'));
-        initWidget(document.getElementById('gc-stats-widget-mob'));
-      }
-
-      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildWidget);
-      else buildWidget();
+      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadStats);
+      else loadStats();
     })();
 
   })();
   //]]>
   </script>
-    <script async='async' data-goatcounter='https://lexgeocatblog.goatcounter.com/count'
-      src='//gc.zgo.at/count.js' />
   </body>
 </html>

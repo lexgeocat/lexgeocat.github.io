@@ -20,7 +20,6 @@ export const SITE = {
     feed: 'https://lexgeocat17.blogspot.com/feeds/posts/default',
   },
   worker: 'https://stats.1702.workers.dev',
-  goatcounter: 'https://lexgeocat.goatcounter.com',
   iuriscore: {
     home: 'https://iuriscore.1702.workers.dev/',
     webApp: 'https://legal-hub.1702.workers.dev',

@@ -72,6 +72,16 @@
             />
             <span>Normativa</span>
           </router-link>
+          <router-link
+            to="/admin/visitas"
+            class="admin-nav-link"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-chart-line"
+            />
+            <span>Visitas</span>
+          </router-link>
         </nav>
         <div class="admin-sidebar__footer">
           <a

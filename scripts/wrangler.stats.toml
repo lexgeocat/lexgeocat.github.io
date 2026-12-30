@@ -1,0 +1,18 @@
+name = "stats"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["0 */6 * * *"]
+
+[[d1_databases]]
+binding = "ANALYTICS_DB"
+database_name = "lexgeocat-analytics"
+database_id = "753fdade-d9cc-4621-87f8-02f8e262198f"
+
+# Secrets requeridos (wrangler secret put <NOMBRE> -c scripts/wrangler.stats.toml):
+# - GITHUB_TOKEN
+# - SUPABASE_URL
+# - SUPABASE_ANON_KEY
+# Opcional:
+# - ANALYTICS_SALT (si no se define, usa SUPABASE_ANON_KEY como salt para el hash diario)

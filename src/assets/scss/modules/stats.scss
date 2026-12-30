@@ -1,4 +1,4 @@
-.gc-stats-bar {
+.lg-stats-bar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -17,14 +17,14 @@
     border-color: var(--copper);
   }
 
-  &:not(.mob-gc-stats) {
+  &:not(.mob-lg-stats) {
     @media (width <=900px) {
       display: none;
     }
   }
 }
 
-.gc-stat-item {
+.lg-stat-item {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -35,32 +35,64 @@
   }
 }
 
-.gc-val {
+.lg-val {
   font-weight: 600;
   color: var(--text);
   letter-spacing: 0.02em;
 }
 
-.gc-lbl {
+.lg-lbl {
   color: var(--text3);
   font-size: 0.66rem;
   letter-spacing: 0.05em;
 }
 
-.gc-sep {
+.lg-live {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-borde);
+  color: var(--ok);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.lg-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: lg-pulse-dot 2s infinite;
+}
+
+@keyframes lg-pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 var(--ok-borde);
+  }
+
+  70% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.lg-sep {
   color: var(--border2);
   font-size: 0.7rem;
   padding: 0 2px;
 }
 
-.gc-locs {
+.lg-locs {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   flex-wrap: nowrap;
 }
 
-.gc-flag-item {
+.lg-flag-item {
   cursor: default;
   display: inline-flex;
   align-items: center;
@@ -74,7 +106,7 @@
   }
 }
 
-.gc-flag-img {
+.lg-flag-img {
   display: block;
   width: 16px;
   height: 12px;
@@ -82,7 +114,7 @@
   box-shadow: 0 0 0 1px rgb(0 0 0 / 30%);
 }
 
-.gc-tooltip {
+.lg-tooltip {
   position: fixed;
   z-index: 99999;
   background: var(--bg2);
@@ -95,29 +127,6 @@
   pointer-events: none;
   white-space: nowrap;
   box-shadow: var(--sh2);
-}
-
-.gc-more-stats {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 12px;
-  text-decoration: none;
-  color: var(--copper);
-  font-size: 10px;
-  transition:
-    color 0.2s,
-    transform 0.18s;
-
-  &:hover {
-    color: var(--copper2);
-    transform: scale(1.3);
-  }
-
-  @media (width <=900px) {
-    display: none;
-  }
 }
 
 .ticker {

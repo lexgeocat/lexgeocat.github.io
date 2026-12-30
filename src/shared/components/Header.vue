@@ -5,7 +5,7 @@ import { useTheme } from '../composables/useTheme'
 import { PRIMARIOS } from '../theme/tema'
 import IconoTema from './IconoTema.vue'
 import ConfiguradorTema from './ConfiguradorTema.vue'
-import { useGoatCounter, FLAG_CDN } from '../composables/useGoatCounter'
+import { useSiteStats, FLAG_CDN, FLAG_CDN_2X } from '../composables/useSiteStats'
 import { useFocusTrap } from '../composables/useFocusTrap'
 import isotipo from '@/assets/img/isotipo.webp'
 import { useRouter } from 'vue-router'
@@ -27,7 +27,7 @@ const navHidden = ref(false)
 const searchOpen = ref(false)
 const openMobDropdown = ref<string | null>(null)
 const tip = ref<{ text: string; x: number; y: number } | null>(null)
-const { totalViews, locations, load } = useGoatCounter()
+const { visible: statsVisible, totalViews, displayViews, onlineCount, locations, load } = useSiteStats()
 let lastY = 0
 
 const searchModalRef = ref<HTMLElement | null>(null)
@@ -272,52 +272,58 @@ onUnmounted(() => {
             class="fa-brands fa-whatsapp"
           /></a>
         </div>
-        <!-- Desktop GC Stats -->
+        <!-- Desktop Site Stats -->
         <div
-          id="gc-stats-widget"
-          class="gc-stats-bar"
+          v-if="statsVisible"
+          id="lg-stats-widget"
+          class="lg-stats-bar"
         >
-          <span class="gc-stat-item gc-views">
+          <span class="lg-stat-item lg-views">
             <i
               aria-hidden="true"
               class="fa-solid fa-eye"
             />
-            <span class="gc-val">{{ totalViews ? totalViews.toLocaleString('es-BO') : '—' }}</span>
-            <span class="gc-lbl">visitas</span>
+            <span class="lg-val">{{ totalViews ? displayViews.toLocaleString('es-BO') : '—' }}</span>
+            <span class="lg-lbl">{{ totalViews === 1 ? 'visita' : 'visitas' }}</span>
           </span>
-          <span class="gc-sep">|</span>
-          <span class="gc-stat-item gc-locs">
+          <span
+            v-if="onlineCount > 0"
+            class="lg-stat-item lg-live"
+            @mouseenter="showTip(`${onlineCount} en línea ahora`, $event)"
+            @mouseleave="hideTip"
+          >
+            <span
+              class="lg-live-dot"
+              aria-hidden="true"
+            />
+            <span>{{ onlineCount }}</span>
+          </span>
+          <span
+            v-if="locations.length"
+            class="lg-sep"
+          >|</span>
+          <span
+            v-if="locations.length"
+            class="lg-stat-item lg-locs"
+          >
             <span
               v-for="loc in locations"
               :key="loc.code"
-              class="gc-flag-item"
+              class="lg-flag-item"
               @mouseenter="showTip(flagTip(loc), $event)"
               @mouseleave="hideTip"
               @click.stop="tip ? hideTip() : showTip(flagTip(loc), $event)"
             >
               <img
-                class="gc-flag-img"
+                class="lg-flag-img"
                 :src="`${FLAG_CDN}${loc.code}.png`"
+                :srcset="`${FLAG_CDN_2X}${loc.code}.png 2x`"
                 :alt="loc.name"
                 width="16"
                 height="12"
                 loading="lazy"
               >
             </span>
-            <a
-              class="gc-flag-item gc-more-stats"
-              aria-label="Ver más estadísticas"
-              :href="SITE.goatcounter + '/'"
-              target="_blank"
-              rel="noopener"
-              @mouseenter="showTip('Ver más estadísticas', $event)"
-              @mouseleave="hideTip"
-            >
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-chart-simple"
-              />
-            </a>
           </span>
         </div>
         <button
@@ -563,49 +569,55 @@ onUnmounted(() => {
         Buscar
       </button>
     </div>
-    <!-- Mobile GC Stats -->
+    <!-- Mobile Site Stats -->
     <div
-      id="gc-stats-widget-mob"
-      class="gc-stats-bar mob-gc-stats"
+      v-if="statsVisible"
+      id="lg-stats-widget-mob"
+      class="lg-stats-bar mob-lg-stats"
     >
-      <span class="gc-stat-item gc-views">
+      <span class="lg-stat-item lg-views">
         <i
           aria-hidden="true"
           class="fa-solid fa-eye"
         />
-        <span class="gc-val">{{ totalViews ? totalViews.toLocaleString('es-BO') : '—' }}</span>
-        <span class="gc-lbl">visitas</span>
+        <span class="lg-val">{{ totalViews ? displayViews.toLocaleString('es-BO') : '—' }}</span>
+        <span class="lg-lbl">{{ totalViews === 1 ? 'visita' : 'visitas' }}</span>
       </span>
-      <span class="gc-sep">|</span>
-      <span class="gc-stat-item gc-locs">
+      <span
+        v-if="onlineCount > 0"
+        class="lg-stat-item lg-live"
+      >
+        <span
+          class="lg-live-dot"
+          aria-hidden="true"
+        />
+        <span>{{ onlineCount }} en línea</span>
+      </span>
+      <span
+        v-if="locations.length"
+        class="lg-sep"
+      >|</span>
+      <span
+        v-if="locations.length"
+        class="lg-stat-item lg-locs"
+      >
         <span
           v-for="loc in locations"
           :key="loc.code"
-          class="gc-flag-item"
+          class="lg-flag-item"
           @mouseenter="showTip(flagTip(loc), $event)"
           @mouseleave="hideTip"
         >
           <img
-            class="gc-flag-img"
+            class="lg-flag-img"
             :src="`${FLAG_CDN}${loc.code}.png`"
+            :srcset="`${FLAG_CDN_2X}${loc.code}.png 2x`"
             :alt="loc.name"
             width="16"
             height="12"
             loading="lazy"
           >
         </span>
-        <a
-          class="gc-flag-item gc-more-stats"
-          aria-label="Ver más estadísticas"
-          :href="SITE.goatcounter + '/'"
-          target="_blank"
-          rel="noopener"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-chart-simple"
-          />
-        </a>
       </span>
     </div>
     <ul class="mob-nav">
@@ -684,7 +696,7 @@ onUnmounted(() => {
   <Teleport to="body">
     <div
       v-if="tip"
-      class="gc-tooltip"
+      class="lg-tooltip"
       :style="{ left: tip.x + 'px', top: tip.y + 'px' }"
     >
       {{ tip.text }}

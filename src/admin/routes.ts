@@ -7,6 +7,7 @@ const adminRoutes: RouteRecordRaw[] = [
   { path: 'cotizaciones', name: 'admin-cotizaciones', component: () => import('./views/CotizacionesAdmin.vue') },
   { path: 'factores', name: 'admin-factores', component: () => import('./views/FactoresAdmin.vue') },
   { path: 'normativa', name: 'admin-normativa', component: () => import('./views/NormativaAdmin.vue') },
+  { path: 'visitas', name: 'admin-visitas', component: () => import('./views/VisitasAdmin.vue') },
 ]
 
 export default adminRoutes

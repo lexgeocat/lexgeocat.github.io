@@ -128,7 +128,7 @@ const PLANES_RESPALDO: PlanCatalogo[] = [
     nombre: 'Licencia Permanente v2.x',
     duracion_dias: null,
     gracia_offline_dias: 365,
-    precio_base_bs: 1290,
+    precio_base_bs: 1590,
     activo: true,
   },
   {
@@ -159,8 +159,9 @@ const PLANES_RESPALDO: PlanCatalogo[] = [
 
 const MODALIDADES_RESPALDO: ModalidadCatalogo[] = [
   { id: 'individual', nombre: 'Individual', max_equipos: 1, descuento_pct: 0 },
-  { id: 'estudio_3', nombre: 'Estudio 2–3 puestos', max_equipos: 3, descuento_pct: 15 },
-  { id: 'estudio_5', nombre: 'Estudio 4–6 puestos', max_equipos: 5, descuento_pct: 25 },
+  { id: 'estudio_3', nombre: 'Estudio 2–3 puestos', max_equipos: 3, descuento_pct: 10 },
+  { id: 'estudio_5', nombre: 'Estudio 4–6 puestos', max_equipos: 5, descuento_pct: 20 },
+  { id: 'estudio_10', nombre: 'Bufete 7+ puestos', max_equipos: 7, descuento_pct: 25 },
 ]
 
 const planes = ref<PlanCatalogo[]>(PLANES_RESPALDO)
@@ -183,7 +184,7 @@ let promoRotateTimer: ReturnType<typeof setInterval> | null = null
 
 const reveal = useReveal()
 
-const modalidadesVisibles = computed(() => modalidades.value.filter((m) => m.id !== 'estudio_10'))
+const modalidadesVisibles = computed(() => modalidades.value)
 
 const modalidadActiva = computed(
   () => modalidadesVisibles.value.find((m) => m.id === modSelId.value) ?? modalidadesVisibles.value[0],
@@ -286,8 +287,8 @@ const descuentoEstudiantePct = computed(() => {
 
 const ahorroPerpetuaVs3AniosPct = computed(() => {
   const proM = planes.value.find((p) => p.id === 'pro_mensual')?.precio_base_bs ?? 59
-  const perp = planes.value.find((p) => p.id === 'perpetua')?.precio_base_bs ?? 1290
-  if (proM <= 0) return 39
+  const perp = planes.value.find((p) => p.id === 'perpetua')?.precio_base_bs ?? 1590
+  if (proM <= 0) return 25
   return Math.max(0, Math.round((1 - perp / (proM * 36)) * 100))
 })
 
@@ -439,10 +440,13 @@ function formatearEtiquetaModalidad(m: ModalidadCatalogo): string {
     return 'Individual (1 puesto)'
   }
   if (m.id === 'estudio_3') {
-    return `Estudio 2–3 puestos (-${m.descuento_pct || 15}%)`
+    return `Estudio 2–3 puestos (-${m.descuento_pct || 10}%)`
   }
   if (m.id === 'estudio_5') {
-    return `Estudio 4–6 puestos (-${m.descuento_pct || 25}%)`
+    return `Estudio 4–6 puestos (-${m.descuento_pct || 20}%)`
+  }
+  if (m.id === 'estudio_10') {
+    return `Bufete 7+ puestos (-${m.descuento_pct || 25}%)`
   }
   const limpia = m.nombre.replace(/\s*\([^)]*\)/g, '').trim()
   const yaDicePuestos = new RegExp(`\\b${m.max_equipos}\\s*puestos?`, 'i').test(limpia)
@@ -498,12 +502,13 @@ function precioPlan(p: PlanCatalogo) {
       ? resolverDescCuponParaPlan(cuponActivo.value, p.id)
       : 0
   const bruto = p.precio_base_bs * eq
-  const conVol = Math.round(bruto * (1 - descVol / 100) * 100) / 100
-  const total = Math.round(bruto * (1 - descVol / 100) * (1 - descCupon / 100) * 100) / 100
+  const descFinal = Math.max(descVol, descCupon)
+  const cuponGana = descCupon > descVol
+  const total = Math.round(bruto * (1 - descFinal / 100) * 100) / 100
   const ahorro = Math.round((bruto - total) * 100) / 100
   const dias = p.duracion_dias ?? 30
   const meses = esPerp ? 36 : dias >= 360 ? 12 : Math.max(1, Math.round(dias / 30))
-  const refSinDesc = descCupon > 0 ? conVol : bruto
+  const refSinDesc = bruto
   const equivRefSinNum = Math.round((refSinDesc / meses) * 10) / 10
   const equivNum = Math.round((total / meses) * 10) / 10
   const equivSin = esPerp ? fmtBs(refSinDesc) : equivRefSinNum % 1 === 0 ? String(equivRefSinNum) : equivRefSinNum.toFixed(1)
@@ -525,8 +530,8 @@ function precioPlan(p: PlanCatalogo) {
     ahorroVsMensual: fmtBs(ahorroVsMensualNum),
     ahorroVsMensualNum,
     eq,
-    desc: descVol,
-    descCupon,
+    desc: cuponGana ? 0 : descVol,
+    descCupon: cuponGana ? descCupon : 0,
     equiv,
     equivSin,
     meses,
@@ -657,7 +662,7 @@ function bulletsDePlan(p: PlanCatalogo): string[] {
     perpetua: [
       'Uso indefinido de toda la serie v2.x sin cuotas',
       'Trabajo offline prolongado sin suscripciones ni cuotas',
-      'Descuento Estudio (-15 % a -35 %) y cupón acumulable',
+      'Descuento Estudio (-10 % a -25 %, no acumulable con cupones)',
     ],
     est_mensual: [
       `Tarifa universitaria (-${descuentoEstudiantePct.value} %) · PC + Android + Web`,
@@ -679,7 +684,7 @@ function bulletsDePlan(p: PlanCatalogo): string[] {
     mapa[p.id] || [
       esPerp ? 'Uso indefinido de toda la serie v2.x sin cuotas' : `Vigencia de ${p.duracion_dias ?? 30} días`,
       esPerp ? 'Trabajo offline prolongado sin suscripciones' : 'Trabajo offline continuo (verificación silenciosa)',
-      esPerp ? 'Descuento Estudio hasta -35 %' : 'Renovación anticipada con -15 %',
+      esPerp ? 'Descuento Estudio hasta -25 %' : 'Renovación anticipada con -15 %',
     ]
   )
 }

@@ -56,8 +56,7 @@ function readSiteConfig() {
     SOCIAL_YOUTUBE: extractTsValue(src, 'youtube', socialBlock),
     SOCIAL_WHATSAPP: extractTsValue(src, 'whatsapp', socialBlock),
     BLOG_URL: extractTsValue(src, 'url', blogBlock).replace(/\/+$/, ''),
-    GOATCOUNTER_WORKER: extractTsValue(src, 'worker').replace(/\/+$/, ''),
-    GOATCOUNTER_SITE: extractTsValue(src, 'goatcounter').replace(/\/+$/, ''),
+    STATS_WORKER: extractTsValue(src, 'worker').replace(/\/+$/, ''),
     ISOTIPO_URL: `${siteUrl}/isotipo.webp`,
   }
 }

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { getSupabase } from '../lib/supabase/client'
+import { trackPageView } from '../shared/composables/useSiteStats'
 import adminRoutes from '../admin/routes'
 import { ROUTES, seo } from '../routes.meta'
 
@@ -202,13 +203,6 @@ const router = createRouter({
   ],
 })
 
-interface GoatCounterWindow {
-  goatcounter?: {
-    count?: (opts: { path: string }) => void
-  }
-}
-
-// src/router/index.ts — reemplazar el bloque router.beforeEach
 router.beforeEach(async (to) => {
   if (to.path.startsWith('/admin')) {
     if (to.matched.some((r) => r.meta?.public)) return true
@@ -219,10 +213,9 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  const gc = (window as unknown as GoatCounterWindow).goatcounter
-  if (typeof gc?.count === 'function') {
-    gc.count({ path: to.fullPath })
-  }
+  if (to.path.startsWith('/admin')) return
+  const metaTitle = typeof to.meta?.title === 'string' ? to.meta.title : document.title
+  trackPageView(to.fullPath, metaTitle)
 })
 
 export default router
