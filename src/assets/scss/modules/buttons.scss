@@ -40,18 +40,39 @@
     pointer-events: none;
   }
 
-  /* Botón primario — Color Primario del tema activo */
+  /* Botón primario — Color Primario del tema activo con destello diagonal */
   &-gold,
   &-primary {
+    position: relative;
+    overflow: hidden;
     background-color: var(--primario);
     color: #fff;
     box-shadow: var(--sh-copper), var(--sh-inset);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        115deg,
+        transparent 30%,
+        rgb(255 255 255 / 22%) 50%,
+        transparent 70%
+      );
+      transform: translateX(-120%);
+      transition: transform 0.55s var(--ease);
+      pointer-events: none;
+    }
 
     &:hover {
       background-color: var(--primario-h);
       color: #fff;
       transform: translateY(-2px);
       box-shadow: var(--sh-copper-h), var(--sh-inset);
+
+      &::after {
+        transform: translateX(120%);
+      }
     }
 
     &:active {

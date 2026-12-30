@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { HeroMapLayer, StageMode } from './bolivia-map'
+import type { HeroMapLayer } from './bolivia-map'
 import {
   BOLIVIA_CAPITALS,
   BOLIVIA_POLYGON,
@@ -17,63 +17,32 @@ import {
 const props = withDefaults(
   defineProps<{
     activeLayer?: HeroMapLayer
-    mode?: StageMode
   }>(),
   {
     activeLayer: null,
-    mode: '3d',
   },
 )
 
-const emit = defineEmits<{
-  'update:mode': [value: StageMode]
-}>()
-
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-const internalMode = ref<StageMode>(props.mode)
 const isDragging = ref(false)
 const userMovedCamera = ref(false)
 const hoveredCapital = ref<BoliviaCapital | null>(null)
 const cursorCoords = ref({ lat: "16°29'S", lon: "68°08'W" })
 
-watch(
-  () => props.mode,
-  (val) => {
-    internalMode.value = val
-  },
-)
-
-function setMode(next: StageMode) {
-  internalMode.value = next
-  emit('update:mode', next)
-  if (next === '2d') {
-    targetCam.pitch = 0
-    targetCam.yaw = 0
-    userMovedCamera.value = false
-  } else {
-    targetCam.pitch = DEFAULT_3D_PITCH
-    targetCam.yaw = DEFAULT_3D_YAW
-  }
-  if (reducedMotion) renderNow()
-}
-
 function resetCamera() {
   userMovedCamera.value = false
-  if (internalMode.value === '3d') {
-    targetCam.yaw = DEFAULT_3D_YAW
-    targetCam.pitch = DEFAULT_3D_PITCH
-  } else {
-    targetCam.yaw = 0
-    targetCam.pitch = 0
-  }
+  targetCam.yaw = DEFAULT_3D_YAW
+  targetCam.pitch = DEFAULT_3D_PITCH
 }
 
 const LAYER_LABELS: Record<Exclude<HeroMapLayer, null>, string> = {
-  derecho: 'Jurisdicción y Linderos',
-  catastro: 'Extrusión Catastral 3D',
-  topogeodesia: 'Red GNSS · SIRGAS-BOL',
-  geomatica: 'Escáner LiDAR & Relieve',
-  software: 'Flujo Web-GIS en vivo',
+  derecho: 'Derecho · Jurisdicción y Linderos',
+  catastro: 'Catastro · Extrusión Predial 3D',
+  ordenamiento: 'Ordenamiento · Zonificación Urbana',
+  geografia: 'Geografía · Relieve y Meridianos',
+  topogeodesia: 'Topografía · Red GNSS SIRGAS-BOL',
+  geomatica: 'Geomática · Escáner LiDAR 3D',
+  software: 'Software · Flujo Web-GIS en vivo',
 }
 
 const activeLayerLabel = computed(() =>
@@ -183,7 +152,7 @@ function project(nx: number, ny: number, nz: number): Projected {
   const py = ry * cosP - zEff * sinP
   const pz = ry * sinP + zEff * cosP
 
-  const baseRadius = Math.min(width, height) * 0.425
+  const baseRadius = Math.min(width, height) * 0.365
   const perspDist = 3.55
   const perspectiveFactor = perspDist / (perspDist - pz * 0.72 * cam.morph3d)
   const scale = baseRadius * perspectiveFactor
@@ -440,6 +409,59 @@ function drawBolivia3DPrism(ctx: CanvasRenderingContext2D, t: number, layer: Her
     ctx.moveTo(pL.x, pL.y)
     ctx.lineTo(pR.x, pR.y)
     ctx.stroke()
+    ctx.restore()
+  }
+
+  // 5b. Anillos de zonificación urbana 3D cuando Ordenamiento Territorial está activo
+  if (layer === 'ordenamiento') {
+    const urbanHubs = [BOLIVIA_CAPITALS[0]!, BOLIVIA_CAPITALS[3]!, BOLIVIA_CAPITALS[6]!]
+    for (let hIdx = 0; hIdx < urbanHubs.length; hIdx++) {
+      const hub = urbanHubs[hIdx]!
+      for (let rIdx = 0; rIdx < 3; rIdx++) {
+        const phase = (t * 0.5 + rIdx * 0.33 + hIdx * 0.2) % 1
+        const rad = 0.06 + phase * 0.24
+        ctx.beginPath()
+        for (let i = 0; i <= 36; i++) {
+          const a = (i / 36) * Math.PI * 2
+          const p = project(hub.nx + Math.cos(a) * rad, hub.ny + Math.sin(a) * rad, topZ + 0.04)
+          if (i === 0) ctx.moveTo(p.x, p.y)
+          else ctx.lineTo(p.x, p.y)
+        }
+        ctx.strokeStyle = rgba(rIdx % 2 === 0 ? colors.copper : colors.sapphire, (1 - phase) * 0.75)
+        ctx.lineWidth = 1.4
+        ctx.stroke()
+      }
+    }
+  }
+
+  // 5c. Arcos de meridianos/paralelos 3D cuando Geografía está activa
+  if (layer === 'geografia') {
+    ctx.save()
+    ctx.strokeStyle = rgba(colors.sapphire, 0.52)
+    ctx.lineWidth = 1.1
+    ctx.setLineDash([4, 4])
+    for (const lat of [-0.55, -0.15, 0.25, 0.6]) {
+      ctx.beginPath()
+      for (let i = 0; i <= 24; i++) {
+        const nx = -0.9 + (i / 24) * 1.8
+        const z = topZ + 0.06 + Math.cos(nx * 1.4) * 0.16
+        const p = project(nx, lat, z)
+        if (i === 0) ctx.moveTo(p.x, p.y)
+        else ctx.lineTo(p.x, p.y)
+      }
+      ctx.stroke()
+    }
+    for (const lon of [-0.5, -0.1, 0.3, 0.65]) {
+      ctx.beginPath()
+      for (let i = 0; i <= 24; i++) {
+        const ny = -0.9 + (i / 24) * 1.8
+        const z = topZ + 0.06 + Math.cos(ny * 1.4) * 0.16
+        const p = project(lon, ny, z)
+        if (i === 0) ctx.moveTo(p.x, p.y)
+        else ctx.lineTo(p.x, p.y)
+      }
+      ctx.stroke()
+    }
     ctx.restore()
   }
 
@@ -756,28 +778,6 @@ function drawCapitals(ctx: CanvasRenderingContext2D, t: number, layer: HeroMapLa
   }
 }
 
-function draw2DCrosshair(ctx: CanvasRenderingContext2D) {
-  if (!pointer.inside || cam.morph3d > 0.35) return
-  ctx.save()
-  ctx.strokeStyle = rgba(colors.copper, 0.45)
-  ctx.lineWidth = 0.85
-  ctx.setLineDash([4, 4])
-  ctx.beginPath()
-  ctx.moveTo(pointer.x, 24)
-  ctx.lineTo(pointer.x, height - 24)
-  ctx.moveTo(24, pointer.y)
-  ctx.lineTo(width - 24, pointer.y)
-  ctx.stroke()
-  ctx.setLineDash([])
-
-  ctx.strokeStyle = colors.copper
-  ctx.lineWidth = 1.2
-  ctx.beginPath()
-  ctx.arc(pointer.x, pointer.y, 8, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.restore()
-}
-
 function renderFrame(now: number) {
   const canvas = canvasRef.value
   if (!canvas) return
@@ -786,11 +786,9 @@ function renderFrame(now: number) {
 
   const t = now * 0.001
 
-  // Suavizado de cámara (spring interpolation)
-  const targetMorph = internalMode.value === '3d' ? 1 : 0
-  cam.morph3d += (targetMorph - cam.morph3d) * 0.1
-
-  if (internalMode.value === '3d' && !isDragging.value && !userMovedCamera.value && !reducedMotion) {
+  // Cámara 3D pura con auto-órbita suave
+  cam.morph3d = 1
+  if (!isDragging.value && !userMovedCamera.value && !reducedMotion) {
     targetCam.yaw = DEFAULT_3D_YAW + Math.sin(t * 0.35) * 0.28
     targetCam.pitch = DEFAULT_3D_PITCH + Math.cos(t * 0.26) * 0.06
   }
@@ -807,7 +805,6 @@ function renderFrame(now: number) {
   drawSirgasNetworkAndArcs(ctx, t, layer)
   drawGnssSatellites(ctx, t, layer)
   drawCapitals(ctx, t, layer)
-  draw2DCrosshair(ctx)
 }
 
 function renderNow() {
@@ -826,7 +823,7 @@ function startLoop() {
   cancelAnimationFrame(rafId)
   if (!isVisible) return
   if (reducedMotion) {
-    cam.morph3d = internalMode.value === '3d' ? 1 : 0
+    cam.morph3d = 1
     cam.yaw = targetCam.yaw
     cam.pitch = targetCam.pitch
     renderNow()
@@ -847,7 +844,6 @@ function resize() {
 }
 
 function onPointerDown(e: PointerEvent) {
-  if (internalMode.value !== '3d') return
   const el = canvasRef.value
   if (!el) return
   isDragging.value = true
@@ -868,12 +864,12 @@ function onPointerMove(e: PointerEvent) {
   pointer.inside = true
 
   // Actualizar coordenadas aproximadas sobre Bolivia
-  const baseRadius = Math.min(width, height) * 0.375
+  const baseRadius = Math.min(width, height) * 0.365
   const nx = Math.max(-1, Math.min(1, (pointer.x - width * 0.5) / baseRadius))
-  const ny = Math.max(-1, Math.min(1, (pointer.y - height * 0.51) / baseRadius))
+  const ny = Math.max(-1, Math.min(1, (pointer.y - height * 0.5) / baseRadius))
   cursorCoords.value = normToLatLon(nx, ny)
 
-  if (isDragging.value && internalMode.value === '3d') {
+  if (isDragging.value) {
     const dx = e.clientX - dragStart.x
     const dy = e.clientY - dragStart.y
     targetCam.yaw = dragStart.yaw + dx * 0.0085
@@ -950,18 +946,14 @@ onUnmounted(() => {
 
 <template>
   <div
-    class="bol-stage"
-    :class="[`is-${internalMode}`, { 'is-dragging': isDragging }]"
+    class="bol-stage is-3d"
+    :class="{ 'is-dragging': isDragging }"
   >
     <canvas
       ref="canvasRef"
       class="bol-stage__canvas"
       role="img"
-      :aria-label="
-        internalMode === '3d'
-          ? 'Mapa topográfico interactivo en 3D de Bolivia con red geodésica SIRGAS-BOL y satélites GNSS'
-          : 'Mapa cartográfico técnico en 2D de Bolivia con coordenadas SIRGAS-BOL'
-      "
+      aria-label="Mapa topográfico interactivo en 3D de Bolivia con red geodésica SIRGAS-BOL y satélites GNSS"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
@@ -969,39 +961,12 @@ onUnmounted(() => {
       @pointerleave="onPointerLeave"
     />
 
-    <!-- HUD superior: selector 3D / 2D + indicador de capa -->
-    <div class="bol-stage__hud-top">
-      <div
-        class="bol-stage__switch"
-        role="group"
-        aria-label="Modo de visualización del mapa"
-      >
-        <button
-          type="button"
-          :class="['bol-stage__sw-btn', { 'is-active': internalMode === '3d' }]"
-          :aria-pressed="internalMode === '3d'"
-          @click="setMode('3d')"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-cube"
-          /> 3D
-        </button>
-        <button
-          type="button"
-          :class="['bol-stage__sw-btn', { 'is-active': internalMode === '2d' }]"
-          :aria-pressed="internalMode === '2d'"
-          @click="setMode('2d')"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-map"
-          /> 2D
-        </button>
-      </div>
-
+    <!-- Botón discreto para restablecer órbita si el usuario rotó manualmente -->
+    <div
+      v-if="userMovedCamera"
+      class="bol-stage__hud-top"
+    >
       <button
-        v-if="userMovedCamera && internalMode === '3d'"
         type="button"
         class="bol-stage__reset"
         title="Restablecer órbita 3D"
@@ -1015,7 +980,7 @@ onUnmounted(() => {
       </button>
     </div>
 
-    <!-- HUD inferior: telemetría geodésica en vivo -->
+    <!-- HUD inferior: telemetría geodésica 3D en vivo -->
     <div class="bol-stage__hud-bottom">
       <span
         v-if="activeLayerLabel"
@@ -1042,13 +1007,9 @@ onUnmounted(() => {
       >
         <i
           aria-hidden="true"
-          :class="internalMode === '3d' ? 'fa-solid fa-hand-pointer' : 'fa-solid fa-crosshairs'"
+          class="fa-solid fa-cube"
         />
-        {{
-          internalMode === '3d'
-            ? `SIRGAS-BOL · ${cursorCoords.lat} ${cursorCoords.lon}`
-            : `WGS84 · ${cursorCoords.lat} · ${cursorCoords.lon}`
-        }}
+        SIRGAS-BOL 3D · {{ cursorCoords.lat }} {{ cursorCoords.lon }}
       </span>
     </div>
   </div>

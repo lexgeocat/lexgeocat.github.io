@@ -6,6 +6,7 @@ import { FOUNDER_PROFILE } from '../content/team'
 import logoSib from '../assets/img/logo-sib.jpg'
 import logoRpa from '../assets/img/logo-rpa.jpg'
 import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
+import FounderPortraitStage from '../shared/components/FounderPortraitStage.vue'
 import type { Profesional } from '../types/supabase'
 
 const cms = useCmsStore()
@@ -98,20 +99,14 @@ onUnmounted(() => {
       style="position: relative; z-index: 1"
     >
       <div class="about-wrap">
-        <div class="about-img-wrap">
-          <div
+        <div class="about-img-wrap about-img-wrap--frameless">
+          <FounderPortraitStage
             v-if="founder.photo"
-            class="about-img about-img--studio"
-          >
-            <span
-              class="about-img__halo"
-              aria-hidden="true"
-            />
-            <img
-              :src="founder.photo"
-              :alt="`${founder.name} — ${founder.role}`"
-            >
-          </div>
+            :photo="founder.photo"
+            :alt="`${founder.name} — ${founder.role}`"
+            :badge-number="especialidadesList.length || 7"
+            badge-label="Áreas Técnicas"
+          />
           <div
             v-else
             class="about-img-ph"
@@ -127,14 +122,6 @@ onUnmounted(() => {
               <div class="about-img-ph-loc">
                 {{ cms.config.location }}
               </div>
-            </div>
-          </div>
-          <div class="about-badge-wrap">
-            <div class="about-badge-n">
-              {{ especialidadesList.length || 7 }}
-            </div>
-            <div class="about-badge-l">
-              Áreas Técnicas
             </div>
           </div>
         </div>
@@ -559,45 +546,11 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.about-img--studio {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: radial-gradient(
-    ellipse 80% 70% at 50% 42%,
-    var(--color-glow-copper) 0%,
-    var(--color-glow-sapphire) 50%,
-    var(--bg2) 100%
-  );
-  overflow: hidden;
-  padding-top: 16px;
-}
-
-.about-img__halo {
-  position: absolute;
-  inset: 14% 12% 8%;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--copper) 32%, transparent) 0%,
-    color-mix(in srgb, var(--sapphire) 18%, transparent) 55%,
-    transparent 76%
-  );
-  filter: blur(28px);
-  pointer-events: none;
-}
-
-.about-img--studio img {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: auto;
-  max-height: 440px;
-  object-fit: contain;
-  object-position: bottom center;
-  filter: contrast(1.03) drop-shadow(0 10px 26px rgba(0, 0, 0, 0.25));
-  mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+.about-img-wrap--frameless {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .prof-directory-grid {

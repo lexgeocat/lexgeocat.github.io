@@ -38,18 +38,18 @@
     z-index: 2;
   }
 
-  /* Resplandor ambiental radial en esquina superior */
+  /* Resplandor dinámico interactivo que sigue al cursor */
   &::after {
     content: '';
     position: absolute;
     inset: 0;
     background: radial-gradient(
-      circle at 90% 10%,
+      260px circle at var(--mx, 85%) var(--my, 15%),
       var(--ctag-bg, var(--copper-lt)) 0%,
-      transparent 60%
+      transparent 68%
     );
-    opacity: 0.6;
-    transition: opacity 0.35s var(--ease);
+    opacity: 0.65;
+    transition: opacity 0.3s var(--ease);
     pointer-events: none;
     z-index: 1;
   }

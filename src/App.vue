@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import DefaultLayout from './shared/layouts/DefaultLayout.vue'
@@ -11,10 +11,40 @@ const cms = useCmsStore()
 const SITE_URL = 'https://lexgeocat.github.io'
 
 const ready = ref(false)
+const scrollPct = ref(0)
 router.isReady().then(() => { ready.value = true })
+
+const SPOTLIGHT_SELECTOR =
+  '.cat-card, .fd-card, .mv-card, .pc, .svc-item, .prof-dir-card, .cred-card, .process-step, .hero-founder-card'
+
+function onGlobalScroll() {
+  const doc = document.documentElement
+  const max = Math.max(1, doc.scrollHeight - window.innerHeight)
+  scrollPct.value = Math.min(100, Math.max(0, (window.scrollY / max) * 100))
+}
+
+function onGlobalPointerMove(e: PointerEvent) {
+  if (e.pointerType !== 'mouse') return
+  const target = e.target as Element | null
+  const card = target?.closest?.(SPOTLIGHT_SELECTOR) as HTMLElement | null
+  if (!card) return
+  const r = card.getBoundingClientRect()
+  if (!r.width || !r.height) return
+  card.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`)
+  card.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`)
+}
 
 onMounted(() => {
   void cms.loadPublic()
+  window.addEventListener('scroll', onGlobalScroll, { passive: true })
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.addEventListener('pointermove', onGlobalPointerMove, { passive: true })
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', onGlobalScroll)
+  document.removeEventListener('pointermove', onGlobalPointerMove)
 })
 
 const isAdmin = computed(() => route.path.startsWith('/admin'))
@@ -46,15 +76,43 @@ useHead({
     { property: 'og:site_name', content: 'LexGeoCat' },
     { property: 'og:image', content: ogImage },
     { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:image', content: ogImage },
     { name: 'twitter:title', content: title },
     { name: 'twitter:description', content: description },
+    { name: 'twitter:image', content: ogImage },
   ],
   link: [{ rel: 'canonical', href: canonical }],
 })
 </script>
 
 <template>
+  <div
+    v-if="ready && !isAdmin"
+    class="site-scroll-progress"
+    aria-hidden="true"
+  >
+    <span :style="{ width: `${scrollPct.toFixed(2)}%` }" />
+  </div>
   <router-view v-if="ready && isAdmin" />
   <DefaultLayout v-else-if="ready" />
 </template>
+
+<style>
+.site-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 1200;
+  pointer-events: none;
+  background: transparent;
+}
+
+.site-scroll-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--copper), var(--sapphire), var(--copper));
+  box-shadow: 0 0 10px var(--color-glow-copper);
+  transition: width 0.08s linear;
+}
+</style>

@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useReveal, useCounters } from '../shared/composables/useReveal'
 import HeroBgCanvas2D from '@/shared/components/HeroBgCanvas2D.vue'
 import HeroBoliviaCanvas from '@/shared/components/HeroBoliviaCanvas.vue'
-import type { HeroMapLayer, StageMode } from '@/shared/components/bolivia-map'
+import type { HeroMapLayer } from '@/shared/components/bolivia-map'
 import { useCmsStore } from '../stores/cms'
 import { useBlogFeed } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
@@ -12,7 +12,6 @@ import founderPortrait from '@/assets/img/founder-cristian.webp'
 
 const cms = useCmsStore()
 const activeMapLayer = ref<HeroMapLayer>(null)
-const stageMode = ref<StageMode>('3d')
 const founderPhotoSrc = computed(() => cms.fundador?.foto_url || founderPortrait)
 
 const ESP_CARD_CLASS: Record<string, string> = {
@@ -263,94 +262,155 @@ onUnmounted(() => {
         </div>
 
         <div class="hero-visual">
-          <div class="hero-stage-clean">
-            <div class="hero-stage-canvas-box">
-              <HeroBoliviaCanvas
-                v-model:mode="stageMode"
-                :active-layer="activeMapLayer"
-              />
-            </div>
+          <div class="floating-dashboard floating-dashboard--canvas">
+            <HeroBoliviaCanvas :active-layer="activeMapLayer" />
 
-            <div
-              class="hero-layer-dock"
-              aria-label="Capas interactivas por especialidad"
+            <router-link
+              to="/pages/derecho.html"
+              class="fd-card fdc-1"
+              :class="{ 'is-active': activeMapLayer === 'derecho' }"
+              @mouseenter="setMapLayer('derecho')"
+              @mouseleave="setMapLayer(null)"
+              @focus="setMapLayer('derecho')"
+              @blur="setMapLayer(null)"
             >
-              <router-link
-                to="/pages/derecho.html"
-                class="hero-layer-chip"
-                :class="{ 'is-active': activeMapLayer === 'derecho' }"
-                @mouseenter="setMapLayer('derecho')"
-                @mouseleave="setMapLayer(null)"
-                @focus="setMapLayer('derecho')"
-                @blur="setMapLayer(null)"
-              >
+              <div class="fd-icon">
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-scale-balanced"
                 />
-                <span>Derecho</span>
-              </router-link>
-              <router-link
-                to="/pages/catastro.html"
-                class="hero-layer-chip"
-                :class="{ 'is-active': activeMapLayer === 'catastro' }"
-                @mouseenter="setMapLayer('catastro')"
-                @mouseleave="setMapLayer(null)"
-                @focus="setMapLayer('catastro')"
-                @blur="setMapLayer(null)"
-              >
+              </div>
+              <div>
+                <h4>Derecho</h4>
+                <p>Civil, Agrario y Registral</p>
+              </div>
+            </router-link>
+
+            <router-link
+              to="/pages/catastro.html"
+              class="fd-card fdc-2"
+              :class="{ 'is-active': activeMapLayer === 'catastro' }"
+              @mouseenter="setMapLayer('catastro')"
+              @mouseleave="setMapLayer(null)"
+              @focus="setMapLayer('catastro')"
+              @blur="setMapLayer(null)"
+            >
+              <div class="fd-icon">
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-map-location-dot"
                 />
-                <span>Catastro</span>
-              </router-link>
-              <router-link
-                to="/pages/topogeodesia.html"
-                class="hero-layer-chip"
-                :class="{ 'is-active': activeMapLayer === 'topogeodesia' }"
-                @mouseenter="setMapLayer('topogeodesia')"
-                @mouseleave="setMapLayer(null)"
-                @focus="setMapLayer('topogeodesia')"
-                @blur="setMapLayer(null)"
-              >
+              </div>
+              <div>
+                <h4>Catastro</h4>
+                <p>Valuación y registro predial</p>
+              </div>
+            </router-link>
+
+            <router-link
+              to="/pages/ordenamiento.html"
+              class="fd-card fdc-3"
+              :class="{ 'is-active': activeMapLayer === 'ordenamiento' }"
+              @mouseenter="setMapLayer('ordenamiento')"
+              @mouseleave="setMapLayer(null)"
+              @focus="setMapLayer('ordenamiento')"
+              @blur="setMapLayer(null)"
+            >
+              <div class="fd-icon">
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-compass-drafting"
+                />
+              </div>
+              <div>
+                <h4>Ordenamiento Territorial</h4>
+                <p>Zonificación y uso de suelo</p>
+              </div>
+            </router-link>
+
+            <router-link
+              to="/pages/geografia.html"
+              class="fd-card fdc-4"
+              :class="{ 'is-active': activeMapLayer === 'geografia' }"
+              @mouseenter="setMapLayer('geografia')"
+              @mouseleave="setMapLayer(null)"
+              @focus="setMapLayer('geografia')"
+              @blur="setMapLayer(null)"
+            >
+              <div class="fd-icon">
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-earth-americas"
+                />
+              </div>
+              <div>
+                <h4>Geografía</h4>
+                <p>Análisis territorial y riesgos</p>
+              </div>
+            </router-link>
+
+            <router-link
+              to="/pages/topogeodesia.html"
+              class="fd-card fdc-5"
+              :class="{ 'is-active': activeMapLayer === 'topogeodesia' }"
+              @mouseenter="setMapLayer('topogeodesia')"
+              @mouseleave="setMapLayer(null)"
+              @focus="setMapLayer('topogeodesia')"
+              @blur="setMapLayer(null)"
+            >
+              <div class="fd-icon">
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-mountain"
                 />
-                <span>Topografía</span>
-              </router-link>
-              <router-link
-                to="/pages/geomatica.html"
-                class="hero-layer-chip"
-                :class="{ 'is-active': activeMapLayer === 'geomatica' }"
-                @mouseenter="setMapLayer('geomatica')"
-                @mouseleave="setMapLayer(null)"
-                @focus="setMapLayer('geomatica')"
-                @blur="setMapLayer(null)"
-              >
+              </div>
+              <div>
+                <h4>Topografía y Geodesia</h4>
+                <p>GNSS y redes SIRGAS-BOL</p>
+              </div>
+            </router-link>
+
+            <router-link
+              to="/pages/geomatica.html"
+              class="fd-card fdc-6"
+              :class="{ 'is-active': activeMapLayer === 'geomatica' }"
+              @mouseenter="setMapLayer('geomatica')"
+              @mouseleave="setMapLayer(null)"
+              @focus="setMapLayer('geomatica')"
+              @blur="setMapLayer(null)"
+            >
+              <div class="fd-icon">
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-layer-group"
                 />
-                <span>Geomática</span>
-              </router-link>
-              <router-link
-                to="/pages/desarrollo-software.html"
-                class="hero-layer-chip"
-                :class="{ 'is-active': activeMapLayer === 'software' }"
-                @mouseenter="setMapLayer('software')"
-                @mouseleave="setMapLayer(null)"
-                @focus="setMapLayer('software')"
-                @blur="setMapLayer(null)"
-              >
+              </div>
+              <div>
+                <h4>Geomática</h4>
+                <p>PostGIS, QGIS y Teledetección</p>
+              </div>
+            </router-link>
+
+            <router-link
+              to="/pages/desarrollo-software.html"
+              class="fd-card fdc-7"
+              :class="{ 'is-active': activeMapLayer === 'software' }"
+              @mouseenter="setMapLayer('software')"
+              @mouseleave="setMapLayer(null)"
+              @focus="setMapLayer('software')"
+              @blur="setMapLayer(null)"
+            >
+              <div class="fd-icon">
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-code"
                 />
-                <span>Software GIS</span>
-              </router-link>
-            </div>
+              </div>
+              <div>
+                <h4>Software &amp; Web GIS</h4>
+                <p>Geoportales y apps a medida</p>
+              </div>
+            </router-link>
           </div>
         </div>
       </div>
