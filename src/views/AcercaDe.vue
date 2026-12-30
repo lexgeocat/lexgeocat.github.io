@@ -5,6 +5,7 @@ import { useCmsStore } from '../stores/cms'
 import { FOUNDER_PROFILE } from '../content/team'
 import logoSib from '../assets/img/logo-sib.jpg'
 import logoRpa from '../assets/img/logo-rpa.jpg'
+import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 import type { Profesional } from '../types/supabase'
 
 const cms = useCmsStore()
@@ -89,9 +90,13 @@ onUnmounted(() => {
 <template>
   <section
     class="sec-dark"
-    style="padding-top: calc(var(--h) + 48px + 48px)"
+    style="position: relative; overflow: hidden; padding-top: calc(var(--h) + 48px + 48px)"
   >
-    <div class="c">
+    <PageHeroCanvas theme="equipo" />
+    <div
+      class="c"
+      style="position: relative; z-index: 1"
+    >
       <div class="about-wrap">
         <div class="about-img-wrap">
           <div

@@ -170,16 +170,9 @@
     position: absolute;
     inset: 0;
     background-image:
-      radial-gradient(circle at 80% 20%, var(--color-glow-copper), transparent 55%),
-      radial-gradient(circle at 15% 85%, var(--color-glow-sapphire), transparent 55%),
-      linear-gradient(var(--color-grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
-    background-size:
-      100% 100%,
-      100% 100%,
-      48px 48px,
-      48px 48px;
-    opacity: 0.85;
+      radial-gradient(circle at 80% 25%, var(--color-glow-copper), transparent 56%),
+      radial-gradient(circle at 15% 85%, var(--color-glow-sapphire), transparent 56%);
+    opacity: 0.9;
     pointer-events: none;
   }
 

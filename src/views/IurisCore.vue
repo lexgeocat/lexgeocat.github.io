@@ -3,6 +3,7 @@ import { onMounted, onUnmounted } from 'vue'
 import { SITE } from '../config/site'
 import { useReveal } from '../shared/composables/useReveal'
 import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
+import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 import { useIurisCoreCatalog } from '../features/iuriscore/useIurisCoreCatalog'
 import IurisCoreGallery from '../features/iuriscore/IurisCoreGallery.vue'
 import IurisCorePricing from '../features/iuriscore/IurisCorePricing.vue'
@@ -49,7 +50,11 @@ onUnmounted(() => {
 
 <template>
   <section class="ic-hero">
-    <div class="c">
+    <PageHeroCanvas theme="iuriscore" />
+    <div
+      class="c"
+      style="position: relative; z-index: 1"
+    >
       <div
         v-if="bannerPromoVisible && promoVisualActiva"
         class="ic-promo-banner"

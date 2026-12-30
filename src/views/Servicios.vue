@@ -13,6 +13,7 @@ import {
 import { useBlogFeed } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
 import CotizadorModal from '../features/cotizador/CotizadorModal.vue'
+import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 import type { FactorPrecio } from '../types/supabase'
 
 interface AreaMeta {
@@ -253,6 +254,7 @@ onUnmounted(() => {
 
 <template>
   <section class="svc-hero">
+    <PageHeroCanvas theme="servicios" />
     <div class="c">
       <div class="svc-hero-inner">
         <div>

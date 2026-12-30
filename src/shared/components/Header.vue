@@ -8,7 +8,6 @@ import ConfiguradorTema from './ConfiguradorTema.vue'
 import { useSiteStats, FLAG_CDN, FLAG_CDN_2X } from '../composables/useSiteStats'
 import { useFocusTrap } from '../composables/useFocusTrap'
 import isotipo from '@/assets/img/isotipo.webp'
-import founderAvatar from '@/assets/img/founder-avatar.webp'
 import { useRouter } from 'vue-router'
 import { fetchServiciosActivos, fetchNormativaActiva, fetchBlogPostsPublic } from '../../lib/queries'
 import { useCmsStore } from '../../stores/cms'
@@ -25,8 +24,6 @@ const refMenuTemaMovil = ref<HTMLElement | null>(null)
 const swatchPrimario = computed(
   () => (PRIMARIOS.find((p) => p.id === config.value.primary) ?? PRIMARIOS[0]).swatch,
 )
-
-const avatarSrc = computed(() => cms.fundador?.foto_url || founderAvatar)
 
 const mobileOpen = ref(false)
 const scrolled = ref(false)
@@ -146,8 +143,7 @@ const nav = computed<NavItem[]>(() => {
   return result
 })
 
-// En el pill superior omitimos "Contacto" porque ya tiene el botón CTA principal "Hablemos"
-const desktopNav = computed(() => nav.value.filter((item) => item.id !== 'contacto'))
+const desktopNav = computed(() => nav.value)
 
 function onScroll() {
   scrolled.value = window.scrollY > 24
@@ -307,24 +303,12 @@ onUnmounted(() => {
           class="logo-link"
           aria-label="Inicio LexGeoCat"
         >
-          <div class="brand-avatar-wrap">
-            <div class="brand-avatar">
-              <img
-                id="hdr-avatar"
-                :src="avatarSrc"
-                :alt="cms.config.founder || 'Cristian Brayan Ruiz Quiroga'"
-              >
-            </div>
-            <span
-              class="brand-iso-mini"
-              aria-hidden="true"
+          <div class="logo-icon">
+            <img
+              id="hdr-logo"
+              :src="isotipo"
+              alt="Isotipo LexGeoCat"
             >
-              <img
-                id="hdr-logo"
-                :src="isotipo"
-                alt=""
-              >
-            </span>
           </div>
           <div class="logo-text">
             <div class="logo-title">
@@ -511,13 +495,6 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <router-link
-          to="/pages/contacto.html"
-          class="hdr-cta-pill"
-        >
-          Hablemos
-        </router-link>
-
         <button
           aria-label="Menú"
           class="hdr-ham"
@@ -555,13 +532,13 @@ onUnmounted(() => {
     <div class="mob-menu-hd">
       <div class="mob-brand">
         <div
-          class="brand-avatar"
-          style="width: 36px; height: 36px; border-radius: 50%; overflow: hidden; border: 1.5px solid var(--border2)"
+          class="mob-brand-icon"
+          style="padding: 4px"
         >
           <img
-            :src="avatarSrc"
-            :alt="cms.config.founder || 'LexGeoCat'"
-            style="width: 100%; height: 100%; object-fit: cover; object-position: center 14%"
+            :src="isotipo"
+            alt="Isotipo LexGeoCat"
+            style="width: 100%; height: 100%; object-fit: contain"
           >
         </div>
         <span class="mob-brand-title">{{ SITE.name.slice(0, 3) }}<span class="geo">Geo</span><span class="cat">Cat</span></span>

@@ -75,7 +75,13 @@ function write(file, html) {
 }
 
 for (const r of ROUTES) {
-    const file = r.path === '/' ? 'index.html' : r.path.replace(/^\//, '')
+    const clean = r.path.replace(/^\/+|\/+$/g, '')
+    const file =
+        r.path === '/'
+            ? 'index.html'
+            : clean.endsWith('.html')
+              ? clean
+              : `${clean}/index.html`
     write(file, template.replace(PLACEHOLDER, headFor(r)))
 }
 

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { fetchSitePageBySlug } from '../lib/queries/cms'
 import { sanitizeHtml } from '../shared/utils/sanitizeHtml'
+import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 import type { SitePage } from '../types/supabase'
 
 const route = useRoute()
@@ -90,6 +91,7 @@ onMounted(loadPage)
 
   <template v-else>
     <section class="page-hero">
+      <PageHeroCanvas theme="default" />
       <div class="c">
         <div class="page-hero-icon">
           <i

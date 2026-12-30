@@ -6,6 +6,7 @@ import BlogCard from '../../features/blog/BlogCard.vue'
 import type { TopicConfig } from '../../content/topics'
 import { useCmsStore } from '../../stores/cms'
 import { sanitizeHtml } from '../utils/sanitizeHtml'
+import PageHeroCanvas from './PageHeroCanvas.vue'
 
 const props = defineProps<{ topic: TopicConfig }>()
 const cms = useCmsStore()
@@ -52,6 +53,7 @@ onUnmounted(() => {
 
 <template>
   <section class="page-hero">
+    <PageHeroCanvas :theme="topic.slug" />
     <div class="c">
       <div class="page-hero-icon">
         <i

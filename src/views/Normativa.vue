@@ -11,6 +11,7 @@ import {
 } from '../features/normativa/useNormativa'
 import { useNormativaTaxonomia } from '../features/normativa/useNormativaTaxonomia'
 import { resolveNormativaImageUrl } from '../lib/normativaImage'
+import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 import type { Normativa } from '../types/supabase'
 
 // ── Servicios ─────────────────────────────────────────────────────────────────
@@ -237,6 +238,7 @@ onUnmounted(() => {
 
 <template>
   <section class="page-hero">
+    <PageHeroCanvas theme="normativa" />
     <div class="c">
       <div class="page-hero-icon">
         <i

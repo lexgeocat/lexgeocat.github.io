@@ -73,68 +73,40 @@
         padding-right: 4px;
       }
 
-      .brand-avatar-wrap {
-        position: relative;
+      .logo-icon {
         width: 38px;
         height: 38px;
         flex-shrink: 0;
-
-        @media (width <= 600px) {
-          width: 34px;
-          height: 34px;
-        }
-      }
-
-      .brand-avatar {
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        overflow: hidden;
-        border: 1.5px solid var(--nav-borde);
-        background: radial-gradient(
-          circle at 30% 25%,
-          color-mix(in srgb, var(--copper) 38%, transparent),
-          var(--nav-bg-solido)
-        );
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background-color: var(--nav-pill-bg);
+        border: 1px solid var(--nav-borde);
+        padding: 5px;
         transition:
           border-color 0.22s var(--ease),
           transform 0.22s var(--ease);
 
-        img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center 14%;
-          display: block;
-        }
-      }
-
-      .brand-iso-mini {
-        position: absolute;
-        right: -3px;
-        bottom: -2px;
-        width: 17px;
-        height: 17px;
-        border-radius: 50%;
-        background-color: var(--nav-bg-solido);
-        border: 1.5px solid var(--nav-borde);
-        padding: 2px;
-        display: grid;
-        place-items: center;
-
-        [data-nav-claro='true'] & {
-          background-color: var(--superficie);
-          border-color: var(--borde);
+        @media (width <= 600px) {
+          width: 34px;
+          height: 34px;
         }
 
         img {
           width: 100%;
           height: 100%;
           object-fit: contain;
+          display: block;
+
+          [data-nav-claro='true'] & {
+            filter: brightness(0.68) contrast(1.32) saturate(1.16)
+              drop-shadow(0 1px 1.5px rgb(15 23 42 / 24%));
+          }
         }
       }
 
-      .logo-link:hover .brand-avatar {
+      .logo-link:hover .logo-icon {
         border-color: var(--nav-texto-cab);
         transform: scale(1.04);
       }
@@ -276,42 +248,6 @@
     .srch-open-btn {
       @media (width <= 540px) {
         display: none;
-      }
-    }
-
-    /* CTA principal tipo pill (estilo Hablemos) */
-    .hdr-cta-pill {
-      height: 38px;
-      padding: 0 18px;
-      border-radius: 999px;
-      background-color: var(--primario);
-      color: #fff;
-      font-family: var(--font-heading);
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      text-decoration: none;
-      white-space: nowrap;
-      box-shadow: var(--sh-copper);
-      transition:
-        transform 0.2s var(--ease),
-        background-color 0.2s var(--ease),
-        box-shadow 0.2s var(--ease);
-
-      &:hover {
-        background-color: var(--primario-h);
-        color: #fff;
-        transform: translateY(-1px);
-        box-shadow: var(--sh-copper-h);
-      }
-
-      @media (width <= 600px) {
-        height: 34px;
-        padding: 0 13px;
-        font-size: 0.76rem;
       }
     }
 

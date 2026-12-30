@@ -263,111 +263,94 @@ onUnmounted(() => {
         </div>
 
         <div class="hero-visual">
-          <div class="floating-dashboard floating-dashboard--canvas">
-            <HeroBoliviaCanvas
-              v-model:mode="stageMode"
-              :active-layer="activeMapLayer"
-            />
-            <router-link
-              to="/pages/derecho.html"
-              class="fd-card fdc-1"
-              :class="{ 'is-active': activeMapLayer === 'derecho' }"
-              @mouseenter="setMapLayer('derecho')"
-              @mouseleave="setMapLayer(null)"
-              @focus="setMapLayer('derecho')"
-              @blur="setMapLayer(null)"
+          <div class="hero-stage-clean">
+            <div class="hero-stage-canvas-box">
+              <HeroBoliviaCanvas
+                v-model:mode="stageMode"
+                :active-layer="activeMapLayer"
+              />
+            </div>
+
+            <div
+              class="hero-layer-dock"
+              aria-label="Capas interactivas por especialidad"
             >
-              <div class="fd-icon">
+              <router-link
+                to="/pages/derecho.html"
+                class="hero-layer-chip"
+                :class="{ 'is-active': activeMapLayer === 'derecho' }"
+                @mouseenter="setMapLayer('derecho')"
+                @mouseleave="setMapLayer(null)"
+                @focus="setMapLayer('derecho')"
+                @blur="setMapLayer(null)"
+              >
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-scale-balanced"
                 />
-              </div>
-              <div>
-                <h4>Derecho</h4>
-                <p>Civil, Agrario, Registral y Notarial</p>
-              </div>
-            </router-link>
-            <router-link
-              to="/pages/catastro.html"
-              class="fd-card fdc-2"
-              :class="{ 'is-active': activeMapLayer === 'catastro' }"
-              @mouseenter="setMapLayer('catastro')"
-              @mouseleave="setMapLayer(null)"
-              @focus="setMapLayer('catastro')"
-              @blur="setMapLayer(null)"
-            >
-              <div class="fd-icon">
+                <span>Derecho</span>
+              </router-link>
+              <router-link
+                to="/pages/catastro.html"
+                class="hero-layer-chip"
+                :class="{ 'is-active': activeMapLayer === 'catastro' }"
+                @mouseenter="setMapLayer('catastro')"
+                @mouseleave="setMapLayer(null)"
+                @focus="setMapLayer('catastro')"
+                @blur="setMapLayer(null)"
+              >
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-map-location-dot"
                 />
-              </div>
-              <div>
-                <h4>Catastro y Ordenamiento Territorial</h4>
-                <p>Valuación predial, SIG urbano y rural</p>
-              </div>
-            </router-link>
-            <router-link
-              to="/pages/topogeodesia.html"
-              class="fd-card fdc-3"
-              :class="{ 'is-active': activeMapLayer === 'topogeodesia' }"
-              @mouseenter="setMapLayer('topogeodesia')"
-              @mouseleave="setMapLayer(null)"
-              @focus="setMapLayer('topogeodesia')"
-              @blur="setMapLayer(null)"
-            >
-              <div class="fd-icon">
+                <span>Catastro</span>
+              </router-link>
+              <router-link
+                to="/pages/topogeodesia.html"
+                class="hero-layer-chip"
+                :class="{ 'is-active': activeMapLayer === 'topogeodesia' }"
+                @mouseenter="setMapLayer('topogeodesia')"
+                @mouseleave="setMapLayer(null)"
+                @focus="setMapLayer('topogeodesia')"
+                @blur="setMapLayer(null)"
+              >
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-mountain"
                 />
-              </div>
-              <div>
-                <h4>Topografía y Geodesia</h4>
-                <p>GNSS, redes SIRGAS-BOL y precisión</p>
-              </div>
-            </router-link>
-            <router-link
-              to="/pages/geomatica.html"
-              class="fd-card fdc-4"
-              :class="{ 'is-active': activeMapLayer === 'geomatica' }"
-              @mouseenter="setMapLayer('geomatica')"
-              @mouseleave="setMapLayer(null)"
-              @focus="setMapLayer('geomatica')"
-              @blur="setMapLayer(null)"
-            >
-              <div class="fd-icon">
+                <span>Topografía</span>
+              </router-link>
+              <router-link
+                to="/pages/geomatica.html"
+                class="hero-layer-chip"
+                :class="{ 'is-active': activeMapLayer === 'geomatica' }"
+                @mouseenter="setMapLayer('geomatica')"
+                @mouseleave="setMapLayer(null)"
+                @focus="setMapLayer('geomatica')"
+                @blur="setMapLayer(null)"
+              >
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-layer-group"
                 />
-              </div>
-              <div>
-                <h4>Geografía y Geomática</h4>
-                <p>PostGIS, QGIS y Teledetección</p>
-              </div>
-            </router-link>
-            <router-link
-              to="/pages/desarrollo-software.html"
-              class="fd-card fdc-5"
-              :class="{ 'is-active': activeMapLayer === 'software' }"
-              @mouseenter="setMapLayer('software')"
-              @mouseleave="setMapLayer(null)"
-              @focus="setMapLayer('software')"
-              @blur="setMapLayer(null)"
-            >
-              <div class="fd-icon">
+                <span>Geomática</span>
+              </router-link>
+              <router-link
+                to="/pages/desarrollo-software.html"
+                class="hero-layer-chip"
+                :class="{ 'is-active': activeMapLayer === 'software' }"
+                @mouseenter="setMapLayer('software')"
+                @mouseleave="setMapLayer(null)"
+                @focus="setMapLayer('software')"
+                @blur="setMapLayer(null)"
+              >
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-code"
                 />
-              </div>
-              <div>
-                <h4>Software &amp; Web GIS</h4>
-                <p>Geoportales y aplicaciones a medida</p>
-              </div>
-            </router-link>
+                <span>Software GIS</span>
+              </router-link>
+            </div>
           </div>
         </div>
       </div>

@@ -108,56 +108,28 @@ function drawFrame(now: number) {
   const primaryCol = palette.isLight ? palette.copper : palette.sapphire
   const accentCol = palette.isLight ? palette.sapphire : palette.copper
 
-  // 1. Retícula geodésica fina con marcas de cruz (+)
-  const cell = 72
-  ctx.strokeStyle = hexToRgba(primaryCol, palette.isLight ? 0.065 : 0.055)
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  for (let x = (width % cell) / 2; x < width; x += cell) {
-    ctx.moveTo(x, 0)
-    ctx.lineTo(x, height)
-  }
-  for (let y = (height % cell) / 2; y < height; y += cell) {
-    ctx.moveTo(0, y)
-    ctx.lineTo(width, y)
-  }
-  ctx.stroke()
-
-  // Cruces geodésicas sutiles en intersecciones
-  ctx.strokeStyle = hexToRgba(accentCol, palette.isLight ? 0.16 : 0.14)
-  ctx.beginPath()
-  for (let x = (width % cell) / 2; x < width; x += cell * 2) {
-    for (let y = (height % cell) / 2; y < height; y += cell * 2) {
-      ctx.moveTo(x - 3.5, y)
-      ctx.lineTo(x + 3.5, y)
-      ctx.moveTo(x, y - 3.5)
-      ctx.lineTo(x, y + 3.5)
-    }
-  }
-  ctx.stroke()
-
-  // 2. Curvas de nivel topográficas dinámicas (isolíneas suaves en Canvas 2D)
-  const bands = 9
+  // 1. Curvas de nivel topográficas orgánicas (sin cuadrícula rígida)
+  const bands = 7
   for (let b = 0; b < bands; b++) {
     const baseY = (height / (bands + 1)) * (b + 1)
     const isMajor = b % 3 === 1
     ctx.strokeStyle = hexToRgba(
       isMajor ? accentCol : primaryCol,
-      palette.isLight ? (isMajor ? 0.14 : 0.08) : isMajor ? 0.13 : 0.07,
+      palette.isLight ? (isMajor ? 0.13 : 0.07) : isMajor ? 0.14 : 0.065,
     )
-    ctx.lineWidth = isMajor ? 1.25 : 0.85
+    ctx.lineWidth = isMajor ? 1.25 : 0.8
     ctx.beginPath()
-    const stepX = 28
+    const stepX = 30
     for (let x = -stepX; x <= width + stepX; x += stepX) {
-      const wave1 = Math.sin(x * 0.0042 + t + b * 0.72) * 26
-      const wave2 = Math.cos(x * 0.0085 - t * 0.7 + b * 1.15) * 14
+      const wave1 = Math.sin(x * 0.0038 + t + b * 0.78) * 28
+      const wave2 = Math.cos(x * 0.0076 - t * 0.65 + b * 1.18) * 14
       let y = baseY + wave1 + wave2
       if (pointer.active) {
         const dx = x - pointer.x
         const dy = y - pointer.y
         const dist = Math.hypot(dx, dy)
-        if (dist < 180) {
-          const push = (1 - dist / 180) * 16
+        if (dist < 190) {
+          const push = (1 - dist / 190) * 18
           y += dy >= 0 ? push : -push
         }
       }

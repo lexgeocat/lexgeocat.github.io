@@ -183,14 +183,14 @@ function project(nx: number, ny: number, nz: number): Projected {
   const py = ry * cosP - zEff * sinP
   const pz = ry * sinP + zEff * cosP
 
-  const baseRadius = Math.min(width, height) * 0.375
+  const baseRadius = Math.min(width, height) * 0.425
   const perspDist = 3.55
   const perspectiveFactor = perspDist / (perspDist - pz * 0.72 * cam.morph3d)
   const scale = baseRadius * perspectiveFactor
 
   return {
     x: width * 0.5 + rx * scale,
-    y: height * 0.51 + py * scale,
+    y: height * 0.5 + py * scale,
     depth: pz,
     scale: perspectiveFactor,
   }
@@ -270,23 +270,7 @@ function drawRadarFloor(ctx: CanvasRenderingContext2D, t: number) {
     ctx.fillText(c.lbl, pr.x, pr.y)
   }
 
-  // Retícula ortogonal 2D/3D sobre el plano base
-  ctx.strokeStyle = rgba(colors.sapphire, isLight ? 0.12 : 0.1)
-  ctx.lineWidth = 0.7
-  ctx.beginPath()
-  for (let g = -1; g <= 1; g += 0.333) {
-    const a1 = project(g, -1.02, 0)
-    const a2 = project(g, 1.02, 0)
-    ctx.moveTo(a1.x, a1.y)
-    ctx.lineTo(a2.x, a2.y)
-    const b1 = project(-1.02, g, 0)
-    const b2 = project(1.02, g, 0)
-    ctx.moveTo(b1.x, b1.y)
-    ctx.lineTo(b2.x, b2.y)
-  }
-  ctx.stroke()
-
-  // En modo 2D: cono de barrido radar rotatorio
+  // En modo 2D: cono de barrido radar rotatorio (sin cuadrícula)
   if (cam.morph3d < 0.35) {
     const sweepAng = t * 0.9
     const center = project(0, 0, 0)
@@ -396,25 +380,34 @@ function drawBolivia3DPrism(ctx: CanvasRenderingContext2D, t: number, layer: Her
   ctx.stroke()
   ctx.restore()
 
-  // 4. Relieve topográfico interior (Cordillera Occidental / Altiplano / Valles / Llanos)
+  // 4. Relieve topográfico limpio (estratos suaves en reposo; nube LiDAR activa en Geomática)
   const scanY = -1 + ((t * 0.55) % 2)
   const geomActive = layer === 'geomatica'
-  const reliefGain = (geomActive ? 0.28 : 0.19) * cam.morph3d
+  const reliefGain = (geomActive ? 0.28 : 0.16) * cam.morph3d
 
-  for (const s of TERRAIN_SAMPLES) {
+  // Estrato topográfico andino suave (contorno interior limpio)
+  if (cam.morph3d > 0.15) {
+    drawPolygonPath(ctx, BOLIVIA_POLYGON_LOD, topZ + 0.035, true)
+    ctx.strokeStyle = rgba(colors.copper, isLight ? 0.2 : 0.22)
+    ctx.lineWidth = 0.9
+    ctx.stroke()
+  }
+
+  // Nube LiDAR 3D: completa en Geomática, sutil y despejada solo en cumbres andinas en reposo
+  for (let si = 0; si < TERRAIN_SAMPLES.length; si++) {
+    const s = TERRAIN_SAMPLES[si]!
+    if (!geomActive && (s.elev < 0.48 || si % 2 === 1)) continue
     const zPos = topZ + s.elev * reliefGain
     const pr = project(s.x, s.y, zPos)
     const base = project(s.x, s.y, topZ)
 
-    // Efecto de barrido LiDAR cuando Geomática está activa o barrido sutil permanente
     const distScan = Math.abs(s.y - scanY)
-    const scanHit = distScan < 0.14 ? 1 - distScan / 0.14 : 0
+    const scanHit = distScan < 0.16 ? 1 - distScan / 0.16 : 0
 
-    // Bastoncito vertical de relieve en Cordillera/Altiplano (en 3D)
-    if (cam.morph3d > 0.2 && s.elev > 0.32) {
+    if (geomActive && cam.morph3d > 0.2 && s.elev > 0.28) {
       ctx.strokeStyle = rgba(
-        scanHit > 0.2 && geomActive ? colors.sapphire : colors.copper,
-        0.16 + s.elev * 0.28 + scanHit * (geomActive ? 0.45 : 0.12),
+        scanHit > 0.2 ? colors.sapphire : colors.copper,
+        0.18 + s.elev * 0.26 + scanHit * 0.45,
       )
       ctx.lineWidth = 0.9
       ctx.beginPath()
@@ -423,17 +416,18 @@ function drawBolivia3DPrism(ctx: CanvasRenderingContext2D, t: number, layer: Her
       ctx.stroke()
     }
 
-    const dotR = (1.15 + s.elev * 1.45 + scanHit * (geomActive ? 1.8 : 0.5)) * pr.scale
-    ctx.fillStyle =
-      s.elev > 0.55
-        ? rgba(colors.copper, 0.45 + s.elev * 0.45)
-        : rgba(colors.sapphire, 0.32 + scanHit * (geomActive ? 0.65 : 0.25))
+    const dotR = (geomActive ? 1.2 + s.elev * 1.4 + scanHit * 1.8 : 1.15 + s.elev * 0.8) * pr.scale
+    ctx.fillStyle = geomActive
+      ? s.elev > 0.55
+        ? rgba(colors.copper, 0.5 + s.elev * 0.4)
+        : rgba(colors.sapphire, 0.35 + scanHit * 0.6)
+      : rgba(colors.copper, 0.32 + s.elev * 0.25)
     ctx.beginPath()
     ctx.arc(pr.x, pr.y, Math.max(0.8, dotR), 0, Math.PI * 2)
     ctx.fill()
   }
 
-  // Línea de escaneo LiDAR transversal (en Geomática o modo 2D)
+  // Línea de escaneo LiDAR transversal (en Geomática)
   if (geomActive) {
     const pL = project(-0.92, scanY, topZ + 0.08)
     const pR = project(0.92, scanY, topZ + 0.08)
@@ -449,9 +443,9 @@ function drawBolivia3DPrism(ctx: CanvasRenderingContext2D, t: number, layer: Her
     ctx.restore()
   }
 
-  // 5. Bloques catastrales 3D extruidos (destacados en Catastro / Derecho)
-  const parcelBoost = layer === 'catastro' ? 1 : layer === 'derecho' ? 0.55 : 0.24
-  if (parcelBoost > 0.2 && cam.morph3d > 0.15) {
+  // 5. Bloques catastrales 3D extruidos (activos al explorar Catastro o Derecho para mantener limpio el mapa en reposo)
+  const parcelBoost = layer === 'catastro' ? 1 : layer === 'derecho' ? 0.52 : 0
+  if (parcelBoost > 0 && cam.morph3d > 0.15) {
     const sorted = [...CADASTRAL_PARCELS].sort(
       (a, b) => project(a.x, a.y, topZ).depth - project(b.x, b.y, topZ).depth,
     )

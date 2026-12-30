@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { fetchBlogPostsPublic } from '../lib/queries/blog'
 import { mapPostToEntry } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
+import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 import { useCmsStore } from '../stores/cms'
 import type { BlogPost } from '../types/supabase'
 
@@ -138,6 +139,7 @@ onMounted(loadPosts)
 
 <template>
   <section class="page-hero">
+    <PageHeroCanvas theme="blog" />
     <div class="c">
       <div class="page-hero-icon">
         <i

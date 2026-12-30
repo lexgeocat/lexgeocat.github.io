@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useReveal } from '../shared/composables/useReveal'
 import { useCmsStore } from '../stores/cms'
+import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 
 const cms = useCmsStore()
 const reveal = useReveal()
@@ -56,6 +57,7 @@ onUnmounted(() => {
 
 <template>
   <section class="page-hero">
+    <PageHeroCanvas theme="contacto" />
     <div class="c">
       <div class="page-hero-icon">
         <i
