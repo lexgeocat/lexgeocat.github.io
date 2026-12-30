@@ -12,7 +12,7 @@
             {{ kpis.enLinea }} en línea
           </span>
         </h1>
-        <p>Analítica propia en Cloudflare D1 para LexGeoCat Principal y Blog (sin cookies ni terceros).</p>
+        <p>Analítica propia en Cloudflare D1 para LexGeoCat y su Blog integrado (sin cookies ni terceros).</p>
       </div>
       <div class="admin-page-head__actions vis-actions">
         <button
@@ -729,7 +729,7 @@
 
           <div class="vis-cfg-box">
             <div class="vis-cfg-head">
-              <strong>LexGeoCat Blog (Blogger)</strong>
+              <strong>Histórico Blog anterior (solo lectura / archivo)</strong>
               <label class="vis-chk">
                 <input
                   v-model="cfgBlog.mostrar"

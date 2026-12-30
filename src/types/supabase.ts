@@ -99,3 +99,169 @@ export type Normativa = {
   created_at: string
   updated_at: string
 }
+
+// ── CMS Integral, Profesionales y Blog Propio ────────────────────
+
+export type CmsNavItem = {
+  id: string
+  label: string
+  icon: string
+  path: string
+  external?: boolean
+  visible: boolean
+  group?: string | null
+  orden: number
+}
+
+export type CmsHomeSections = {
+  hero_eyebrow?: string
+  hero_title?: string
+  hero_subtitle?: string
+  hero_desc?: string
+  stat_servicios?: string
+  stat_especialidades?: string
+  cta_title?: string
+  cta_desc?: string
+  show_iuriscore?: boolean
+  show_blog?: boolean
+  show_recursos?: boolean
+}
+
+export type SiteSocial = {
+  facebook: string
+  linkedin: string
+  youtube: string
+  whatsapp: string
+}
+
+export type SiteIurisCore = {
+  home: string
+  webApp: string
+  api: string
+  comprar: string
+  descargar: string
+  guias: string
+  privacidad: string
+  terminos: string
+}
+
+export type SiteConfig = {
+  id: string
+  name: string
+  tagline: string
+  email: string
+  whatsapp: string
+  whatsapp_number: string
+  location: string
+  founder: string
+  rnt: string
+  rpa: string
+  footer_desc: string
+  footer_copyright: string
+  social: SiteSocial
+  iuriscore: SiteIurisCore
+  nav_items: CmsNavItem[]
+  home_sections: CmsHomeSections
+  comentarios_habilitados: boolean
+  legal_privacidad_html: string | null
+  legal_terminos_html: string | null
+  updated_at: string
+}
+
+export type SitePage = {
+  id: string
+  slug: string
+  titulo: string
+  subtitulo: string | null
+  badge: string | null
+  icono: string | null
+  meta_description: string | null
+  contenido_html: string
+  mostrar_en_menu: boolean
+  orden: number
+  activo: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type EspecialidadFeature = {
+  icon: string
+  title: string
+  desc: string
+}
+
+export type EspecialidadCms = {
+  slug: string
+  route_path: string
+  icon: string
+  label: string
+  titulo: string
+  descripcion: string
+  intro_html: string
+  features: EspecialidadFeature[]
+  blog_category: string
+  badge_cls: string
+  blog_cta: string
+  orden: number
+  activo: boolean
+  updated_at: string
+}
+
+export type ProfesionalRedes = {
+  linkedin?: string
+  facebook?: string
+  web?: string
+}
+
+export type Profesional = {
+  id: string
+  nombre: string
+  cargo: string
+  especialidad_slug: string
+  es_fundador: boolean
+  foto_url: string | null
+  foto_path: string | null
+  titulos: string[]
+  registros: string[]
+  bio: string
+  email: string | null
+  whatsapp: string | null
+  redes: ProfesionalRedes
+  orden: number
+  activo: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type BlogPost = {
+  id: string
+  slug: string
+  titulo: string
+  resumen: string
+  contenido_html: string
+  portada_url: string | null
+  portada_path: string | null
+  categoria: string
+  etiquetas: string[]
+  autor_id: string | null
+  autor_nombre: string
+  estado: 'borrador' | 'publicado'
+  destacado: boolean
+  permitir_comentarios: boolean
+  tiempo_lectura_min: number
+  vistas: number
+  publicado_en: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type BlogComentario = {
+  id: string
+  post_id: string
+  autor_nombre: string
+  autor_email: string | null
+  contenido: string
+  respuesta_admin: string | null
+  estado: 'pendiente' | 'aprobado' | 'oculto'
+  created_at: string
+}

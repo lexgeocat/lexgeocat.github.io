@@ -107,6 +107,13 @@ export const ROUTES: RouteSeo[] = [
       'Suite jurídica multiplataforma (Windows 10/11, Windows 7 Offline, Android y App Web para Mac e iPhone): expedientes, redactor 1:1 con campos e IA, calculadoras de plazos y asistencia familiar, organigramas, TSJ/TCP y sincronización cifrada.',
   },
   {
+    path: '/blog',
+    crumb: 'Blog',
+    title: 'Blog Técnico — Derecho, Catastro y Geomática | LexGeoCat',
+    description:
+      'Artículos, guías y análisis propios sobre derecho territorial, catastro multifinalitario, geodesia, geomática y software en Bolivia.',
+  },
+  {
     path: '/pages/privacidad.html',
     crumb: 'Privacidad',
     title: 'Política de Privacidad | LexGeoCat',

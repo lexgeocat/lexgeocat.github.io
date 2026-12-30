@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useReveal } from '../shared/composables/useReveal'
-import { SITE } from '../config/site'
+import { useCmsStore } from '../stores/cms'
 import { useCotizadorStore } from '../features/cotizador/store'
 import {
   CAT_CONFIG,
@@ -10,7 +10,7 @@ import {
   loadServiciosCatalog,
   type ServiceItem,
 } from '../features/servicios/useServiciosCatalog'
-import { useBloggerFeed } from '../features/blog/useBloggerFeed'
+import { useBlogFeed } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
 import CotizadorModal from '../features/cotizador/CotizadorModal.vue'
 import type { FactorPrecio } from '../types/supabase'
@@ -115,13 +115,14 @@ const AREAS_META: AreaMeta[] = [
 
 const route = useRoute()
 const reveal = useReveal()
+const cms = useCmsStore()
 const cot = useCotizadorStore()
 const {
   entries: blogEntries,
   loading: blogLoading,
   error: blogError,
   load: loadBlog,
-} = useBloggerFeed({ limit: 3 })
+} = useBlogFeed({ limit: 3 })
 
 const catalogLoading = ref(true)
 const catalogError = ref('')
@@ -686,12 +687,12 @@ onUnmounted(() => {
         "
       >
         No se pudieron cargar los artículos.
-        <a
-          :href="SITE.blog.url"
-          target="_blank"
-          rel="noopener"
+        <router-link
+          to="/blog"
           style="color: var(--teal)"
-        >Visita el blog</a>.
+        >
+          Visita el blog
+        </router-link>.
       </div>
       <div
         v-else-if="!blogEntries.length"
@@ -716,15 +717,15 @@ onUnmounted(() => {
         />
       </div>
       <div style="text-align: center; margin-top: 40px">
-        <a
+        <router-link
           class="btn btn-ghost"
-          :href="SITE.blog.url"
-          target="_blank"
-          rel="noopener"
-        ><i
-          aria-hidden="true"
-          class="fa-solid fa-newspaper"
-        /> Ver todos en el Blog</a>
+          to="/blog"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-newspaper"
+          /> Ver todos en el Blog
+        </router-link>
       </div>
     </div>
   </section>
@@ -740,7 +741,7 @@ onUnmounted(() => {
         <div class="contact-strip-btns">
           <a
             class="btn btn-whatsapp"
-            :href="`https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent('Hola, quiero información sobre sus servicios')}`"
+            :href="`https://wa.me/${cms.config.whatsapp_number}?text=${encodeURIComponent('Hola, quiero información sobre sus servicios')}`"
             target="_blank"
             rel="noopener"
           ><i

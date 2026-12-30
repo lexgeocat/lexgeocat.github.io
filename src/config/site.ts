@@ -16,8 +16,7 @@ export const SITE = {
     whatsapp: 'https://wa.me/59168012246',
   },
   blog: {
-    url: 'https://lexgeocat17.blogspot.com/',
-    feed: 'https://lexgeocat17.blogspot.com/feeds/posts/default',
+    url: '/blog',
   },
   worker: 'https://stats.1702.workers.dev',
   iuriscore: {

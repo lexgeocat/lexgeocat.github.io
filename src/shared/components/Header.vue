@@ -9,11 +9,13 @@ import { useSiteStats, FLAG_CDN, FLAG_CDN_2X } from '../composables/useSiteStats
 import { useFocusTrap } from '../composables/useFocusTrap'
 import isotipo from '@/assets/img/isotipo.webp'
 import { useRouter } from 'vue-router'
-import { fetchServiciosActivos, fetchNormativaActiva } from '../../lib/queries'
-import type { Normativa, Servicio } from '../../types/supabase'
+import { fetchServiciosActivos, fetchNormativaActiva, fetchBlogPostsPublic } from '../../lib/queries'
+import { useCmsStore } from '../../stores/cms'
+import type { BlogPost, Normativa, Servicio } from '../../types/supabase'
 
 const { config, esOscuro, alternarEsquema } = useTheme()
 const router = useRouter()
+const cms = useCmsStore()
 
 const menuTemaDesktop = ref(false)
 const menuTemaMovil = ref(false)
@@ -39,17 +41,20 @@ const searchDataLoaded = ref(false)
 const searchLoading = ref(false)
 const serviciosIndex = ref<Servicio[]>([])
 const normativaIndex = ref<Normativa[]>([])
+const blogIndex = ref<BlogPost[]>([])
 
 async function ensureSearchIndex() {
   if (searchDataLoaded.value || searchLoading.value) return
   searchLoading.value = true
   try {
-    const [sv, nm] = await Promise.all([
+    const [sv, nm, bl] = await Promise.all([
       fetchServiciosActivos().catch(() => [] as Servicio[]),
       fetchNormativaActiva().catch(() => [] as Normativa[]),
+      fetchBlogPostsPublic({ limit: 80 }).catch(() => [] as BlogPost[]),
     ])
     serviciosIndex.value = sv
     normativaIndex.value = nm
+    blogIndex.value = bl
     searchDataLoaded.value = true
   } finally {
     searchLoading.value = false
@@ -98,76 +103,46 @@ interface NavItem {
   external?: boolean
   children?: NavItem[]
 }
-interface RouteMetaNav {
-  navLabel?: string
-  navIcon?: string
-  navGroup?: string
-}
-const NAV_ORDER = [
-  'home',
-  'servicios',
-  'temas',
-  'normativa',
-  'recursos',
-  'blog',
-  'acerca-de',
-  'contacto',
-]
 
 const NAV_GROUP_META: Record<string, { id: string; icon: string }> = {
   Especialidades: { id: 'temas', icon: 'fa-tags' },
   Recursos: { id: 'recursos', icon: 'fa-folder-open' },
 }
 
-function buildNav(): NavItem[] {
-  const routes = router.getRoutes()
-  const items: NavItem[] = []
-  const grouped: Record<string, NavItem[]> = {}
+const nav = computed<NavItem[]>(() => {
+  const result: NavItem[] = []
+  const groupBuckets = new Map<string, { item: NavItem; order: number }>()
 
-  for (const r of routes) {
-    const m = r.meta as RouteMetaNav
-    if (!m?.navLabel) continue
-    const item: NavItem = {
-      id: r.name as string,
-      label: m.navLabel,
-      icon: m.navIcon || 'fa-circle',
-      path: r.path,
+  for (const raw of cms.navItems) {
+    const entry: NavItem = {
+      id: raw.id,
+      label: raw.label,
+      icon: raw.icon || 'fa-circle',
+      path: raw.path,
+      external: Boolean(raw.external || /^https?:\/\//i.test(raw.path)),
     }
-    if (m.navGroup) {
-      if (!grouped[m.navGroup]) grouped[m.navGroup] = []
-      grouped[m.navGroup].push(item)
+    if (raw.group) {
+      let bucket = groupBuckets.get(raw.group)
+      if (!bucket) {
+        const meta = NAV_GROUP_META[raw.group] ?? {
+          id: raw.group.toLowerCase().replace(/\s+/g, '-'),
+          icon: 'fa-folder',
+        }
+        bucket = {
+          item: { id: meta.id, label: raw.group, icon: meta.icon, path: '', children: [] },
+          order: raw.orden,
+        }
+        groupBuckets.set(raw.group, bucket)
+        result.push(bucket.item)
+      }
+      bucket.item.children!.push(entry)
     } else {
-      items.push(item)
+      result.push(entry)
     }
   }
 
-  items.push({
-    id: 'blog',
-    label: 'Blog',
-    icon: 'fa-newspaper',
-    path: SITE.blog.url,
-    external: true,
-  })
-
-  for (const [groupLabel, children] of Object.entries(grouped)) {
-    const meta = NAV_GROUP_META[groupLabel] ?? {
-      id: groupLabel.toLowerCase(),
-      icon: 'fa-folder',
-    }
-    items.push({ id: meta.id, label: groupLabel, icon: meta.icon, path: '', children })
-  }
-
-  return items.sort((a, b) => {
-    const ai = NAV_ORDER.indexOf(a.id)
-    const bi = NAV_ORDER.indexOf(b.id)
-    if (ai === -1 && bi === -1) return 0
-    if (ai === -1) return 1
-    if (bi === -1) return -1
-    return ai - bi
-  })
-}
-
-const nav = buildNav()
+  return result
+})
 
 
 function onScroll() {
@@ -229,6 +204,16 @@ const matchedNormativa = computed(() => {
     .slice(0, 6)
 })
 
+const matchedBlog = computed(() => {
+  const q = normalizeText(searchQuery.value.trim())
+  if (q.length < 2) return []
+  return blogIndex.value
+    .filter((b) =>
+      normalizeText(`${b.titulo} ${b.resumen || ''} ${b.categoria} ${(b.etiquetas || []).join(' ')}`).includes(q),
+    )
+    .slice(0, 6)
+})
+
 function goToSearchResult(to: string | { path: string; query?: Record<string, string> }) {
   searchOpen.value = false
   searchQuery.value = ''
@@ -238,12 +223,16 @@ function goToSearchResult(to: string | { path: string; query?: Record<string, st
 function doSearch() {
   const q = searchQuery.value.trim()
   if (!q) return
-  if (matchedPages.value.length === 1 && !matchedServicios.value.length && !matchedNormativa.value.length) {
+  if (
+    matchedPages.value.length === 1 &&
+    !matchedServicios.value.length &&
+    !matchedNormativa.value.length &&
+    !matchedBlog.value.length
+  ) {
     goToSearchResult(matchedPages.value[0]!.path)
     return
   }
-  window.open(`${SITE.blog.url}search?q=${encodeURIComponent(q)}`, '_blank', 'noopener')
-  searchOpen.value = false
+  goToSearchResult({ path: '/blog', query: { q } })
 }
 
 function doMobSearch() {
@@ -332,7 +321,7 @@ onUnmounted(() => {
               Lex<span class="geo">Geo</span><span class="cat">Cat</span>
             </div>
             <div class="subtitle">
-              Derecho · Catastro · Geomática · Software
+              {{ cms.config.tagline || 'Derecho · Catastro · Geomática · Software' }}
             </div>
           </div>
         </router-link>
@@ -340,9 +329,10 @@ onUnmounted(() => {
       <div class="hr">
         <div class="hdr-socials">
           <a
+            v-if="cms.config.social.facebook"
             aria-label="Facebook"
             class="hdr-social-btn fb"
-            :href="SITE.social.facebook"
+            :href="cms.config.social.facebook"
             rel="noopener"
             target="_blank"
           ><i
@@ -350,9 +340,10 @@ onUnmounted(() => {
             class="fa-brands fa-facebook-f"
           /></a>
           <a
+            v-if="cms.config.social.youtube"
             aria-label="YouTube"
             class="hdr-social-btn yt"
-            :href="SITE.social.youtube"
+            :href="cms.config.social.youtube"
             rel="noopener"
             target="_blank"
           ><i
@@ -360,10 +351,10 @@ onUnmounted(() => {
             class="fa-brands fa-youtube"
           /></a>
           <a
-            v-if="SITE.social.linkedin"
+            v-if="cms.config.social.linkedin"
             aria-label="LinkedIn"
             class="hdr-social-btn lk"
-            :href="SITE.social.linkedin"
+            :href="cms.config.social.linkedin"
             rel="noopener"
             target="_blank"
           ><i
@@ -371,9 +362,10 @@ onUnmounted(() => {
             class="fa-brands fa-linkedin-in"
           /></a>
           <a
+            v-if="cms.config.social.whatsapp"
             aria-label="WhatsApp"
             class="hdr-social-btn wa"
-            :href="SITE.social.whatsapp"
+            :href="cms.config.social.whatsapp"
             rel="noopener"
             target="_blank"
           ><i
@@ -559,6 +551,8 @@ onUnmounted(() => {
         <a
           v-else-if="item.external"
           :href="item.path"
+          target="_blank"
+          rel="noopener"
           class="nav-link"
         >
           <i
@@ -675,7 +669,7 @@ onUnmounted(() => {
         id="mob-srch-input"
         type="text"
         autocomplete="off"
-        placeholder="Buscar en el blog..."
+        placeholder="Buscar en el sitio y blog..."
         @keydown.enter="doMobSearch"
       >
       <button
@@ -786,6 +780,8 @@ onUnmounted(() => {
         <li v-else-if="item.external">
           <a
             :href="item.path"
+            target="_blank"
+            rel="noopener"
             @click="mobileOpen = false"
           >
             <i
@@ -980,22 +976,53 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <a
+          <div
+            v-if="matchedBlog.length"
+            class="srch-group"
+          >
+            <div class="srch-group__title">
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-newspaper"
+              />
+              Artículos del Blog
+            </div>
+            <button
+              v-for="b in matchedBlog"
+              :key="b.id"
+              type="button"
+              class="srch-item"
+              @click="goToSearchResult(`/blog/${b.slug}`)"
+            >
+              <span class="srch-item__icon"><i
+                aria-hidden="true"
+                class="fa-solid fa-file-lines"
+              /></span>
+              <span class="srch-item__txt">
+                <b>{{ b.titulo }}</b>
+                <small>{{ b.categoria }} · {{ b.tiempo_lectura_min || 3 }} min de lectura</small>
+              </span>
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-arrow-right srch-item__go"
+              />
+            </button>
+          </div>
+
+          <router-link
             class="srch-blog-cta"
-            :href="`${SITE.blog.url}search?q=${encodeURIComponent(searchQuery.trim())}`"
-            target="_blank"
-            rel="noopener"
+            :to="{ path: '/blog', query: { q: searchQuery.trim() } }"
             @click="searchOpen = false"
           >
             <span><i
               aria-hidden="true"
               class="fa-solid fa-newspaper"
-            /> Buscar “{{ searchQuery.trim() }}” en el Blog (Blogger)</span>
+            /> Buscar “{{ searchQuery.trim() }}” en el Blog Técnico</span>
             <i
               aria-hidden="true"
-              class="fa-solid fa-arrow-up-right-from-square"
+              class="fa-solid fa-arrow-right"
             />
-          </a>
+          </router-link>
         </template>
       </div>
     </div>

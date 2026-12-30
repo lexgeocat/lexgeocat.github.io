@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import DefaultLayout from './shared/layouts/DefaultLayout.vue'
+import { useCmsStore } from './stores/cms'
 
 const route = useRoute()
 const router = useRouter()
+const cms = useCmsStore()
 const SITE_URL = 'https://lexgeocat.github.io'
 
 const ready = ref(false)
 router.isReady().then(() => { ready.value = true })
+
+onMounted(() => {
+  void cms.loadPublic()
+})
 
 const isAdmin = computed(() => route.path.startsWith('/admin'))
 

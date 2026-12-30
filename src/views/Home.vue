@@ -1,15 +1,30 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useReveal, useCounters } from '../shared/composables/useReveal'
 import BoliviaMapSvg from '@/shared/components/BoliviaMapSvg.vue'
 import type { HeroMapLayer } from '@/shared/components/bolivia-map'
-import { SITE } from '../config/site'
-import { useBloggerFeed } from '../features/blog/useBloggerFeed'
+import { useCmsStore } from '../stores/cms'
+import { useBlogFeed } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
 import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
 
+const cms = useCmsStore()
 const activeMapLayer = ref<HeroMapLayer>(null)
 const mapParallax = ref({ x: 0, y: 0 })
+
+const ESP_CARD_CLASS: Record<string, string> = {
+  derecho: 'esp-derecho',
+  catastro: 'esp-catastro',
+  ordenamiento: 'esp-ordenamiento',
+  geografia: 'esp-geografia',
+  topogeodesia: 'esp-topografia',
+  geomatica: 'esp-geomatica',
+  'desarrollo-software': 'esp-software',
+}
+
+const especialidadesHome = computed(() =>
+  cms.especialidades.filter((e) => e.slug !== 'recursos' && e.activo),
+)
 
 function setMapLayer(layer: HeroMapLayer) {
   activeMapLayer.value = layer
@@ -39,15 +54,15 @@ const {
   loading: blogLoading,
   error: blogError,
   load: loadBlog,
-} = useBloggerFeed({ limit: 3 })
+} = useBlogFeed({ limit: 3 })
 const {
   entries: recursosEntries,
   totalResults: recursosTotal,
   loading: recursosLoading,
   error: recursosError,
   load: loadRecursos,
-} = useBloggerFeed({
-  label: 'Recursos',
+} = useBlogFeed({
+  categoria: 'Recursos',
   limit: 6,
   categoryCls: 'def',
   categoryLabel: 'Recurso',
@@ -91,30 +106,14 @@ onMounted(() => {
     window.addEventListener('mousemove', onMouseMove, { passive: true })
   }
 
-  const CFG = {
-    bloggerFeed: SITE.blog.feed,
-    blogUrl: SITE.blog.url,
-    profesiones: [
-      { id: 'derecho', label: 'Derecho' },
-      { id: 'catastro', label: 'Catastro' },
-      { id: 'ordenamiento', label: 'Ordenamiento' },
-      { id: 'geografia', label: 'Geografía' },
-      { id: 'topogeodesia', label: 'Topografía' },
-      { id: 'geomatica', label: 'Geomática' },
-      { id: 'desarrollo', label: 'Software' },
-    ],
-  }
-
-  updateStatEl('stat-articulos', 24, '+')
-  updateStatEl('stat-especialidades', CFG.profesiones.length)
-  updateStatEl('stat-servicios', 40, '+')
-  updateStatEl('stat-recursos', 15, '+')
+  updateStatEl('stat-articulos', blogTotal.value || 0, blogTotal.value ? '+' : '')
+  updateStatEl('stat-especialidades', especialidadesHome.value.length || 7)
+  const svcNum = Number.parseInt(cms.homeSections.stat_servicios || '40', 10) || 40
+  updateStatEl('stat-servicios', svcNum, '+')
+  updateStatEl('stat-recursos', recursosTotal.value || 0, recursosTotal.value ? '+' : '')
   setTimeout(() => counters.observe(), 80)
 
-  if (CFG.bloggerFeed) {
-    loadBlog()
-  }
-
+  loadBlog()
   loadRecursos()
 })
 
@@ -148,19 +147,21 @@ onUnmounted(() => {
               class="pulse-dot"
               aria-hidden="true"
             />
-            <span>LA PAZ · BOLIVIA</span>
+            <span>{{ cms.config.location.toUpperCase() }}</span>
             <span class="eyebrow-sep">|</span>
-            <span class="eyebrow-hl">INGENIERÍA TERRITORIAL &amp; DERECHO</span>
+            <span class="eyebrow-hl">{{ cms.homeSections.hero_eyebrow || 'INGENIERÍA TERRITORIAL & DERECHO' }}</span>
           </div>
 
           <h1 class="hero-title">
-            Derecho, <span class="accent-gold">Catastro</span>, Ordenamiento Territorial y
-            <span class="accent-teal">Geomática</span>
+            {{ cms.homeSections.hero_title || 'Derecho, Catastro y Geomática' }}
+            <span
+              v-if="cms.homeSections.hero_subtitle"
+              class="accent-teal"
+            >{{ cms.homeSections.hero_subtitle }}</span>
           </h1>
 
           <p class="hero-desc">
-            Plataforma especializada en consultoría técnico-jurídica, recursos normativos y
-            sistemas de información geográfica adaptados al marco legal y territorial de Bolivia.
+            {{ cms.homeSections.hero_desc }}
           </p>
 
           <div class="hero-btns">
@@ -182,15 +183,15 @@ onUnmounted(() => {
                 class="fa-solid fa-scale-balanced"
               /> Biblioteca Normativa
             </router-link>
-            <a
+            <router-link
               class="btn btn-ghost"
-              :href="SITE.blog.url"
-              target="_blank"
-              rel="noopener"
-            ><i
-              aria-hidden="true"
-              class="fa-solid fa-newspaper"
-            /> Explorar Blog</a>
+              to="/blog"
+            >
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-newspaper"
+              /> Explorar Blog
+            </router-link>
           </div>
 
           <div class="hero-stats">
@@ -198,9 +199,9 @@ onUnmounted(() => {
               <div
                 id="stat-especialidades"
                 class="hstat-n"
-                data-count="7"
+                :data-count="especialidadesHome.length || 7"
               >
-                7
+                {{ cms.homeSections.stat_especialidades || especialidadesHome.length || 7 }}
               </div>
               <div class="hstat-l">
                 Especialidades
@@ -212,7 +213,7 @@ onUnmounted(() => {
                 class="hstat-n"
                 data-count="40"
               >
-                40+
+                {{ cms.homeSections.stat_servicios || '40+' }}
               </div>
               <div class="hstat-l">
                 Servicios
@@ -222,9 +223,9 @@ onUnmounted(() => {
               <div
                 id="stat-articulos"
                 class="hstat-n"
-                data-count="24"
+                :data-count="blogTotal"
               >
-                24+
+                {{ blogTotal || '—' }}
               </div>
               <div class="hstat-l">
                 Artículos
@@ -234,9 +235,9 @@ onUnmounted(() => {
               <div
                 id="stat-recursos"
                 class="hstat-n"
-                data-count="15"
+                :data-count="recursosTotal"
               >
-                15+
+                {{ recursosTotal || '—' }}
               </div>
               <div class="hstat-l">
                 Recursos
@@ -387,139 +388,21 @@ onUnmounted(() => {
         class="g g-auto"
       >
         <router-link
-          class="cat-card reveal esp-derecho"
-          to="/pages/derecho.html"
+          v-for="esp in especialidadesHome"
+          :key="esp.slug"
+          class="cat-card reveal"
+          :class="ESP_CARD_CLASS[esp.slug] || ''"
+          :to="esp.route_path"
         >
           <i
             aria-hidden="true"
-            class="fa-solid fa-scale-balanced ci"
+            :class="`fa-solid ${esp.icon} ci`"
           />
           <h3 class="ct">
-            Derecho
+            {{ esp.titulo }}
           </h3>
           <p class="cd">
-            Legislación boliviana, derecho civil, usucapión, derecho registral, notarial y normativa
-            territorial aplicable a la gestión del territorio.
-          </p>
-          <span class="cat-tag"><i
-            aria-hidden="true"
-            class="fa-solid fa-arrow-right"
-          /> Explorar área</span>
-        </router-link>
-        <router-link
-          class="cat-card reveal esp-catastro"
-          to="/pages/catastro.html"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-map ci"
-          />
-          <h3 class="ct">
-            Catastro
-          </h3>
-          <p class="cd">
-            Registro predial, valuación fiscal, nomenclatura catastral, fichas prediales,
-            geocodificación y sistemas de información territorial.
-          </p>
-          <span class="cat-tag"><i
-            aria-hidden="true"
-            class="fa-solid fa-arrow-right"
-          /> Explorar área</span>
-        </router-link>
-        <router-link
-          class="cat-card reveal esp-ordenamiento"
-          to="/pages/ordenamiento.html"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-compass-drafting ci"
-          />
-          <h3 class="ct">
-            Ordenamiento Territorial
-          </h3>
-          <p class="cd">
-            Planes de ordenamiento urbano y rural, zonificación, uso de suelo, normativa territorial
-            y asesoría a gobiernos municipales.
-          </p>
-          <span class="cat-tag"><i
-            aria-hidden="true"
-            class="fa-solid fa-arrow-right"
-          /> Explorar área</span>
-        </router-link>
-        <router-link
-          class="cat-card reveal esp-geografia"
-          to="/pages/geografia.html"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-earth-americas ci"
-          />
-          <h3 class="ct">
-            Geografía
-          </h3>
-          <p class="cd">
-            Análisis del territorio, geografía humana, física, regional, urbana, rural y de los
-            riesgos naturales en Bolivia.
-          </p>
-          <span class="cat-tag"><i
-            aria-hidden="true"
-            class="fa-solid fa-arrow-right"
-          /> Explorar área</span>
-        </router-link>
-        <router-link
-          class="cat-card reveal esp-topografia"
-          to="/pages/topogeodesia.html"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-mountain ci"
-          />
-          <h3 class="ct">
-            Topografía y Geodesia
-          </h3>
-          <p class="cd">
-            Levantamientos topográficos, planimetría, altimetría, replanteo, posicionamiento GNSS,
-            redes geodésicas y modelos geoidales.
-          </p>
-          <span class="cat-tag"><i
-            aria-hidden="true"
-            class="fa-solid fa-arrow-right"
-          /> Explorar área</span>
-        </router-link>
-        <router-link
-          class="cat-card reveal esp-geomatica"
-          to="/pages/geomatica.html"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-layer-group ci"
-          />
-          <h3 class="ct">
-            Geomática
-          </h3>
-          <p class="cd">
-            Sistemas de información geográfica, teledetección, cartografía digital, PostGIS/QGIS,
-            GeoServer y análisis espacial avanzado.
-          </p>
-          <span class="cat-tag"><i
-            aria-hidden="true"
-            class="fa-solid fa-arrow-right"
-          /> Explorar área</span>
-        </router-link>
-        <router-link
-          class="cat-card reveal esp-software"
-          to="/pages/desarrollo-software.html"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-code ci"
-          />
-          <h3 class="ct">
-            Desarrollo de Software y Aplicaciones Web
-          </h3>
-          <p class="cd">
-            Aplicaciones web geográficas, bases de datos espaciales, APIs, automatización, portales
-            institucionales y servicios públicos digitales.
+            {{ esp.descripcion }}
           </p>
           <span class="cat-tag"><i
             aria-hidden="true"
@@ -531,6 +414,7 @@ onUnmounted(() => {
   </section>
 
   <section
+    v-if="cms.homeSections.show_blog !== false"
     id="blog-section"
     class="sec"
   >
@@ -561,12 +445,12 @@ onUnmounted(() => {
         style="text-align: center; padding: 36px; color: var(--text3); font-size: 0.9rem"
       >
         {{ blogError ? 'No se pudieron cargar los artículos en este momento.' : 'Próximamente nuevos artículos técnicos.' }}
-        <a
-          :href="SITE.blog.url"
-          target="_blank"
-          rel="noopener"
+        <router-link
+          to="/blog"
           style="color: var(--copper); font-weight: 600"
-        >Ir al Blog</a>
+        >
+          Ir al Blog
+        </router-link>
       </div>
       <div
         v-else
@@ -579,20 +463,21 @@ onUnmounted(() => {
         />
       </div>
       <div style="text-align: center; margin-top: 44px">
-        <a
+        <router-link
           class="btn btn-gold"
-          :href="SITE.blog.url"
-          target="_blank"
-          rel="noopener"
-        ><i
-          aria-hidden="true"
-          class="fa-solid fa-newspaper"
-        /> Ver todos en el Blog</a>
+          to="/blog"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-newspaper"
+          /> Ver todos en el Blog
+        </router-link>
       </div>
     </div>
   </section>
 
   <section
+    v-if="cms.homeSections.show_iuriscore !== false"
     id="iuriscore-destacado"
     class="sec"
   >
@@ -641,7 +526,7 @@ onUnmounted(() => {
           <div class="ic-home-ctas">
             <a
               class="btn btn-gold"
-              :href="SITE.iuriscore.webApp"
+              :href="cms.config.iuriscore.webApp"
               target="_blank"
               rel="noopener"
             >
@@ -661,7 +546,7 @@ onUnmounted(() => {
             </router-link>
             <a
               class="btn btn-ghost"
-              :href="SITE.iuriscore.home"
+              :href="cms.config.iuriscore.home"
               target="_blank"
               rel="noopener"
             >
@@ -726,6 +611,7 @@ onUnmounted(() => {
   </section>
 
   <section
+    v-if="cms.homeSections.show_recursos !== false"
     id="recursos-servicios"
     class="sec-stripe"
   >
@@ -810,7 +696,7 @@ onUnmounted(() => {
             </div>
             <div class="contact-text">
               <h4>Ubicación</h4>
-              <p>{{ SITE.location }}</p>
+              <p>{{ cms.config.location }}</p>
             </div>
           </div>
           <div class="contact-item">
@@ -845,7 +731,7 @@ onUnmounted(() => {
           <div class="contact-wa-wrap">
             <a
               class="btn btn-whatsapp"
-              :href="SITE.social.whatsapp"
+              :href="cms.config.social.whatsapp"
               target="_blank"
               rel="noopener"
             ><i
@@ -862,18 +748,17 @@ onUnmounted(() => {
             /> Respuesta en menos de 24h hábiles
           </span>
           <h3 class="cta-lead">
-            ¿Necesitas una cotización o diagnóstico?
+            {{ cms.homeSections.cta_title || '¿Necesitas una cotización o diagnóstico?' }}
           </h3>
           <p class="cta-sub">
-            Simula el presupuesto referencial de tu trámite o proyecto en línea, o envíanos los
-            detalles mediante el formulario de contacto.
+            {{ cms.homeSections.cta_desc || 'Simula el presupuesto referencial de tu trámite o proyecto en línea, o envíanos los detalles mediante el formulario de contacto.' }}
           </p>
           <div class="cta-email">
             <i
               aria-hidden="true"
               class="fa-solid fa-envelope"
             />
-            <strong>{{ SITE.email }}</strong>
+            <strong>{{ cms.config.email }}</strong>
           </div>
           <div class="cta-actions">
             <router-link

@@ -95,6 +95,9 @@
           class="admin-sidebar__nav"
           aria-label="Navegación del panel administrativo"
         >
+          <div class="admin-nav-group">
+            General
+          </div>
           <router-link
             to="/admin"
             exact-active-class="router-link-active"
@@ -107,6 +110,84 @@
             />
             <span>Resumen</span>
           </router-link>
+          <router-link
+            to="/admin/visitas"
+            class="admin-nav-link"
+            @click="drawerOpen = false"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-chart-line"
+            />
+            <span>Visitas</span>
+          </router-link>
+
+          <div class="admin-nav-group">
+            Contenido y CMS
+          </div>
+          <router-link
+            to="/admin/blog"
+            class="admin-nav-link"
+            @click="drawerOpen = false"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-newspaper"
+            />
+            <span>Blog y Comentarios</span>
+            <span
+              v-if="pendingComCount > 0"
+              class="admin-nav-badge"
+            >{{ pendingComCount }}</span>
+          </router-link>
+          <router-link
+            to="/admin/paginas"
+            class="admin-nav-link"
+            @click="drawerOpen = false"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-file-lines"
+            />
+            <span>Páginas y Home</span>
+          </router-link>
+          <router-link
+            to="/admin/especialidades"
+            class="admin-nav-link"
+            @click="drawerOpen = false"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-tags"
+            />
+            <span>Especialidades</span>
+          </router-link>
+          <router-link
+            to="/admin/profesionales"
+            class="admin-nav-link"
+            @click="drawerOpen = false"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-users"
+            />
+            <span>Profesionales</span>
+          </router-link>
+          <router-link
+            to="/admin/normativa"
+            class="admin-nav-link"
+            @click="drawerOpen = false"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-gavel"
+            />
+            <span>Normativa</span>
+          </router-link>
+
+          <div class="admin-nav-group">
+            Negocio
+          </div>
           <router-link
             to="/admin/servicios"
             class="admin-nav-link"
@@ -144,27 +225,20 @@
             />
             <span>Factores</span>
           </router-link>
+
+          <div class="admin-nav-group">
+            Sistema
+          </div>
           <router-link
-            to="/admin/normativa"
+            to="/admin/configuracion"
             class="admin-nav-link"
             @click="drawerOpen = false"
           >
             <i
               aria-hidden="true"
-              class="fa-solid fa-gavel"
+              class="fa-solid fa-gear"
             />
-            <span>Normativa</span>
-          </router-link>
-          <router-link
-            to="/admin/visitas"
-            class="admin-nav-link"
-            @click="drawerOpen = false"
-          >
-            <i
-              aria-hidden="true"
-              class="fa-solid fa-chart-line"
-            />
-            <span>Visitas</span>
+            <span>Configuración y Menú</span>
           </router-link>
         </nav>
         <div class="admin-sidebar__footer">
@@ -231,7 +305,10 @@
             <code>{{ user.email }}</code> y vuelve a iniciar sesión.
           </div>
         </div>
-        <router-view @cotizaciones-changed="refreshPendingCount" />
+        <router-view
+          @cotizaciones-changed="refreshPendingCount"
+          @comentarios-changed="refreshPendingComments"
+        />
       </main>
       <AdminConfirmModal />
       <div
@@ -257,6 +334,7 @@ import { useAdminAuth } from './composables/useAdminAuth'
 import { useAdminToast } from './composables/useAdminToast'
 import { useTheme } from '../shared/composables/useTheme'
 import { fetchCotizacionesPendientesCount } from '../lib/queries/cotizaciones'
+import { fetchBlogComentariosPendientesCount } from '../lib/queries/blog'
 import AdminConfirmModal from './components/AdminConfirmModal.vue'
 import isotipo from '@/assets/img/isotipo.webp'
 
@@ -268,6 +346,7 @@ const route = useRoute()
 
 const drawerOpen = ref(false)
 const pendingCotCount = ref(0)
+const pendingComCount = ref(0)
 let unbindExpired: (() => void) | null = null
 
 async function refreshPendingCount() {
@@ -279,9 +358,23 @@ async function refreshPendingCount() {
   }
 }
 
+async function refreshPendingComments() {
+  if (!user.value) return
+  try {
+    pendingComCount.value = await fetchBlogComentariosPendientesCount()
+  } catch {
+    pendingComCount.value = 0
+  }
+}
+
 watch(user, (u) => {
-  if (u) refreshPendingCount()
-  else pendingCotCount.value = 0
+  if (u) {
+    refreshPendingCount()
+    refreshPendingComments()
+  } else {
+    pendingCotCount.value = 0
+    pendingComCount.value = 0
+  }
 })
 
 watch(
@@ -302,7 +395,10 @@ onMounted(() => {
       router.push({ name: 'admin-login' })
     }
   })
-  if (user.value) refreshPendingCount()
+  if (user.value) {
+    refreshPendingCount()
+    refreshPendingComments()
+  }
 })
 
 onUnmounted(() => {
@@ -355,10 +451,11 @@ async function onSignOut() {
 
   &__nav {
     flex: 1;
-    padding: 14px 12px;
+    padding: 12px 12px 16px;
     display: flex;
     flex-direction: column;
     gap: 3px;
+    overflow-y: auto;
   }
 
   &__footer {
@@ -430,6 +527,21 @@ async function onSignOut() {
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--nav-texto-mutado);
+  }
+}
+
+.admin-nav-group {
+  margin: 12px 10px 4px;
+  font-family: var(--font-heading);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--nav-texto-mutado);
+  opacity: 0.75;
+
+  &:first-child {
+    margin-top: 2px;
   }
 }
 

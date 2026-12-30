@@ -174,6 +174,34 @@ const router = createRouter({
       },
     },
     {
+      path: '/blog',
+      name: 'blog',
+      component: () => import('../views/BlogList.vue'),
+      meta: {
+        ...seo('/blog'),
+        navLabel: 'Blog',
+        navIcon: 'fa-newspaper',
+      },
+    },
+    {
+      path: '/blog/:slug',
+      name: 'blog-post',
+      component: () => import('../views/BlogPost.vue'),
+      meta: {
+        title: 'Artículo | Blog LexGeoCat',
+        description: 'Artículo técnico del blog de LexGeoCat.',
+      },
+    },
+    {
+      path: '/p/:slug',
+      name: 'custom-page',
+      component: () => import('../views/CustomPage.vue'),
+      meta: {
+        title: 'LexGeoCat',
+        description: 'Página institucional de LexGeoCat.',
+      },
+    },
+    {
       path: '/pages/privacidad.html',
       name: 'privacidad',
       component: () => import('../views/Privacidad.vue'),

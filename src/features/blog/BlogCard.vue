@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { BlogEntry } from './useBloggerFeed'
+import type { BlogEntry } from './useBlogFeed'
 import { getCategoryGrad, getCategoryIcon } from '../../shared/utils/categories'
 
 defineProps<{ entry: BlogEntry }>()
 </script>
 
 <template>
-  <a
+  <router-link
     class="blog-card"
-    :href="entry.url"
+    :to="entry.to"
   >
     <div class="blog-card-thumb">
       <img
@@ -30,12 +30,14 @@ defineProps<{ entry: BlogEntry }>()
       <span :class="'blog-card-badge ' + entry.categoryCls">{{ entry.categoryLabel }}</span>
     </div>
     <div class="blog-card-body">
-      <h3 class="blog-card-title">{{ entry.title }}</h3>
+      <h3 class="blog-card-title">
+        {{ entry.title }}
+      </h3>
       <p
         v-if="entry.excerpt"
         class="blog-card-excerpt"
       >
-        {{ entry.excerpt }}<template v-if="entry.truncated">…</template>
+        {{ entry.excerpt }}
       </p>
       <div class="blog-card-meta">
         <span class="blog-card-date">
@@ -43,9 +45,10 @@ defineProps<{ entry: BlogEntry }>()
             aria-hidden="true"
             class="fa-regular fa-calendar"
           /> {{ entry.date }}
+          <template v-if="entry.readTime"> · {{ entry.readTime }} min</template>
         </span>
-        <span class="blog-card-cta">→ Leer en Blog</span>
+        <span class="blog-card-cta">Leer artículo →</span>
       </div>
     </div>
-  </a>
+  </router-link>
 </template>

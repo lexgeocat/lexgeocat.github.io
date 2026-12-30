@@ -17,7 +17,6 @@ export interface TopicConfig {
   blogLimit?: number
   features: TopicFeature[]
   blogCta: string
-  blogCtaHref?: string
 }
 
 export const TOPICS: TopicConfig[] = [
@@ -54,7 +53,6 @@ export const TOPICS: TopicConfig[] = [
       },
     ],
     blogCta: '¿Quieres profundizar en Derecho?',
-    blogCtaHref: 'https://lexgeocat17.blogspot.com/search/label/Derecho',
   },
   {
     slug: 'catastro',
@@ -86,7 +84,6 @@ export const TOPICS: TopicConfig[] = [
       },
     ],
     blogCta: '¿Quieres profundizar en Catastro?',
-    blogCtaHref: 'https://lexgeocat17.blogspot.com/search/label/Catastro',
   },
   {
     slug: 'ordenamiento',
@@ -118,7 +115,6 @@ export const TOPICS: TopicConfig[] = [
       },
     ],
     blogCta: '¿Quieres profundizar en Ordenamiento?',
-    blogCtaHref: 'https://lexgeocat17.blogspot.com/search/label/Ordenamiento%20Territorial',
   },
   {
     slug: 'geografia',
@@ -274,7 +270,6 @@ export const TOPICS: TopicConfig[] = [
     blogLimit: 10,
     features: [],
     blogCta: '¿Buscas más material?',
-    blogCtaHref: 'https://lexgeocat17.blogspot.com/search/label/Recursos',
   },
 ]
 

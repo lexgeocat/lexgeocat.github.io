@@ -179,7 +179,7 @@ function bindGlobalTrackers(): void {
         const href = (el.getAttribute('href') || '').toLowerCase()
         if (href.includes('wa.me') || href.includes('whatsapp.com')) evName = 'clic_whatsapp'
         else if (href.includes('iuriscore') || href.includes('legal-hub')) evName = 'clic_iuriscore'
-        else if (href.includes('blogspot.com')) evName = 'clic_blog'
+        else if (href.startsWith('/blog') || href.includes('/blog/')) evName = 'clic_blog'
         else if (href.includes('/contacto')) evName = 'clic_contacto'
         else if (href.includes('/servicios')) evName = 'clic_cotizar'
         else if (href.includes('/normativa') || href.includes('/recursos') || href.endsWith('.pdf')) {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useReveal } from '../shared/composables/useReveal'
-import { SITE } from '../config/site'
+import { useCmsStore } from '../stores/cms'
 
+const cms = useCmsStore()
 const reveal = useReveal()
 const submitting = ref(false)
 const submitOk = ref(false)
@@ -92,7 +93,7 @@ onUnmounted(() => {
             </div>
             <div class="contact-text">
               <h4>Ubicación</h4>
-              <p>{{ SITE.location }}</p>
+              <p>{{ cms.config.location }}</p>
             </div>
           </div>
           <div class="contact-item">
@@ -104,7 +105,7 @@ onUnmounted(() => {
             </div>
             <div class="contact-text">
               <h4>Correo</h4>
-              <p>{{ SITE.email }}</p>
+              <p>{{ cms.config.email }}</p>
             </div>
           </div>
           <div class="contact-item">
@@ -121,7 +122,7 @@ onUnmounted(() => {
           </div>
           <a
             class="btn btn-whatsapp"
-            :href="SITE.social.whatsapp"
+            :href="cms.config.social.whatsapp"
             target="_blank"
             rel="noopener"
             style="display: inline-flex; width: 100%; justify-content: center; margin-top: 16px"
@@ -239,7 +240,7 @@ onUnmounted(() => {
             {{ submitting ? 'Enviando...' : 'Enviar mensaje' }}
           </button>
           <p style="font-size: 0.78rem; color: var(--text3); margin-top: 12px; text-align: center">
-            También puedes escribir directamente a {{ SITE.email }}
+            También puedes escribir directamente a {{ cms.config.email }}
           </p>
         </form>
       </div>

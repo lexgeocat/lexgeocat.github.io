@@ -24,7 +24,6 @@ const GITHUB_REPO = 'lexgeocat.github.io';
 
 const ALLOWED_CORS_ORIGINS = new Set([
   'https://lexgeocat.github.io',
-  'https://lexgeocat17.blogspot.com',
 ]);
 
 function isAllowedOrigin(origin) {
@@ -179,7 +178,7 @@ function parsearUserAgent(userAgent) {
   return { dispositivo, os, navegador };
 }
 
-function agruparReferrer(referrerUrl, sitio) {
+function agruparReferrer(referrerUrl) {
   const raw = sanitizarTexto(referrerUrl, 500);
   if (!raw) return { grupo: 'Directo', host: '' };
   let host = '';
@@ -189,14 +188,9 @@ function agruparReferrer(referrerUrl, sitio) {
     return { grupo: 'Directo', host: '' };
   }
   if (!host) return { grupo: 'Directo', host: '' };
-  if (sitio === 'main' && (host === 'lexgeocat.github.io' || host.endsWith('.lexgeocat.github.io'))) {
+  if (host === 'lexgeocat.github.io' || host.endsWith('.lexgeocat.github.io')) {
     return { grupo: 'Directo', host: '' };
   }
-  if (sitio === 'blog' && (host === 'lexgeocat17.blogspot.com' || host.endsWith('.blogspot.com'))) {
-    return { grupo: 'Directo', host: '' };
-  }
-  if (host === 'lexgeocat.github.io') return { grupo: 'LexGeoCat Web', host };
-  if (host === 'lexgeocat17.blogspot.com') return { grupo: 'LexGeoCat Blog', host };
   if (/(^|\.)google\.[a-z.]+$/i.test(host)) return { grupo: 'Google', host };
   if (/(^|\.)facebook\.com$|^fb\.me$|^fb\.com$/i.test(host)) return { grupo: 'Facebook', host };
   if (/(^|\.)instagram\.com$/i.test(host)) return { grupo: 'Instagram', host };
@@ -456,19 +450,32 @@ async function obtenerResumenPublico(db, sitio) {
   return datos;
 }
 
-async function obtenerPopulares(db, sitio, limit = 50) {
+async function obtenerPopulares(db, sitio, limit = 50, prefix = '') {
   const lim = Math.max(1, Math.min(100, Number(limit) || 50));
-  const res = await db
-    .prepare(
-      `SELECT ruta AS id, MAX(titulo) AS title, COUNT(*) AS count
-       FROM visitas_eventos
-       WHERE sitio = ? AND tipo = 'vista' AND ruta != '/'
-       GROUP BY ruta
-       ORDER BY count DESC
-       LIMIT ?`,
-    )
-    .bind(sitio, lim)
-    .all();
+  const cleanPrefix = sanitizarTexto(prefix, 64);
+  const res = cleanPrefix
+    ? await db
+        .prepare(
+          `SELECT ruta AS id, MAX(titulo) AS title, COUNT(*) AS count
+           FROM visitas_eventos
+           WHERE sitio = ? AND tipo = 'vista' AND ruta LIKE ?
+           GROUP BY ruta
+           ORDER BY count DESC
+           LIMIT ?`,
+        )
+        .bind(sitio, `${cleanPrefix}%`, lim)
+        .all()
+    : await db
+        .prepare(
+          `SELECT ruta AS id, MAX(titulo) AS title, COUNT(*) AS count
+           FROM visitas_eventos
+           WHERE sitio = ? AND tipo = 'vista' AND ruta != '/'
+           GROUP BY ruta
+           ORDER BY count DESC
+           LIMIT ?`,
+        )
+        .bind(sitio, lim)
+        .all();
 
   return {
     stats: (res.results || []).map((r) => ({
@@ -1155,13 +1162,14 @@ export default {
       }
     }
 
-    // ── Populares (Top 5 Más Leídos del Blog) ──
+    // ── Populares (Top páginas / artículos del Blog propio) ──
     if (request.method === 'GET' && path === '/popular') {
       if (!env.ANALYTICS_DB) return jsonResponse({ stats: [] }, 200, {}, request);
-      const sitio = normalizarSitio(url.searchParams.get('site') || 'blog');
+      const sitio = normalizarSitio(url.searchParams.get('site') || 'main');
       const limit = parseInt(url.searchParams.get('limit') || '50', 10);
+      const prefix = url.searchParams.get('prefix') || '';
       try {
-        const data = await obtenerPopulares(env.ANALYTICS_DB, sitio, limit);
+        const data = await obtenerPopulares(env.ANALYTICS_DB, sitio, limit, prefix);
         return jsonResponse(data, 200, { 'Cache-Control': 'public, max-age=120' }, request);
       } catch {
         return jsonResponse({ stats: [] }, 200, {}, request);

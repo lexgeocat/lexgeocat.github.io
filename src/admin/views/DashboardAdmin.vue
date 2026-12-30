@@ -2,8 +2,11 @@
 import { onMounted, ref } from 'vue'
 import { SITE } from '../../config/site'
 import {
+  fetchBlogComentariosPendientesCount,
+  fetchBlogPostsAdmin,
   fetchCotizacionesAdmin,
   fetchNormativaAdmin,
+  fetchProfesionalesAdmin,
   fetchServiciosAdmin,
 } from '../../lib/queries'
 import { getAdminAccessToken } from '../shared/authToken'
@@ -16,6 +19,10 @@ const normasActivas = ref(0)
 const normasTotal = ref(0)
 const cotPendientes = ref(0)
 const cotTotal = ref(0)
+const blogPublicados = ref(0)
+const blogTotal = ref(0)
+const comentariosPendientes = ref(0)
+const profesionalesActivos = ref(0)
 const recientes = ref<Cotizacion[]>([])
 const visitasHoy = ref<number | null>(null)
 const enLinea = ref<number | null>(null)
@@ -33,10 +40,13 @@ function fmtDate(iso: string): string {
 async function loadDashboard() {
   loading.value = true
   try {
-    const [sv, nm, cot] = await Promise.all([
+    const [sv, nm, cot, posts, comPend, profs] = await Promise.all([
       fetchServiciosAdmin().catch(() => []),
       fetchNormativaAdmin().catch(() => []),
       fetchCotizacionesAdmin(100).catch(() => []),
+      fetchBlogPostsAdmin().catch(() => []),
+      fetchBlogComentariosPendientesCount().catch(() => 0),
+      fetchProfesionalesAdmin().catch(() => []),
     ])
     serviciosTotal.value = sv.length
     serviciosActivos.value = sv.filter((x) => x.activo).length
@@ -46,6 +56,10 @@ async function loadDashboard() {
     const pend = cot.filter((x) => !x.contactado)
     cotPendientes.value = pend.length
     recientes.value = pend.slice(0, 6)
+    blogTotal.value = posts.length
+    blogPublicados.value = posts.filter((p) => p.estado === 'publicado').length
+    comentariosPendientes.value = comPend
+    profesionalesActivos.value = profs.filter((p) => p.activo).length
   } finally {
     loading.value = false
   }
@@ -168,6 +182,41 @@ onMounted(loadDashboard)
           <span class="dash-kpi__sub">{{ normasTotal }} en biblioteca</span>
         </div>
       </router-link>
+      <router-link
+        to="/admin/blog"
+        class="dash-kpi"
+      >
+        <div class="dash-kpi__icon dash-kpi__icon--blue">
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-newspaper"
+          />
+        </div>
+        <div class="dash-kpi__body">
+          <span class="dash-kpi__lbl">Blog propio</span>
+          <strong class="dash-kpi__val">{{ blogPublicados }}</strong>
+          <span class="dash-kpi__sub">
+            {{ blogTotal }} artículos · {{ comentariosPendientes }} comentarios pendientes
+          </span>
+        </div>
+      </router-link>
+
+      <router-link
+        to="/admin/profesionales"
+        class="dash-kpi"
+      >
+        <div class="dash-kpi__icon dash-kpi__icon--green">
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-users"
+          />
+        </div>
+        <div class="dash-kpi__body">
+          <span class="dash-kpi__lbl">Profesionales</span>
+          <strong class="dash-kpi__val">{{ profesionalesActivos }}</strong>
+          <span class="dash-kpi__sub">Perfiles publicados por especialidad</span>
+        </div>
+      </router-link>
     </div>
 
     <div class="admin-card">
@@ -183,40 +232,58 @@ onMounted(loadDashboard)
       </div>
       <div class="dash-quick">
         <router-link
+          to="/admin/blog"
+          class="admin-btn"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-pen-nib"
+          /> Escribir artículo
+        </router-link>
+        <router-link
+          to="/admin/profesionales"
+          class="admin-btn admin-btn--outline"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-user-plus"
+          /> Profesionales
+        </router-link>
+        <router-link
+          to="/admin/paginas"
+          class="admin-btn admin-btn--outline"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-file-lines"
+          /> Editar Home y páginas
+        </router-link>
+        <router-link
+          to="/admin/especialidades"
+          class="admin-btn admin-btn--outline"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-tags"
+          /> Especialidades
+        </router-link>
+        <router-link
+          to="/admin/configuracion"
+          class="admin-btn admin-btn--outline"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-gear"
+          /> Menú y configuración
+        </router-link>
+        <router-link
           to="/admin/servicios"
           class="admin-btn admin-btn--outline"
         >
           <i
             aria-hidden="true"
-            class="fa-solid fa-plus"
-          /> Gestionar servicios
-        </router-link>
-        <router-link
-          to="/admin/normativa"
-          class="admin-btn admin-btn--outline"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-file-pdf"
-          /> Cargar normativa
-        </router-link>
-        <router-link
-          to="/admin/factores"
-          class="admin-btn admin-btn--outline"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-sliders"
-          /> Configurar factores
-        </router-link>
-        <router-link
-          to="/admin/visitas"
-          class="admin-btn admin-btn--outline"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-chart-pie"
-          /> Analítica completa
+            class="fa-solid fa-briefcase"
+          /> Servicios
         </router-link>
       </div>
     </div>

@@ -1,25 +1,77 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useReveal } from '../shared/composables/useReveal'
-import { SITE } from '../config/site'
-import { FOUNDER_PROFILE, TEAM_BY_SPECIALTY, type TeamSpecialtyKey } from '../content/team'
+import { useCmsStore } from '../stores/cms'
+import { FOUNDER_PROFILE } from '../content/team'
 import logoSib from '../assets/img/logo-sib.jpg'
 import logoRpa from '../assets/img/logo-rpa.jpg'
+import type { Profesional } from '../types/supabase'
 
+const cms = useCmsStore()
 const reveal = useReveal()
-const selectedSpecialty = ref<TeamSpecialtyKey | 'all'>('all')
+const selectedSpecialty = ref<string>('all')
 
-const publishedMembers = computed(() =>
-  TEAM_BY_SPECIALTY.filter(
-    (m) => m.name && !m.name.toLowerCase().includes('próxima incorporación'),
-  ),
+const founder = computed(() => {
+  const f = cms.fundador
+  if (f) {
+    return {
+      name: f.nombre,
+      role: f.cargo,
+      photo: f.foto_url || FOUNDER_PROFILE.photo,
+      degrees: f.titulos?.length ? f.titulos : FOUNDER_PROFILE.degrees,
+      bio: f.bio || '',
+    }
+  }
+  return {
+    name: cms.config.founder || FOUNDER_PROFILE.name,
+    role: FOUNDER_PROFILE.role,
+    photo: FOUNDER_PROFILE.photo,
+    degrees: FOUNDER_PROFILE.degrees,
+    bio: '',
+  }
+})
+
+const especialidadesList = computed(() =>
+  cms.especialidades.filter((e) => e.slug !== 'recursos' && e.activo),
 )
+
+const activeProfessionals = computed<Profesional[]>(() =>
+  cms.profesionales.filter((p) => p.activo),
+)
+
+const availableSpecialties = computed(() => {
+  const slugsWithProfs = new Set(activeProfessionals.value.map((p) => p.especialidad_slug))
+  return especialidadesList.value.filter((e) => slugsWithProfs.has(e.slug))
+})
 
 const filteredProfessionals = computed(() =>
   selectedSpecialty.value === 'all'
-    ? publishedMembers.value
-    : publishedMembers.value.filter((member) => member.specialtyKey === selectedSpecialty.value),
+    ? activeProfessionals.value
+    : activeProfessionals.value.filter((p) => p.especialidad_slug === selectedSpecialty.value),
 )
+
+function getEspecialidadInfo(slug: string) {
+  return (
+    cms.getEspecialidad(slug) ?? {
+      titulo: slug,
+      icon: 'fa-briefcase',
+      route_path: '/pages/servicios.html',
+    }
+  )
+}
+
+function getInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase() || '')
+    .join('')
+}
+
+function cleanWa(num: string | null | undefined) {
+  return (num || '').replace(/\D+/g, '')
+}
 
 onMounted(() => {
   requestAnimationFrame(() => {
@@ -43,12 +95,12 @@ onUnmounted(() => {
       <div class="about-wrap">
         <div class="about-img-wrap">
           <div
-            v-if="FOUNDER_PROFILE.photo"
+            v-if="founder.photo"
             class="about-img"
           >
             <img
-              :src="FOUNDER_PROFILE.photo"
-              :alt="FOUNDER_PROFILE.photoAlt"
+              :src="founder.photo"
+              :alt="`${founder.name} — ${founder.role}`"
             >
           </div>
           <div
@@ -61,16 +113,16 @@ onUnmounted(() => {
                 class="fa-solid fa-user-tie about-img-ph-icon"
               />
               <div class="about-img-ph-name">
-                {{ FOUNDER_PROFILE.name }}
+                {{ founder.name }}
               </div>
               <div class="about-img-ph-loc">
-                {{ SITE.location }}
+                {{ cms.config.location }}
               </div>
             </div>
           </div>
           <div class="about-badge-wrap">
             <div class="about-badge-n">
-              7
+              {{ especialidadesList.length || 7 }}
             </div>
             <div class="about-badge-l">
               Áreas Técnicas
@@ -84,20 +136,23 @@ onUnmounted(() => {
             class="st"
             style="color: var(--text)"
           >
-            {{ FOUNDER_PROFILE.name }}
+            {{ founder.name }}
           </h1>
           <p class="about-subtitle">
-            {{ FOUNDER_PROFILE.role }} · {{ SITE.name }}
+            {{ founder.role }} · {{ cms.config.name }}
           </p>
           <p>
-            <strong>{{ SITE.name }}</strong> es una firma y plataforma interdisciplinaria con sede
-            en <strong>{{ SITE.location }}</strong>, dedicada a integrar el derecho territorial con
+            <strong>{{ cms.config.name }}</strong> es una firma y plataforma interdisciplinaria con sede
+            en <strong>{{ cms.config.location }}</strong>, dedicada a integrar el derecho territorial con
             el catastro, el ordenamiento territorial, la topografía, la geomática y el desarrollo de
             software geoespacial para el contexto boliviano.
           </p>
-          <p>
-            Bajo la conducción de <strong>{{ FOUNDER_PROFILE.name }}</strong>
-            ({{ FOUNDER_PROFILE.degrees.join('; ') }}), articulamos una red abierta de especialistas
+          <p v-if="founder.bio">
+            {{ founder.bio }}
+          </p>
+          <p v-else>
+            Bajo la conducción de <strong>{{ founder.name }}</strong>
+            ({{ founder.degrees.join('; ') }}), articulamos una red abierta de especialistas
             y profesionales colaboradores que se integran progresivamente por disciplina para
             atender proyectos de alta complejidad en todo el país.
           </p>
@@ -122,7 +177,7 @@ onUnmounted(() => {
               <div class="cred-info">
                 <div class="cred-rol">Técnico Catastral</div>
                 <div class="cred-org">Sociedad de Ingenieros de Bolivia</div>
-                <div class="cred-num">R.N.T. Nº {{ SITE.rnt }}</div>
+                <div class="cred-num">R.N.T. Nº {{ cms.config.rnt }}</div>
                 <div class="cred-cta">
                   Ver registro
                   <i
@@ -148,7 +203,7 @@ onUnmounted(() => {
               <div class="cred-info">
                 <div class="cred-rol">Abogado</div>
                 <div class="cred-org">Registro Público de la Abogacía · TSJ</div>
-                <div class="cred-num">R.P.A. Nº {{ SITE.rpa }}</div>
+                <div class="cred-num">R.P.A. Nº {{ cms.config.rpa }}</div>
                 <div class="cred-cta">
                   Ver registro
                   <i
@@ -170,13 +225,15 @@ onUnmounted(() => {
                 class="fa-solid fa-envelope"
               /> Solicitar consultoría o alianza
             </router-link>
-            <a
+            <router-link
               class="btn btn-ghost"
-              :href="SITE.blog.url"
-            ><i
-              aria-hidden="true"
-              class="fa-solid fa-newspaper"
-            /> Visitar el blog</a>
+              to="/blog"
+            >
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-newspaper"
+              /> Visitar el blog
+            </router-link>
           </div>
         </div>
       </div>
@@ -194,13 +251,14 @@ onUnmounted(() => {
           Profesionales por Especialidad
         </h2>
         <p class="sd">
-          Espacio destinado a los especialistas y profesionales colaboradores que se integran a
-          {{ SITE.name }} en cada una de nuestras siete áreas técnicas y jurídicas.
+          Conoce a los especialistas y profesionales colaboradores que integran
+          {{ cms.config.name }} en nuestras áreas técnicas y jurídicas.
         </p>
       </div>
 
-      <template v-if="publishedMembers.length">
+      <template v-if="activeProfessionals.length">
         <div
+          v-if="availableSpecialties.length > 1"
           class="team-filters"
           role="tablist"
           aria-label="Filtrar profesionales por especialidad"
@@ -213,98 +271,175 @@ onUnmounted(() => {
             :class="{ 'is-active': selectedSpecialty === 'all' }"
             @click="selectedSpecialty = 'all'"
           >
-            Todas ({{ publishedMembers.length }})
+            Todas ({{ activeProfessionals.length }})
           </button>
           <button
-            v-for="item in publishedMembers"
-            :key="item.id"
+            v-for="esp in availableSpecialties"
+            :key="esp.slug"
             type="button"
             role="tab"
-            :aria-selected="selectedSpecialty === item.specialtyKey"
+            :aria-selected="selectedSpecialty === esp.slug"
             class="team-filter-btn"
-            :class="{ 'is-active': selectedSpecialty === item.specialtyKey }"
-            @click="selectedSpecialty = item.specialtyKey"
+            :class="{ 'is-active': selectedSpecialty === esp.slug }"
+            @click="selectedSpecialty = esp.slug"
           >
             <i
               aria-hidden="true"
               class="fa-solid"
-              :class="item.icon"
+              :class="esp.icon"
             />
-            {{ item.specialtyLabel }}
+            {{ esp.titulo }}
           </button>
         </div>
 
-        <div class="team-profiles-grid">
-          <div
-            v-for="member in filteredProfessionals"
-            :key="member.id"
-            class="team-profile"
-            :class="member.specialtyClass"
+        <div class="prof-directory-grid">
+          <article
+            v-for="prof in filteredProfessionals"
+            :key="prof.id"
+            class="prof-dir-card"
           >
-            <div class="team-profile-photo">
-              <img
-                v-if="member.photo"
-                :src="member.photo"
-                :alt="`${member.name} — ${member.specialtyLabel}`"
-                loading="lazy"
-              >
-              <div
-                v-else
-                class="team-profile-fallback"
+            <div class="prof-dir-card__top">
+              <div class="prof-dir-card__avatar">
+                <img
+                  v-if="prof.foto_url"
+                  :src="prof.foto_url"
+                  :alt="prof.nombre"
+                  loading="lazy"
+                >
+                <span v-else>{{ getInitials(prof.nombre) }}</span>
+              </div>
+              <div class="prof-dir-card__head">
+                <router-link
+                  :to="getEspecialidadInfo(prof.especialidad_slug).route_path"
+                  class="prof-dir-card__spec"
+                >
+                  <i
+                    aria-hidden="true"
+                    :class="`fa-solid ${getEspecialidadInfo(prof.especialidad_slug).icon}`"
+                  />
+                  {{ getEspecialidadInfo(prof.especialidad_slug).titulo }}
+                </router-link>
+                <h3 class="prof-dir-card__name">
+                  {{ prof.nombre }}
+                </h3>
+                <p class="prof-dir-card__role">
+                  {{ prof.cargo }}
+                </p>
+              </div>
+            </div>
+
+            <p
+              v-if="prof.bio"
+              class="prof-dir-card__bio"
+            >
+              {{ prof.bio }}
+            </p>
+
+            <div
+              v-if="prof.titulos?.length"
+              class="prof-dir-card__tags"
+            >
+              <span
+                v-for="t in prof.titulos"
+                :key="t"
+                class="prof-dir-card__tag"
+              >{{ t }}</span>
+            </div>
+
+            <div
+              v-if="prof.registros?.length"
+              class="prof-dir-card__regs"
+            >
+              <span
+                v-for="r in prof.registros"
+                :key="r"
               >
                 <i
                   aria-hidden="true"
-                  class="fa-solid fa-user"
-                />
-              </div>
+                  class="fa-solid fa-id-card"
+                /> {{ r }}
+              </span>
             </div>
-            <router-link
-              :to="member.specialtyRoute"
-              class="team-profile-spec"
+
+            <div
+              v-if="prof.whatsapp || prof.email || prof.redes?.linkedin || prof.redes?.facebook || prof.redes?.web"
+              class="prof-dir-card__actions"
             >
-              <i
-                aria-hidden="true"
-                class="fa-solid"
-                :class="member.icon"
-              />
-              {{ member.specialtyLabel }}
-            </router-link>
-            <p class="team-profile-name">
-              {{ member.name }}
-            </p>
-          </div>
+              <a
+                v-if="cleanWa(prof.whatsapp)"
+                :href="`https://wa.me/${cleanWa(prof.whatsapp)}`"
+                target="_blank"
+                rel="noopener"
+                class="prof-dir-card__btn is-wa"
+                aria-label="WhatsApp"
+              >
+                <i
+                  aria-hidden="true"
+                  class="fa-brands fa-whatsapp"
+                /> WhatsApp
+              </a>
+              <a
+                v-if="prof.email"
+                :href="`mailto:${prof.email}`"
+                class="prof-dir-card__btn"
+                aria-label="Correo"
+              >
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-envelope"
+                /> Correo
+              </a>
+              <a
+                v-if="prof.redes?.linkedin"
+                :href="prof.redes.linkedin"
+                target="_blank"
+                rel="noopener"
+                class="prof-dir-card__btn"
+                aria-label="LinkedIn"
+              >
+                <i
+                  aria-hidden="true"
+                  class="fa-brands fa-linkedin-in"
+                />
+              </a>
+              <a
+                v-if="prof.redes?.web"
+                :href="prof.redes.web"
+                target="_blank"
+                rel="noopener"
+                class="prof-dir-card__btn"
+                aria-label="Sitio web"
+              >
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-globe"
+                />
+              </a>
+            </div>
+          </article>
+        </div>
+
+        <div
+          v-if="activeProfessionals.length <= 1"
+          class="mv-card"
+          style="max-width: 720px; margin: 28px auto 0; text-align: center"
+        >
+          <h3>¿Deseas sumarte a nuestra Red de Especialistas?</h3>
+          <p style="margin-bottom: 16px">
+            Trabajamos de manera articulada con abogados, topógrafos, geomáticos, planificadores e
+            ingenieros de software en todo Bolivia.
+          </p>
+          <router-link
+            to="/pages/contacto.html"
+            class="btn btn-gold"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-handshake"
+            /> Postular o colaborar
+          </router-link>
         </div>
       </template>
-      <div
-        v-else
-        class="mv-card"
-        style="max-width: 720px; margin: 0 auto; text-align: center"
-      >
-        <div
-          class="mv-icon"
-          style="margin: 0 auto 14px"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-handshake"
-          />
-        </div>
-        <h3>Red de Colaboradores Especialistas</h3>
-        <p style="margin-bottom: 18px">
-          Trabajamos de manera articulada con abogados, topógrafos, geomáticos, planificadores e
-          ingenieros de software según la escala de cada proyecto en Bolivia. ¿Deseas colaborar o
-          formar parte de nuestra red profesional?
-        </p>
-        <router-link
-          to="/pages/contacto.html"
-          class="btn btn-gold"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-envelope"
-          /> Postular o colaborar
-        </router-link>
-      </div>
     </div>
   </section>
 
@@ -313,7 +448,7 @@ onUnmounted(() => {
       <div class="sh center">
         <span class="sl">Identidad Institucional</span>
         <h2 class="st">
-          Misión y Visión de {{ SITE.name }}
+          Misión y Visión de {{ cms.config.name }}
         </h2>
         <p class="sd">
           Principios que orientan nuestro trabajo técnico-jurídico y nuestra colaboración con
@@ -405,7 +540,7 @@ onUnmounted(() => {
             class="fa-solid fa-location-dot"
           />
           <p>
-            Sede en {{ SITE.location }}, con atención presencial en el departamento de La Paz y
+            Sede en {{ cms.config.location }}, con atención presencial en el departamento de La Paz y
             consultoría colaborativa remota en los nueve departamentos de Bolivia.
           </p>
         </div>
@@ -413,3 +548,152 @@ onUnmounted(() => {
     </div>
   </section>
 </template>
+
+<style scoped>
+.prof-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.prof-dir-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.prof-dir-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--copper-border);
+}
+
+.prof-dir-card__top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.prof-dir-card__avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid var(--copper-border);
+  background: var(--copper-dim);
+  color: var(--copper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.prof-dir-card__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.prof-dir-card__head {
+  min-width: 0;
+}
+
+.prof-dir-card__spec {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--teal-dim);
+  color: var(--teal);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  margin-bottom: 5px;
+}
+
+.prof-dir-card__name {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.prof-dir-card__role {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text3);
+}
+
+.prof-dir-card__bio {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text2);
+  line-height: 1.55;
+}
+
+.prof-dir-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prof-dir-card__tag {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  color: var(--text2);
+}
+
+.prof-dir-card__regs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: var(--copper);
+  font-weight: 600;
+}
+
+.prof-dir-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.prof-dir-card__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.prof-dir-card__btn:hover {
+  border-color: var(--copper-border);
+  color: var(--copper);
+}
+
+.prof-dir-card__btn.is-wa {
+  background: rgba(37, 211, 102, 0.12);
+  border-color: rgba(37, 211, 102, 0.35);
+  color: #16a34a;
+}
+</style>

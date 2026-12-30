@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { SITE } from '../../config/site'
+import { useCmsStore } from '../../stores/cms'
 import isotipo from '@/assets/img/isotipo.webp'
 
+const cms = useCmsStore()
 const showTop = ref(false)
 
 function onScroll() {
@@ -38,38 +39,36 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
             <div>
               <h3>Lex<span class="geo">Geo</span><span class="cat">Cat</span></h3>
               <div class="ft-tagline">
-                {{ SITE.tagline }}
+                {{ cms.config.tagline }}
               </div>
             </div>
           </div>
-          <p>
-            Consultoría profesional en derecho territorial, catastro, geomática y tecnología
-            aplicada al territorio boliviano.
-          </p>
+          <p>{{ cms.config.footer_desc }}</p>
           <div class="ft-contact-list">
             <div class="ft-contact-row">
               <i
                 aria-hidden="true"
                 class="fa-solid fa-envelope"
-              /> {{ SITE.email }}
+              /> {{ cms.config.email }}
             </div>
             <div class="ft-contact-row">
               <i
                 aria-hidden="true"
                 class="fa-brands fa-whatsapp"
-              /> {{ SITE.whatsapp }}
+              /> {{ cms.config.whatsapp }}
             </div>
             <div class="ft-contact-row">
               <i
                 aria-hidden="true"
                 class="fa-solid fa-location-dot"
-              /> {{ SITE.location }}
+              /> {{ cms.config.location }}
             </div>
           </div>
           <div class="ft-social">
             <a
+              v-if="cms.config.social.facebook"
               aria-label="Facebook"
-              :href="SITE.social.facebook"
+              :href="cms.config.social.facebook"
               rel="noopener"
               target="_blank"
             ><i
@@ -77,9 +76,9 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
               class="fab fa-facebook-f"
             /></a>
             <a
-              v-if="SITE.social.linkedin"
+              v-if="cms.config.social.linkedin"
               aria-label="LinkedIn"
-              :href="SITE.social.linkedin"
+              :href="cms.config.social.linkedin"
               rel="noopener"
               target="_blank"
             ><i
@@ -87,8 +86,9 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
               class="fab fa-linkedin-in"
             /></a>
             <a
+              v-if="cms.config.social.youtube"
               aria-label="YouTube"
-              :href="SITE.social.youtube"
+              :href="cms.config.social.youtube"
               rel="noopener"
               target="_blank"
             ><i
@@ -96,8 +96,9 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
               class="fab fa-youtube"
             /></a>
             <a
+              v-if="cms.config.social.whatsapp"
               aria-label="WhatsApp"
-              :href="SITE.social.whatsapp"
+              :href="cms.config.social.whatsapp"
               rel="noopener"
               target="_blank"
             ><i
@@ -109,67 +110,24 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
         <div class="ft-col">
           <h4>Especialidades</h4>
           <ul>
-            <li>
-              <router-link to="/pages/derecho.html">
+            <li
+              v-for="esp in cms.especialidades.filter((e) => e.slug !== 'recursos' && e.activo)"
+              :key="esp.slug"
+            >
+              <router-link :to="esp.route_path">
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-chevron-right"
-                />Derecho
+                />{{ esp.titulo }}
               </router-link>
             </li>
             <li>
-              <router-link to="/pages/catastro.html">
+              <router-link to="/blog">
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-chevron-right"
-                />Catastro
+                />Blog
               </router-link>
-            </li>
-            <li>
-              <router-link to="/pages/ordenamiento.html">
-                <i
-                  aria-hidden="true"
-                  class="fa-solid fa-chevron-right"
-                />Ord. Territorial
-              </router-link>
-            </li>
-            <li>
-              <router-link to="/pages/geografia.html">
-                <i
-                  aria-hidden="true"
-                  class="fa-solid fa-chevron-right"
-                />Geografía
-              </router-link>
-            </li>
-            <li>
-              <router-link to="/pages/topogeodesia.html">
-                <i
-                  aria-hidden="true"
-                  class="fa-solid fa-chevron-right"
-                />Topografía y Geodesia
-              </router-link>
-            </li>
-            <li>
-              <router-link to="/pages/geomatica.html">
-                <i
-                  aria-hidden="true"
-                  class="fa-solid fa-chevron-right"
-                />Geomática
-              </router-link>
-            </li>
-            <li>
-              <router-link to="/pages/desarrollo-software.html">
-                <i
-                  aria-hidden="true"
-                  class="fa-solid fa-chevron-right"
-                />Software
-              </router-link>
-            </li>
-            <li>
-              <a :href="SITE.blog.url"><i
-                aria-hidden="true"
-                class="fa-solid fa-chevron-right"
-              />Blog</a>
             </li>
           </ul>
         </div>
@@ -178,7 +136,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           <ul>
             <li>
               <a
-                :href="SITE.iuriscore.home"
+                :href="cms.config.iuriscore.home"
                 target="_blank"
                 rel="noopener"
               ><i
@@ -210,6 +168,17 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
                 />Contacto
               </router-link>
             </li>
+            <li
+              v-for="pg in cms.pages.filter((p) => p.activo)"
+              :key="pg.id"
+            >
+              <router-link :to="`/p/${pg.slug}`">
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-chevron-right"
+                />{{ pg.titulo }}
+              </router-link>
+            </li>
             <li>
               <router-link to="/pages/privacidad.html">
                 <i
@@ -226,7 +195,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
       <hr>
     </div>
     <div class="ft-btm">
-      <span class="ft-btm-left">© {{ SITE.name }} 17/02/2020 — Todos los derechos reservados - It's for you ADZC</span>
+      <span class="ft-btm-left">{{ cms.config.footer_copyright }}</span>
       <div class="ft-btm-right">
         <router-link to="/pages/privacidad.html">
           Privacidad
