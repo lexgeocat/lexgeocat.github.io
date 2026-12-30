@@ -981,20 +981,54 @@
     }
   }
 
-  @media (width <=768px) {
-    padding: calc(var(--h) + 36px) 20px 64px;
+  @media (width <= 768px) {
+    padding: calc(var(--h) + env(safe-area-inset-top, 0px) + 22px) 16px 56px;
     min-height: auto;
+
+    &-eyebrow {
+      font-size: 0.6rem;
+      padding: 5px 11px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
 
     &-title {
       font-size: clamp(1.85rem, 6.8vw, 2.5rem);
     }
 
     &-desc {
-      font-size: 0.98rem;
+      font-size: 0.96rem;
+      margin-bottom: 22px;
+    }
+
+    .hero-founder-card {
+      max-width: 100%;
+      padding: 10px 12px;
+      gap: 11px;
+
+      &__portrait {
+        width: 58px;
+        height: 62px;
+        margin-top: -10px;
+
+        img {
+          height: 70px;
+          max-width: 62px;
+        }
+      }
+
+      &__name {
+        font-size: 0.84rem;
+      }
+
+      &__creds {
+        font-size: 0.64rem;
+      }
     }
 
     &-stats {
       flex-wrap: wrap;
+      margin-top: 26px;
     }
 
     &-stats .hstat {

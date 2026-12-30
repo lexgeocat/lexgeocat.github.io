@@ -1,25 +1,72 @@
 {
-  "name": "LexGeoCat",
+  "id": "/",
+  "name": "LexGeoCat — Derecho, Catastro y Geomática",
   "short_name": "LexGeoCat",
-  "description": "Servicios profesionales en Derecho, Catastro, Ordenamiento Territorial, Topografía, Geomática y Desarrollo de Software en Bolivia.",
-  "start_url": "/",
+  "description": "Consultoría técnico-jurídica, catastro multifinalitario, ordenamiento territorial, geomática, normativa y blog técnico en Bolivia.",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "lang": "es-BO",
+  "dir": "ltr",
+  "orientation": "portrait-primary",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "theme_color": "#0b1933",
+  "background_color": "#080d18",
+  "categories": ["business", "productivity", "education"],
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/android-chrome-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
-  "theme_color": "#080d18",
-  "background_color": "#080d18",
-  "display": "standalone"
+  "shortcuts": [
+    {
+      "name": "Servicios y Cotizador",
+      "short_name": "Servicios",
+      "description": "Catálogo de servicios y simulador de cotizaciones",
+      "url": "/pages/servicios.html",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Blog Técnico",
+      "short_name": "Blog",
+      "description": "Artículos y guías de derecho territorial, catastro y SIG",
+      "url": "/blog",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Biblioteca Normativa",
+      "short_name": "Normativa",
+      "description": "Leyes, decretos y normativa boliviana",
+      "url": "/pages/normativa.html",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Contacto",
+      "short_name": "Contacto",
+      "description": "Consulta directa por WhatsApp o formulario",
+      "url": "/pages/contacto.html",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192" }]
+    }
+  ]
 }

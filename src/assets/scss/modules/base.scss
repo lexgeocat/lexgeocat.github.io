@@ -22,10 +22,26 @@ body {
   text-rendering: optimizelegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
   transition:
     background-color 0.28s var(--ease),
     color 0.28s var(--ease);
+}
+
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}
+
+@media (width <= 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 img {
@@ -116,6 +132,10 @@ p {
   margin: 0 auto;
   padding: 0 28px;
   width: 100%;
+
+  @media (width <= 600px) {
+    padding: 0 18px;
+  }
 }
 
 .sr-only {

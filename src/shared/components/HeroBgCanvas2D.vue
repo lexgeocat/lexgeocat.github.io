@@ -69,7 +69,10 @@ function hexToRgba(color: string, alpha: number): string {
 }
 
 function initParticles() {
-  const count = Math.min(48, Math.max(22, Math.floor((width * height) / 34000)))
+  const isCompact = width < 640
+  const count = isCompact
+    ? Math.min(20, Math.max(12, Math.floor((width * height) / 42000)))
+    : Math.min(48, Math.max(22, Math.floor((width * height) / 34000)))
   particles = []
   for (let i = 0; i < count; i++) {
     particles.push({
@@ -89,7 +92,7 @@ function resize() {
   const rect = canvas.getBoundingClientRect()
   width = Math.max(1, Math.floor(rect.width))
   height = Math.max(1, Math.floor(rect.height))
-  dpr = Math.min(window.devicePixelRatio || 1, 2)
+  dpr = Math.min(window.devicePixelRatio || 1, width < 640 ? 1.5 : 2)
   canvas.width = Math.floor(width * dpr)
   canvas.height = Math.floor(height * dpr)
   initParticles()

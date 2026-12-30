@@ -46,7 +46,7 @@
   }
 
   @media (width <= 600px) {
-    top: 10px;
+    top: max(10px, env(safe-area-inset-top, 0px));
     width: calc(100% - 20px);
     height: 54px;
   }

@@ -18,9 +18,9 @@
 
 .mob-menu {
   position: fixed;
-  top: 14px;
+  top: max(14px, env(safe-area-inset-top, 0px));
   right: 14px;
-  bottom: 14px;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
   width: min(370px, calc(100% - 28px));
   border-radius: 24px;
   background-color: color-mix(in srgb, var(--card) 94%, transparent);
@@ -31,6 +31,7 @@
   transform: translateX(112%);
   transition: transform 0.34s var(--ease);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 22px 20px;
 
   &.open {

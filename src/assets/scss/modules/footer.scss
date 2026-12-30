@@ -264,6 +264,10 @@
     }
   }
 
+  @media (width <= 768px) {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+
   @media (width <= 600px) {
     flex-direction: column;
     text-align: center;

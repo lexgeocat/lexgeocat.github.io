@@ -5,8 +5,10 @@ import router from './router'
 import './assets/scss/main.scss'
 import { createPinia } from 'pinia'
 import { initTheme } from './shared/composables/useTheme'
+import { initPwa } from './shared/composables/usePwa'
 
 initTheme()
+initPwa()
 
 const app = createApp(App)
 const head = createHead()

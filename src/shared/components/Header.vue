@@ -7,6 +7,7 @@ import IconoTema from './IconoTema.vue'
 import ConfiguradorTema from './ConfiguradorTema.vue'
 import { useSiteStats, FLAG_CDN, FLAG_CDN_2X } from '../composables/useSiteStats'
 import { useFocusTrap } from '../composables/useFocusTrap'
+import { usePwa } from '../composables/usePwa'
 import isotipo from '@/assets/img/isotipo.webp'
 import { useRouter } from 'vue-router'
 import { fetchServiciosActivos, fetchNormativaActiva, fetchBlogPostsPublic } from '../../lib/queries'
@@ -14,6 +15,7 @@ import { useCmsStore } from '../../stores/cms'
 import type { BlogPost, Normativa, Servicio } from '../../types/supabase'
 
 const { config, esOscuro, alternarEsquema } = useTheme()
+const { hasNativePrompt, promptInstall } = usePwa()
 const router = useRouter()
 const cms = useCmsStore()
 
@@ -745,6 +747,23 @@ onUnmounted(() => {
         </li>
       </template>
     </ul>
+
+    <div
+      v-if="hasNativePrompt"
+      style="margin-top: 14px"
+    >
+      <button
+        type="button"
+        class="btn btn-gold"
+        style="width: 100%; justify-content: center"
+        @click="promptInstall(); mobileOpen = false"
+      >
+        <i
+          aria-hidden="true"
+          class="fa-solid fa-download"
+        /> Instalar App (PWA)
+      </button>
+    </div>
 
     <div
       style="display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border)"

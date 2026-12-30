@@ -838,7 +838,7 @@ function resize() {
   const rect = canvas.getBoundingClientRect()
   width = Math.max(240, Math.floor(rect.width))
   height = Math.max(240, Math.floor(rect.height))
-  dpr = Math.min(window.devicePixelRatio || 1, 2)
+  dpr = Math.min(window.devicePixelRatio || 1, width < 520 ? 1.5 : 2)
   canvas.width = Math.floor(width * dpr)
   canvas.height = Math.floor(height * dpr)
 }
@@ -1031,7 +1031,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   display: block;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .bol-stage.is-3d .bol-stage__canvas {
@@ -1145,12 +1145,12 @@ onUnmounted(() => {
   color: var(--copper);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1120px) {
   .bol-stage {
     grid-column: 1 / -1;
     width: 100%;
     max-width: 420px;
-    height: 360px;
+    height: 320px;
     justify-self: center;
   }
 }
