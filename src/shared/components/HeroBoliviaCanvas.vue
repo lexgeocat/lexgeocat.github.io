@@ -152,14 +152,14 @@ function project(nx: number, ny: number, nz: number): Projected {
   const py = ry * cosP - zEff * sinP
   const pz = ry * sinP + zEff * cosP
 
-  const baseRadius = Math.min(width, height) * 0.305
+  const baseRadius = Math.min(width, height) * 0.34
   const perspDist = 3.55
   const perspectiveFactor = perspDist / (perspDist - pz * 0.72 * cam.morph3d)
   const scale = baseRadius * perspectiveFactor
 
   return {
     x: width * 0.5 + rx * scale,
-    y: height * 0.515 + py * scale,
+    y: height * 0.48 + py * scale,
     depth: pz,
     scale: perspectiveFactor,
   }
@@ -864,9 +864,9 @@ function onPointerMove(e: PointerEvent) {
   pointer.inside = true
 
   // Actualizar coordenadas aproximadas sobre Bolivia
-  const baseRadius = Math.min(width, height) * 0.365
+  const baseRadius = Math.min(width, height) * 0.34
   const nx = Math.max(-1, Math.min(1, (pointer.x - width * 0.5) / baseRadius))
-  const ny = Math.max(-1, Math.min(1, (pointer.y - height * 0.5) / baseRadius))
+  const ny = Math.max(-1, Math.min(1, (pointer.y - height * 0.48) / baseRadius))
   cursorCoords.value = normToLatLon(nx, ny)
 
   if (isDragging.value) {

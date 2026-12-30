@@ -15,7 +15,7 @@ const scrollPct = ref(0)
 router.isReady().then(() => { ready.value = true })
 
 const SPOTLIGHT_SELECTOR =
-  '.cat-card, .fd-card, .mv-card, .pc, .svc-item, .prof-dir-card, .cred-card, .process-step, .hero-founder-card'
+  '.cat-card, .fd-card, .mv-card, .pc, .svc-item, .prof-dir-card, .cred-card, .process-step, .inst-founder-card'
 
 function onGlobalScroll() {
   const doc = document.documentElement

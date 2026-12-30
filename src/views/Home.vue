@@ -162,53 +162,6 @@ onUnmounted(() => {
             </router-link>
           </div>
 
-          <!-- Retrato profesional del fundador integrado con aura y recorte limpio -->
-          <router-link
-            to="/pages/acerca-de.html"
-            class="hero-founder-card"
-            aria-label="Conocer al fundador y al equipo profesional de LexGeoCat"
-          >
-            <div class="hero-founder-card__portrait">
-              <span
-                class="hero-founder-card__halo"
-                aria-hidden="true"
-              />
-              <img
-                :src="founderPhotoSrc"
-                :alt="cms.fundador?.nombre || cms.config.founder"
-                loading="eager"
-              >
-            </div>
-            <div class="hero-founder-card__meta">
-              <div class="hero-founder-card__top">
-                <span class="hero-founder-card__name">{{ cms.fundador?.nombre || cms.config.founder }}</span>
-                <span
-                  class="hero-founder-card__verified"
-                  title="Registro profesional habilitado"
-                >
-                  <i
-                    aria-hidden="true"
-                    class="fa-solid fa-circle-check"
-                  />
-                </span>
-              </div>
-              <div class="hero-founder-card__role">
-                {{ cms.fundador?.cargo || 'Fundador y Director Técnico-Jurídico' }}
-              </div>
-              <div class="hero-founder-card__creds">
-                <span>R.P.A. {{ cms.config.rpa }}</span>
-                <span>·</span>
-                <span>R.N.T. {{ cms.config.rnt }}</span>
-              </div>
-            </div>
-            <span
-              class="hero-founder-card__go"
-              aria-hidden="true"
-            >
-              <i class="fa-solid fa-arrow-right" />
-            </span>
-          </router-link>
-
           <div class="hero-stats">
             <div class="hstat">
               <div
@@ -789,46 +742,100 @@ onUnmounted(() => {
             /> Consulta rápida por WhatsApp</a>
           </div>
         </div>
-        <div class="cf-form-cta">
-          <span class="cta-badge">
-            <i
-              aria-hidden="true"
-              class="fa-solid fa-clock"
-            /> Respuesta en menos de 24h hábiles
-          </span>
-          <h3 class="cta-lead">
-            {{ cms.homeSections.cta_title || '¿Necesitas una cotización o diagnóstico?' }}
-          </h3>
-          <p class="cta-sub">
-            {{ cms.homeSections.cta_desc || 'Simula el presupuesto referencial de tu trámite o proyecto en línea, o envíanos los detalles mediante el formulario de contacto.' }}
-          </p>
-          <div class="cta-email">
-            <i
-              aria-hidden="true"
-              class="fa-solid fa-envelope"
-            />
-            <strong>{{ cms.config.email }}</strong>
-          </div>
-          <div class="cta-actions">
-            <router-link
-              class="btn btn-gold"
-              to="/pages/contacto.html"
-            >
+        <div class="contact-right-stack">
+          <div class="cf-form-cta">
+            <span class="cta-badge">
               <i
                 aria-hidden="true"
-                class="fa-solid fa-paper-plane"
-              /> Formulario de contacto
-            </router-link>
-            <router-link
-              class="btn btn-ghost"
-              to="/pages/servicios.html"
-            >
+                class="fa-solid fa-clock"
+              /> Respuesta en menos de 24h hábiles
+            </span>
+            <h3 class="cta-lead">
+              {{ cms.homeSections.cta_title || '¿Necesitas una cotización o diagnóstico?' }}
+            </h3>
+            <p class="cta-sub">
+              {{ cms.homeSections.cta_desc || 'Simula el presupuesto referencial de tu trámite o proyecto en línea, o envíanos los detalles mediante el formulario de contacto.' }}
+            </p>
+            <div class="cta-email">
               <i
                 aria-hidden="true"
-                class="fa-solid fa-calculator"
-              /> Cotizador de servicios
-            </router-link>
+                class="fa-solid fa-envelope"
+              />
+              <strong>{{ cms.config.email }}</strong>
+            </div>
+            <div class="cta-actions">
+              <router-link
+                class="btn btn-gold"
+                to="/pages/contacto.html"
+              >
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-paper-plane"
+                /> Formulario de contacto
+              </router-link>
+              <router-link
+                class="btn btn-ghost"
+                to="/pages/servicios.html"
+              >
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-calculator"
+                /> Cotizador de servicios
+              </router-link>
+            </div>
           </div>
+
+          <router-link
+            to="/pages/acerca-de.html"
+            class="inst-founder-card"
+            aria-label="Conocer al fundador y al equipo profesional de LexGeoCat"
+          >
+            <div class="inst-founder-card__portrait">
+              <span
+                class="inst-founder-card__halo"
+                aria-hidden="true"
+              />
+              <img
+                :src="founderPhotoSrc"
+                :alt="cms.fundador?.nombre || cms.config.founder"
+                loading="lazy"
+              >
+            </div>
+            <div class="inst-founder-card__meta">
+              <span class="inst-founder-card__eyebrow">Dirección Técnico-Jurídica</span>
+              <div class="inst-founder-card__top">
+                <strong class="inst-founder-card__name">{{ cms.fundador?.nombre || cms.config.founder }}</strong>
+                <span
+                  class="inst-founder-card__verified"
+                  title="Registro profesional habilitado"
+                >
+                  <i
+                    aria-hidden="true"
+                    class="fa-solid fa-circle-check"
+                  />
+                </span>
+              </div>
+              <p class="inst-founder-card__role">
+                {{ cms.fundador?.cargo || 'Fundador y Director Técnico-Jurídico' }}
+              </p>
+              <div class="inst-founder-card__creds">
+                <span><i
+                  aria-hidden="true"
+                  class="fa-solid fa-scale-balanced"
+                /> R.P.A. {{ cms.config.rpa }}</span>
+                <span><i
+                  aria-hidden="true"
+                  class="fa-solid fa-compass-drafting"
+                /> R.N.T. {{ cms.config.rnt }}</span>
+              </div>
+            </div>
+            <span
+              class="inst-founder-card__go"
+              aria-hidden="true"
+            >
+              <i class="fa-solid fa-arrow-right" />
+            </span>
+          </router-link>
         </div>
       </div>
     </div>
