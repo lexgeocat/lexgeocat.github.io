@@ -152,14 +152,14 @@ function project(nx: number, ny: number, nz: number): Projected {
   const py = ry * cosP - zEff * sinP
   const pz = ry * sinP + zEff * cosP
 
-  const baseRadius = Math.min(width, height) * 0.365
+  const baseRadius = Math.min(width, height) * 0.305
   const perspDist = 3.55
   const perspectiveFactor = perspDist / (perspDist - pz * 0.72 * cam.morph3d)
   const scale = baseRadius * perspectiveFactor
 
   return {
     x: width * 0.5 + rx * scale,
-    y: height * 0.5 + py * scale,
+    y: height * 0.515 + py * scale,
     depth: pz,
     scale: perspectiveFactor,
   }
@@ -184,7 +184,7 @@ function drawPolygonPath(
 
 function drawRadarFloor(ctx: CanvasRenderingContext2D, t: number) {
   const isLight = colors.isLight
-  const ringRadii = [0.68, 1.02, 1.28]
+  const ringRadii = [0.64, 0.94, 1.16]
 
   // Anillos geodésicos proyectados en z = 0
   for (let rIdx = 0; rIdx < ringRadii.length; rIdx++) {
@@ -225,10 +225,10 @@ function drawRadarFloor(ctx: CanvasRenderingContext2D, t: number) {
 
   // Puntos cardinales N / E / S / W
   const cardinals: Array<{ lbl: string; x: number; y: number }> = [
-    { lbl: 'N', x: 0, y: -1.39 },
-    { lbl: 'S', x: 0, y: 1.39 },
-    { lbl: 'E', x: 1.39, y: 0 },
-    { lbl: 'W', x: -1.39, y: 0 },
+    { lbl: 'N', x: 0, y: -1.27 },
+    { lbl: 'S', x: 0, y: 1.27 },
+    { lbl: 'E', x: 1.27, y: 0 },
+    { lbl: 'W', x: -1.27, y: 0 },
   ]
   ctx.font = '700 10px "JetBrains Mono", monospace'
   ctx.textAlign = 'center'

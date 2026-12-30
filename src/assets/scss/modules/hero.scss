@@ -108,8 +108,8 @@
 
   &-grid {
     display: grid;
-    grid-template-columns: 1.12fr 0.88fr;
-    gap: 52px;
+    grid-template-columns: 1fr 1.02fr;
+    gap: 36px;
     align-items: center;
     width: 100%;
   }
@@ -478,7 +478,7 @@
     position: relative;
     width: 100%;
     max-width: 600px;
-    height: 575px;
+    height: 590px;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -784,18 +784,18 @@
     background-color: color-mix(in srgb, var(--card) 86%, transparent);
     backdrop-filter: blur(18px) saturate(145%);
     border: 1px solid var(--border2);
-    padding: 9px 12px;
+    padding: 9px 11px;
     border-radius: 14px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     box-shadow: var(--sh2);
     transition:
       transform 0.28s var(--ease),
       border-color 0.28s var(--ease),
       box-shadow 0.28s var(--ease),
       background-color 0.28s var(--ease);
-    width: 198px;
+    width: 178px;
     z-index: 3;
     border-left: 3px solid var(--copper);
     text-decoration: none;
@@ -875,52 +875,74 @@
     }
   }
 
-  /* Posicionamiento orbital de las 7 especialidades rodeando Bolivia 3D */
+  /* Posicionamiento orbital equilibrado (3 arriba · 2 laterales · 2 abajo) rodeando Bolivia 3D */
   .fd-card.is-active {
     border-color: var(--copper);
     transform: translateY(-3px);
   }
 
-  .fdc-1 {
-    top: 1%;
-    right: 2%;
-    animation: lgc-float1 6.2s ease-in-out infinite;
-  }
-
+  /* Corona superior: Catastro · Derecho · Ordenamiento Territorial */
   .fdc-2 {
-    top: 2%;
-    left: -2%;
+    top: 16px;
+    left: 2px;
     animation: lgc-float2 6.8s ease-in-out infinite;
   }
 
+  .fdc-1 {
+    top: 0;
+    left: calc(50% - 89px);
+    animation: lgc-float1 6.2s ease-in-out infinite;
+  }
+
   .fdc-3 {
-    top: 26%;
-    left: -7%;
+    top: 16px;
+    right: 2px;
     animation: lgc-float3 7.4s ease-in-out infinite;
   }
 
+  /* Flancos laterales: Geografía (Oeste) y Geomática (Este) */
   .fdc-4 {
-    bottom: 24%;
-    left: -6%;
+    top: 256px;
+    left: -12px;
     animation: lgc-float1 7.9s ease-in-out infinite;
   }
 
-  .fdc-5 {
-    bottom: 3%;
-    left: 2%;
-    animation: lgc-float2 7.1s ease-in-out infinite;
-  }
-
   .fdc-6 {
-    top: 38%;
-    right: -6%;
+    top: 256px;
+    right: -12px;
     animation: lgc-float3 6.6s ease-in-out infinite;
   }
 
+  /* Base simétrica: Topografía y Geodesia (izq) + Software & Web GIS (der) */
+  .fdc-5 {
+    bottom: 48px;
+    left: 4px;
+    animation: lgc-float2 7.1s ease-in-out infinite;
+  }
+
   .fdc-7 {
-    bottom: 4%;
-    right: 0;
+    bottom: 48px;
+    right: 4px;
     animation: lgc-float1 7.5s ease-in-out infinite;
+  }
+
+  @media (width <= 1280px) and (width > 1120px) {
+    .fd-card {
+      width: 166px;
+      padding: 8px 10px;
+    }
+
+    .fdc-1 {
+      left: calc(50% - 83px);
+    }
+
+    .fdc-4 {
+      left: -4px;
+    }
+
+    .fdc-6 {
+      right: -4px;
+    }
   }
 
   @media (width <=1120px) {
