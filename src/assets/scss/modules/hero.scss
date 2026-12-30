@@ -5,7 +5,7 @@
   position: relative;
   overflow: hidden;
   background-color: var(--bg);
-  padding: calc(var(--h) + 22px) 28px 56px;
+  padding: calc(var(--h) + 12px) 28px 36px;
   border-bottom: 1px solid var(--border);
 
   /* Modo claro: degradado radial cálido con textura cartográfica limpia */
@@ -196,7 +196,7 @@
   &-stats {
     display: flex;
     gap: 0;
-    margin-top: 44px;
+    margin-top: 28px;
     background-color: color-mix(in srgb, var(--card) 92%, transparent);
     backdrop-filter: blur(12px);
     border: 1px solid var(--border2);
@@ -342,7 +342,7 @@
     position: relative;
     width: 100%;
     max-width: 600px;
-    height: 545px;
+    height: 500px;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -747,7 +747,7 @@
 
   /* Corona superior: Catastro · Derecho · Ordenamiento Territorial */
   .fdc-2 {
-    top: 16px;
+    top: 12px;
     left: 2px;
     animation: lgc-float2 6.8s ease-in-out infinite;
   }
@@ -759,33 +759,33 @@
   }
 
   .fdc-3 {
-    top: 16px;
+    top: 12px;
     right: 2px;
     animation: lgc-float3 7.4s ease-in-out infinite;
   }
 
   /* Flancos laterales: Geografía (Oeste) y Geomática (Este) */
   .fdc-4 {
-    top: 234px;
-    left: -10px;
+    top: 226px;
+    left: -14px;
     animation: lgc-float1 7.9s ease-in-out infinite;
   }
 
   .fdc-6 {
-    top: 234px;
-    right: -10px;
+    top: 226px;
+    right: -14px;
     animation: lgc-float3 6.6s ease-in-out infinite;
   }
 
   /* Base simétrica: Topografía y Geodesia (izq) + Software & Web GIS (der) */
   .fdc-5 {
-    bottom: 44px;
+    bottom: 8px;
     left: 4px;
     animation: lgc-float2 7.1s ease-in-out infinite;
   }
 
   .fdc-7 {
-    bottom: 44px;
+    bottom: 8px;
     right: 4px;
     animation: lgc-float1 7.5s ease-in-out infinite;
   }

@@ -152,14 +152,14 @@ function project(nx: number, ny: number, nz: number): Projected {
   const py = ry * cosP - zEff * sinP
   const pz = ry * sinP + zEff * cosP
 
-  const baseRadius = Math.min(width, height) * 0.34
+  const baseRadius = Math.min(width, height) * 0.305
   const perspDist = 3.55
   const perspectiveFactor = perspDist / (perspDist - pz * 0.72 * cam.morph3d)
   const scale = baseRadius * perspectiveFactor
 
   return {
     x: width * 0.5 + rx * scale,
-    y: height * 0.48 + py * scale,
+    y: height * 0.575 + py * scale,
     depth: pz,
     scale: perspectiveFactor,
   }
@@ -864,9 +864,9 @@ function onPointerMove(e: PointerEvent) {
   pointer.inside = true
 
   // Actualizar coordenadas aproximadas sobre Bolivia
-  const baseRadius = Math.min(width, height) * 0.34
+  const baseRadius = Math.min(width, height) * 0.305
   const nx = Math.max(-1, Math.min(1, (pointer.x - width * 0.5) / baseRadius))
-  const ny = Math.max(-1, Math.min(1, (pointer.y - height * 0.48) / baseRadius))
+  const ny = Math.max(-1, Math.min(1, (pointer.y - height * 0.575) / baseRadius))
   cursorCoords.value = normToLatLon(nx, ny)
 
   if (isDragging.value) {
@@ -961,27 +961,8 @@ onUnmounted(() => {
       @pointerleave="onPointerLeave"
     />
 
-    <!-- Botón discreto para restablecer órbita si el usuario rotó manualmente -->
-    <div
-      v-if="userMovedCamera"
-      class="bol-stage__hud-top"
-    >
-      <button
-        type="button"
-        class="bol-stage__reset"
-        title="Restablecer órbita 3D"
-        aria-label="Restablecer órbita 3D"
-        @click="resetCamera"
-      >
-        <i
-          aria-hidden="true"
-          class="fa-solid fa-rotate-left"
-        />
-      </button>
-    </div>
-
-    <!-- HUD inferior: telemetría geodésica 3D en vivo -->
-    <div class="bol-stage__hud-bottom">
+    <!-- HUD superior integrado sobre el mapa: telemetría + reset de órbita -->
+    <div class="bol-stage__hud-top">
       <span
         v-if="activeLayerLabel"
         class="bol-stage__pill is-accent"
@@ -1011,6 +992,20 @@ onUnmounted(() => {
         />
         SIRGAS-BOL 3D · {{ cursorCoords.lat }} {{ cursorCoords.lon }}
       </span>
+
+      <button
+        v-if="userMovedCamera"
+        type="button"
+        class="bol-stage__reset"
+        title="Restablecer órbita 3D"
+        aria-label="Restablecer órbita 3D"
+        @click="resetCamera"
+      >
+        <i
+          aria-hidden="true"
+          class="fa-solid fa-rotate-left"
+        />
+      </button>
     </div>
   </div>
 </template>
@@ -1048,13 +1043,14 @@ onUnmounted(() => {
 
 .bol-stage__hud-top {
   position: absolute;
-  top: 10px;
+  top: 72px;
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   z-index: 4;
+  white-space: nowrap;
 }
 
 .bol-stage__switch {
@@ -1152,6 +1148,10 @@ onUnmounted(() => {
     max-width: 420px;
     height: 320px;
     justify-self: center;
+  }
+
+  .bol-stage__hud-top {
+    top: 8px;
   }
 }
 </style>
