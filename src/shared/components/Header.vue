@@ -8,6 +8,7 @@ import ConfiguradorTema from './ConfiguradorTema.vue'
 import { useSiteStats, FLAG_CDN, FLAG_CDN_2X } from '../composables/useSiteStats'
 import { useFocusTrap } from '../composables/useFocusTrap'
 import isotipo from '@/assets/img/isotipo.webp'
+import founderAvatar from '@/assets/img/founder-avatar.webp'
 import { useRouter } from 'vue-router'
 import { fetchServiciosActivos, fetchNormativaActiva, fetchBlogPostsPublic } from '../../lib/queries'
 import { useCmsStore } from '../../stores/cms'
@@ -25,16 +26,16 @@ const swatchPrimario = computed(
   () => (PRIMARIOS.find((p) => p.id === config.value.primary) ?? PRIMARIOS[0]).swatch,
 )
 
+const avatarSrc = computed(() => cms.fundador?.foto_url || founderAvatar)
+
 const mobileOpen = ref(false)
 const scrolled = ref(false)
-const navHidden = ref(false)
 const searchOpen = ref(false)
 const searchQuery = ref('')
 const openDeskDropdown = ref<string | null>(null)
 const openMobDropdown = ref<string | null>(null)
 const tip = ref<{ text: string; x: number; y: number } | null>(null)
 const { visible: statsVisible, totalViews, displayViews, onlineCount, locations, load } = useSiteStats()
-let lastY = 0
 
 // Datos cargados perezosamente para el buscador unificado
 const searchDataLoaded = ref(false)
@@ -82,7 +83,7 @@ watch(mobileOpen, (val) => (val ? mobTrap.activate() : mobTrap.deactivate()))
 function showTip(text: string, e: MouseEvent) {
   const el = e.currentTarget as HTMLElement
   const r = el.getBoundingClientRect()
-  let left = Math.max(8, Math.min(r.left + r.width / 2 - 40, window.innerWidth - 88))
+  const left = Math.max(8, Math.min(r.left + r.width / 2 - 40, window.innerWidth - 88))
   let top = r.bottom + 7
   if (top + 28 > window.innerHeight) top = r.top - 28 - 7
   tip.value = { text, x: left, y: top }
@@ -95,6 +96,7 @@ function hideTip() {
 function flagTip(loc: { name: string; count: number }) {
   return `${loc.name}: ${loc.count.toLocaleString('es-BO')} visitas`
 }
+
 interface NavItem {
   id: string
   label: string
@@ -144,16 +146,11 @@ const nav = computed<NavItem[]>(() => {
   return result
 })
 
+// En el pill superior omitimos "Contacto" porque ya tiene el botón CTA principal "Hablemos"
+const desktopNav = computed(() => nav.value.filter((item) => item.id !== 'contacto'))
 
 function onScroll() {
-  const y = window.scrollY
-  scrolled.value = y > 30
-  if (y > lastY && y > 200) {
-    navHidden.value = true
-  } else {
-    navHidden.value = false
-  }
-  lastY = y
+  scrolled.value = window.scrollY > 24
 }
 
 function normalizeText(s: string): string {
@@ -298,7 +295,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <!-- Header -->
+  <!-- Floating Glassmorphic Pill Header -->
   <header
     id="hdr"
     :class="{ scrolled }"
@@ -308,76 +305,110 @@ onUnmounted(() => {
         <router-link
           to="/"
           class="logo-link"
+          aria-label="Inicio LexGeoCat"
         >
-          <div class="logo-icon">
-            <img
-              id="hdr-logo"
-              :src="isotipo"
-              alt="Isotipo LexGeoCat"
+          <div class="brand-avatar-wrap">
+            <div class="brand-avatar">
+              <img
+                id="hdr-avatar"
+                :src="avatarSrc"
+                :alt="cms.config.founder || 'Cristian Brayan Ruiz Quiroga'"
+              >
+            </div>
+            <span
+              class="brand-iso-mini"
+              aria-hidden="true"
             >
+              <img
+                id="hdr-logo"
+                :src="isotipo"
+                alt=""
+              >
+            </span>
           </div>
           <div class="logo-text">
             <div class="logo-title">
               Lex<span class="geo">Geo</span><span class="cat">Cat</span>
             </div>
-            <div class="subtitle">
-              {{ cms.config.tagline || 'Derecho · Catastro · Geomática · Software' }}
-            </div>
+            <span class="brand-status">
+              <span
+                class="status-dot"
+                aria-hidden="true"
+              />
+              Disponible · Bolivia
+            </span>
           </div>
         </router-link>
       </div>
+
+      <!-- Inline Pill Navigation -->
+      <nav
+        class="hdr-nav"
+        aria-label="Navegación principal"
+      >
+        <template
+          v-for="item in desktopNav"
+          :key="item.id"
+        >
+          <div
+            v-if="item.children"
+            class="nav-dropdown"
+            :class="{ 'is-open': openDeskDropdown === item.id }"
+          >
+            <button
+              type="button"
+              class="nav-link nav-dropbtn"
+              aria-haspopup="true"
+              :aria-expanded="openDeskDropdown === item.id"
+              @click="toggleDeskDropdown(item.id)"
+            >
+              {{ item.label }}
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-chevron-down nav-chevron"
+              />
+            </button>
+            <div class="nav-dropdown-content">
+              <router-link
+                v-for="child in item.children"
+                :key="child.id"
+                :to="child.path"
+                @click="openDeskDropdown = null"
+              >
+                <i
+                  aria-hidden="true"
+                  :class="'fa-solid ' + child.icon"
+                />{{ child.label }}
+              </router-link>
+            </div>
+          </div>
+          <a
+            v-else-if="item.external"
+            :href="item.path"
+            target="_blank"
+            rel="noopener"
+            class="nav-link"
+          >
+            {{ item.label }}
+          </a>
+          <router-link
+            v-else
+            :to="item.path"
+            class="nav-link"
+            active-class="active"
+          >
+            {{ item.label }}
+          </router-link>
+        </template>
+      </nav>
+
+      <!-- Right Actions -->
       <div class="hr">
-        <div class="hdr-socials">
-          <a
-            v-if="cms.config.social.facebook"
-            aria-label="Facebook"
-            class="hdr-social-btn fb"
-            :href="cms.config.social.facebook"
-            rel="noopener"
-            target="_blank"
-          ><i
-            aria-hidden="true"
-            class="fa-brands fa-facebook-f"
-          /></a>
-          <a
-            v-if="cms.config.social.youtube"
-            aria-label="YouTube"
-            class="hdr-social-btn yt"
-            :href="cms.config.social.youtube"
-            rel="noopener"
-            target="_blank"
-          ><i
-            aria-hidden="true"
-            class="fa-brands fa-youtube"
-          /></a>
-          <a
-            v-if="cms.config.social.linkedin"
-            aria-label="LinkedIn"
-            class="hdr-social-btn lk"
-            :href="cms.config.social.linkedin"
-            rel="noopener"
-            target="_blank"
-          ><i
-            aria-hidden="true"
-            class="fa-brands fa-linkedin-in"
-          /></a>
-          <a
-            v-if="cms.config.social.whatsapp"
-            aria-label="WhatsApp"
-            class="hdr-social-btn wa"
-            :href="cms.config.social.whatsapp"
-            rel="noopener"
-            target="_blank"
-          ><i
-            aria-hidden="true"
-            class="fa-brands fa-whatsapp"
-          /></a>
-        </div>
-        <!-- Desktop Site Stats -->
+        <!-- Compact Live Stats Pill -->
         <div
           v-if="statsVisible"
           id="lg-stats-widget"
-          class="lg-stats-bar"
+          class="lg-stats-bar hdr-stats-pill"
         >
           <span class="lg-stat-item lg-views">
             <i
@@ -385,7 +416,6 @@ onUnmounted(() => {
               class="fa-solid fa-eye"
             />
             <span class="lg-val">{{ totalViews ? displayViews.toLocaleString('es-BO') : '—' }}</span>
-            <span class="lg-lbl">{{ totalViews === 1 ? 'visita' : 'visitas' }}</span>
           </span>
           <span
             v-if="onlineCount > 0"
@@ -401,14 +431,10 @@ onUnmounted(() => {
           </span>
           <span
             v-if="locations.length"
-            class="lg-sep"
-          >|</span>
-          <span
-            v-if="locations.length"
             class="lg-stat-item lg-locs"
           >
             <span
-              v-for="loc in locations"
+              v-for="loc in locations.slice(0, 3)"
               :key="loc.code"
               class="lg-flag-item"
               @mouseenter="showTip(flagTip(loc), $event)"
@@ -420,13 +446,14 @@ onUnmounted(() => {
                 :src="`${FLAG_CDN}${loc.code}.png`"
                 :srcset="`${FLAG_CDN_2X}${loc.code}.png 2x`"
                 :alt="loc.name"
-                width="16"
-                height="12"
+                width="14"
+                height="10"
                 loading="lazy"
               >
             </span>
           </span>
         </div>
+
         <button
           aria-label="Buscar en LexGeoCat (Ctrl+K)"
           title="Buscar en el sitio y blog (Ctrl+K)"
@@ -439,13 +466,14 @@ onUnmounted(() => {
             class="fa-solid fa-magnifying-glass"
           />
         </button>
+
         <div
           ref="refMenuTemaDesktop"
           class="nav-tema-grupo"
         >
           <button
             type="button"
-            class="nav-btn-tema"
+            class="icon-btn"
             title="Cambiar entre modo claro y oscuro (Ctrl+Shift+T)"
             :aria-label="esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
             @click="alternarEsquema"
@@ -455,11 +483,10 @@ onUnmounted(() => {
               :oscuro="esOscuro"
               :tam="15"
             />
-            <span>{{ esOscuro ? 'Claro' : 'Oscuro' }}</span>
           </button>
           <button
             type="button"
-            :class="['nav-btn-paleta', { activo: menuTemaDesktop }]"
+            :class="['icon-btn', { activo: menuTemaDesktop }]"
             aria-label="Personalizar tema (Primary, Surface, Preset, Layout)"
             aria-haspopup="dialog"
             :aria-expanded="menuTemaDesktop"
@@ -483,100 +510,31 @@ onUnmounted(() => {
             />
           </div>
         </div>
+
+        <router-link
+          to="/pages/contacto.html"
+          class="hdr-cta-pill"
+        >
+          Hablemos
+        </router-link>
+
         <button
           aria-label="Menú"
-          class="icon-btn ham"
+          class="hdr-ham"
+          :class="{ active: mobileOpen }"
           type="button"
           :aria-expanded="mobileOpen"
           aria-controls="mob-menu"
-          @click="mobileOpen = true"
+          @click="mobileOpen = !mobileOpen"
         >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-bars"
-          />
+          <span />
+          <span />
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Desktop nav -->
-  <nav
-    id="nav-bar"
-    aria-label="Navegación principal"
-    class="nav-bar"
-    :class="{ hidden: navHidden }"
-    role="navigation"
-  >
-    <div class="nav-inner">
-      <template
-        v-for="item in nav"
-        :key="item.id"
-      >
-        <div
-          v-if="item.children"
-          class="nav-dropdown"
-          :class="{ 'is-open': openDeskDropdown === item.id }"
-        >
-          <button
-            type="button"
-            class="nav-link nav-dropbtn"
-            aria-haspopup="true"
-            :aria-expanded="openDeskDropdown === item.id"
-            @click="toggleDeskDropdown(item.id)"
-          >
-            <i
-              aria-hidden="true"
-              :class="'fa-solid ' + item.icon"
-            />{{ item.label }}
-            <i
-              aria-hidden="true"
-              class="fa-solid fa-chevron-down nav-chevron"
-            />
-          </button>
-          <div class="nav-dropdown-content">
-            <router-link
-              v-for="child in item.children"
-              :key="child.id"
-              :to="child.path"
-              @click="mobileOpen = false; openDeskDropdown = null"
-            >
-              <i
-                aria-hidden="true"
-                :class="'fa-solid ' + child.icon"
-              />{{ child.label }}
-            </router-link>
-          </div>
-        </div>
-        <a
-          v-else-if="item.external"
-          :href="item.path"
-          target="_blank"
-          rel="noopener"
-          class="nav-link"
-        >
-          <i
-            aria-hidden="true"
-            :class="'fa-solid ' + item.icon"
-          />{{ item.label }}
-        </a>
-        <router-link
-          v-else
-          :to="item.path"
-          class="nav-link"
-          active-class="active"
-          @click="mobileOpen = false"
-        >
-          <i
-            aria-hidden="true"
-            :class="'fa-solid ' + item.icon"
-          />{{ item.label }}
-        </router-link>
-      </template>
-    </div>
-  </nav>
-
-  <!-- Mobile menu backdrop -->
+  <!-- Mobile / Drawer backdrop -->
   <div
     class="mob-backdrop"
     :class="{ open: mobileOpen }"
@@ -584,7 +542,7 @@ onUnmounted(() => {
     @click="mobileOpen = false"
   />
 
-  <!-- Mobile menu -->
+  <!-- Floating Rounded Right Drawer -->
   <div
     id="mob-menu"
     ref="mobMenuRef"
@@ -596,11 +554,15 @@ onUnmounted(() => {
   >
     <div class="mob-menu-hd">
       <div class="mob-brand">
-        <div class="mob-brand-icon">
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-map-location-dot"
-          />
+        <div
+          class="brand-avatar"
+          style="width: 36px; height: 36px; border-radius: 50%; overflow: hidden; border: 1.5px solid var(--border2)"
+        >
+          <img
+            :src="avatarSrc"
+            :alt="cms.config.founder || 'LexGeoCat'"
+            style="width: 100%; height: 100%; object-fit: cover; object-position: center 14%"
+          >
         </div>
         <span class="mob-brand-title">{{ SITE.name.slice(0, 3) }}<span class="geo">Geo</span><span class="cat">Cat</span></span>
       </div>
@@ -660,6 +622,7 @@ onUnmounted(() => {
         </button>
       </div>
     </div>
+
     <div class="mob-search-wrap">
       <i
         aria-hidden="true"
@@ -680,6 +643,7 @@ onUnmounted(() => {
         Buscar
       </button>
     </div>
+
     <!-- Mobile Site Stats -->
     <div
       v-if="statsVisible"
@@ -731,6 +695,7 @@ onUnmounted(() => {
         </span>
       </span>
     </div>
+
     <ul class="mob-nav">
       <template
         v-for="item in nav"
@@ -803,6 +768,55 @@ onUnmounted(() => {
         </li>
       </template>
     </ul>
+
+    <div
+      style="display: flex; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border)"
+    >
+      <a
+        v-if="cms.config.social.facebook"
+        aria-label="Facebook"
+        class="icon-btn"
+        :href="cms.config.social.facebook"
+        rel="noopener"
+        target="_blank"
+      ><i
+        aria-hidden="true"
+        class="fa-brands fa-facebook-f"
+      /></a>
+      <a
+        v-if="cms.config.social.youtube"
+        aria-label="YouTube"
+        class="icon-btn"
+        :href="cms.config.social.youtube"
+        rel="noopener"
+        target="_blank"
+      ><i
+        aria-hidden="true"
+        class="fa-brands fa-youtube"
+      /></a>
+      <a
+        v-if="cms.config.social.linkedin"
+        aria-label="LinkedIn"
+        class="icon-btn"
+        :href="cms.config.social.linkedin"
+        rel="noopener"
+        target="_blank"
+      ><i
+        aria-hidden="true"
+        class="fa-brands fa-linkedin-in"
+      /></a>
+      <a
+        v-if="cms.config.social.whatsapp"
+        aria-label="WhatsApp"
+        class="icon-btn"
+        :href="cms.config.social.whatsapp"
+        rel="noopener"
+        target="_blank"
+      ><i
+        aria-hidden="true"
+        class="fa-brands fa-whatsapp"
+      /></a>
+    </div>
   </div>
 
   <!-- Tooltip -->

@@ -8,10 +8,12 @@ import { useCmsStore } from '../stores/cms'
 import { useBlogFeed } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
 import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
+import founderPortrait from '@/assets/img/founder-cristian.webp'
 
 const cms = useCmsStore()
 const activeMapLayer = ref<HeroMapLayer>(null)
 const stageMode = ref<StageMode>('3d')
+const founderPhotoSrc = computed(() => cms.fundador?.foto_url || founderPortrait)
 
 const ESP_CARD_CLASS: Record<string, string> = {
   derecho: 'esp-derecho',
@@ -160,6 +162,53 @@ onUnmounted(() => {
               /> Explorar Blog
             </router-link>
           </div>
+
+          <!-- Retrato profesional del fundador integrado con aura y recorte limpio -->
+          <router-link
+            to="/pages/acerca-de.html"
+            class="hero-founder-card"
+            aria-label="Conocer al fundador y al equipo profesional de LexGeoCat"
+          >
+            <div class="hero-founder-card__portrait">
+              <span
+                class="hero-founder-card__halo"
+                aria-hidden="true"
+              />
+              <img
+                :src="founderPhotoSrc"
+                :alt="cms.fundador?.nombre || cms.config.founder"
+                loading="eager"
+              >
+            </div>
+            <div class="hero-founder-card__meta">
+              <div class="hero-founder-card__top">
+                <span class="hero-founder-card__name">{{ cms.fundador?.nombre || cms.config.founder }}</span>
+                <span
+                  class="hero-founder-card__verified"
+                  title="Registro profesional habilitado"
+                >
+                  <i
+                    aria-hidden="true"
+                    class="fa-solid fa-circle-check"
+                  />
+                </span>
+              </div>
+              <div class="hero-founder-card__role">
+                {{ cms.fundador?.cargo || 'Fundador y Director Técnico-Jurídico' }}
+              </div>
+              <div class="hero-founder-card__creds">
+                <span>R.P.A. {{ cms.config.rpa }}</span>
+                <span>·</span>
+                <span>R.N.T. {{ cms.config.rnt }}</span>
+              </div>
+            </div>
+            <span
+              class="hero-founder-card__go"
+              aria-hidden="true"
+            >
+              <i class="fa-solid fa-arrow-right" />
+            </span>
+          </router-link>
 
           <div class="hero-stats">
             <div class="hstat">

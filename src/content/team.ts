@@ -1,3 +1,5 @@
+import founderPortrait from '../assets/img/founder-cristian.webp'
+
 export type TeamSpecialtyKey =
   | 'derecho'
   | 'catastro'
@@ -29,8 +31,7 @@ export interface AssociateProfileSlot {
 export const FOUNDER_PROFILE: FounderProfile = {
   name: 'Cristian Brayan Ruiz Quiroga',
   role: 'Fundador y Director Técnico-Jurídico',
-  // Cuando agregues tu fotografía (p. ej. src/assets/img/cristian.jpg), impórtala aquí:
-  photo: undefined,
+  photo: founderPortrait,
   photoAlt: 'Cristian Brayan Ruiz Quiroga — Fundador de LexGeoCat',
   degrees: [
     'T.U.S. en Catastro y Ordenamiento Territorial — UMSA',

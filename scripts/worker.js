@@ -488,14 +488,15 @@ async function obtenerPopulares(db, sitio, limit = 50, prefix = '') {
 
 function construirFiltrosAdmin(url) {
   const siteRaw = String(url.searchParams.get('site') || 'all').toLowerCase();
-  const sitio = siteRaw === 'main' || siteRaw === 'blog' ? siteRaw : 'all';
+  const sitio = siteRaw === 'web' || siteRaw === 'main' ? 'web' : siteRaw === 'blog' ? 'blog' : 'all';
   const clausulas = [];
   const binds = [];
   const activos = {};
 
-  if (sitio !== 'all') {
-    clausulas.push('sitio = ?');
-    binds.push(sitio);
+  if (sitio === 'web') {
+    clausulas.push(`sitio = 'main' AND ruta NOT LIKE '/blog%'`);
+  } else if (sitio === 'blog') {
+    clausulas.push(`((sitio = 'main' AND ruta LIKE '/blog%') OR sitio = 'blog')`);
   }
 
   const mapa = [
@@ -545,8 +546,13 @@ async function consultarPanelAdmin(db, url) {
 
   const baseWhere = `creado_en >= ?${f.sqlExtra}`;
   const baseBinds = [desdeUnix, ...f.binds];
-  const sitioLiveWhere = f.sitio !== 'all' ? ' AND sitio = ?' : '';
-  const sitioLiveBinds = f.sitio !== 'all' ? [f.sitio] : [];
+  const sitioLiveWhere =
+    f.sitio === 'web'
+      ? ` AND sitio = 'main' AND ruta NOT LIKE '/blog%'`
+      : f.sitio === 'blog'
+        ? ` AND ((sitio = 'main' AND ruta LIKE '/blog%') OR sitio = 'blog')`
+        : '';
+  const sitioDiarioWhere = f.sitio === 'web' ? `AND sitio = 'main'` : f.sitio === 'blog' ? `AND sitio = 'blog'` : '';
 
   const res = await db.batch([
     // 0: KPIs
@@ -594,7 +600,7 @@ async function consultarPanelAdmin(db, url) {
          FROM visitas_eventos
          WHERE creado_en >= ?${sitioLiveWhere}`,
       )
-      .bind(ahora - VENTANA_EN_LINEA_SEGS, hoyBo, hoyBo, ahora - 90_000, ...sitioLiveBinds),
+      .bind(ahora - VENTANA_EN_LINEA_SEGS, hoyBo, hoyBo, ahora - 90_000),
     // 4: Serie
     f.rango === '24h'
       ? db
@@ -716,11 +722,11 @@ async function consultarPanelAdmin(db, url) {
   if (f.rango === 'todo' && !f.activos.ciudad && !f.activos.dispositivo && !f.activos.os && !f.activos.navegador && !f.activos.utm) {
     try {
       const minEvtRes = await db
-        .prepare(`SELECT MIN(fecha_bo) AS min_fecha FROM visitas_eventos ${f.sitio !== 'all' ? 'WHERE sitio = ?' : ''}`)
-        .bind(...sitioLiveBinds)
+        .prepare(
+          `SELECT MIN(fecha_bo) AS min_fecha FROM visitas_eventos ${sitioLiveWhere ? 'WHERE 1=1' + sitioLiveWhere : ''}`,
+        )
         .first();
       const minFecha = minEvtRes?.min_fecha || '9999-12-31';
-      const sitioDiarioWhere = f.sitio !== 'all' ? 'AND sitio = ?' : '';
       const diarioRes = await db.batch([
         db
           .prepare(
@@ -729,7 +735,7 @@ async function consultarPanelAdmin(db, url) {
              WHERE dimension = 'resumen' AND fecha_bo < ? ${sitioDiarioWhere}
              GROUP BY fecha_bo ORDER BY fecha_bo ASC`,
           )
-          .bind(minFecha, ...sitioLiveBinds),
+          .bind(minFecha),
         db
           .prepare(
             `SELECT clave, SUM(vistas) AS vistas, SUM(unicos) AS unicos
@@ -737,7 +743,7 @@ async function consultarPanelAdmin(db, url) {
              WHERE dimension = 'ruta' AND fecha_bo < ? ${sitioDiarioWhere}
              GROUP BY clave ORDER BY vistas DESC LIMIT 15`,
           )
-          .bind(minFecha, ...sitioLiveBinds),
+          .bind(minFecha),
         db
           .prepare(
             `SELECT clave, SUM(vistas) AS vistas, SUM(unicos) AS unicos
@@ -745,7 +751,7 @@ async function consultarPanelAdmin(db, url) {
              WHERE dimension = 'pais' AND fecha_bo < ? ${sitioDiarioWhere}
              GROUP BY clave ORDER BY vistas DESC LIMIT 15`,
           )
-          .bind(minFecha, ...sitioLiveBinds),
+          .bind(minFecha),
         db
           .prepare(
             `SELECT clave, SUM(vistas) AS vistas, SUM(unicos) AS unicos
@@ -753,7 +759,7 @@ async function consultarPanelAdmin(db, url) {
              WHERE dimension = 'referrer' AND fecha_bo < ? ${sitioDiarioWhere}
              GROUP BY clave ORDER BY vistas DESC LIMIT 15`,
           )
-          .bind(minFecha, ...sitioLiveBinds),
+          .bind(minFecha),
         db
           .prepare(
             `SELECT clave, SUM(vistas) AS vistas, SUM(unicos) AS unicos
@@ -761,7 +767,7 @@ async function consultarPanelAdmin(db, url) {
              WHERE dimension = 'evento' AND fecha_bo < ? ${sitioDiarioWhere}
              GROUP BY clave ORDER BY vistas DESC LIMIT 15`,
           )
-          .bind(minFecha, ...sitioLiveBinds),
+          .bind(minFecha),
       ]);
       historicoDiario = {
         minFecha,
@@ -871,7 +877,7 @@ async function consultarPanelAdmin(db, url) {
       enLinea: Number(hoyRow.en_linea || 0),
       vistasHoy: Number(hoyRow.vistas_hoy || 0),
       unicosHoy: Number(hoyRow.unicos_hoy || 0),
-      totalHistorico: f.sitio === 'main' ? totalMain : f.sitio === 'blog' ? totalBlog : totalMain + totalBlog,
+      totalHistorico: f.sitio === 'web' ? totalMain : f.sitio === 'blog' ? totalBlog : totalMain + totalBlog,
       deltaVistas: f.rango === 'todo' ? null : calcularDeltaPct(vistas, Number(kpiPrev.vistas || 0)),
       deltaUnicos: f.rango === 'todo' ? null : calcularDeltaPct(unicos, Number(kpiPrev.unicos || 0)),
       deltaConversiones: f.rango === 'todo' ? null : calcularDeltaPct(conversiones, Number(kpiPrev.conversiones || 0)),

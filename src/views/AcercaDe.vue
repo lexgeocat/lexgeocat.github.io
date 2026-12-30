@@ -96,8 +96,12 @@ onUnmounted(() => {
         <div class="about-img-wrap">
           <div
             v-if="founder.photo"
-            class="about-img"
+            class="about-img about-img--studio"
           >
+            <span
+              class="about-img__halo"
+              aria-hidden="true"
+            />
             <img
               :src="founder.photo"
               :alt="`${founder.name} — ${founder.role}`"
@@ -550,6 +554,47 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.about-img--studio {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: radial-gradient(
+    ellipse 80% 70% at 50% 42%,
+    var(--color-glow-copper) 0%,
+    var(--color-glow-sapphire) 50%,
+    var(--bg2) 100%
+  );
+  overflow: hidden;
+  padding-top: 16px;
+}
+
+.about-img__halo {
+  position: absolute;
+  inset: 14% 12% 8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--copper) 32%, transparent) 0%,
+    color-mix(in srgb, var(--sapphire) 18%, transparent) 55%,
+    transparent 76%
+  );
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+.about-img--studio img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: auto;
+  max-height: 440px;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: contrast(1.03) drop-shadow(0 10px 26px rgba(0, 0, 0, 0.25));
+  mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+}
+
 .prof-directory-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

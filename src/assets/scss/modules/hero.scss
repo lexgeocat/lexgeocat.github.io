@@ -187,6 +187,142 @@
     gap: 12px;
   }
 
+  /* Tarjeta ejecutiva del fundador con retrato transparente recortado */
+  .hero-founder-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 26px;
+    padding: 10px 16px 10px 12px;
+    max-width: 500px;
+    border-radius: 18px;
+    background-color: color-mix(in srgb, var(--card) 86%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--border2);
+    box-shadow: var(--sh2);
+    text-decoration: none;
+    color: var(--text);
+    position: relative;
+    transition:
+      transform 0.24s var(--ease),
+      border-color 0.24s var(--ease),
+      box-shadow 0.24s var(--ease);
+    animation: hero-slide-up 0.75s var(--ease-out) 0.4s both;
+
+    &:hover {
+      transform: translateY(-2px);
+      border-color: var(--copper);
+      box-shadow:
+        var(--sh3),
+        0 0 26px var(--color-glow-copper);
+
+      .hero-founder-card__go {
+        color: var(--copper);
+        transform: translateX(3px);
+      }
+    }
+
+    &__portrait {
+      position: relative;
+      width: 72px;
+      height: 76px;
+      margin-top: -16px;
+      margin-bottom: -10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: visible;
+
+      img {
+        position: relative;
+        z-index: 2;
+        height: 86px;
+        width: auto;
+        max-width: 78px;
+        object-fit: contain;
+        object-position: bottom center;
+        filter: drop-shadow(0 6px 14px rgb(0 0 0 / 28%));
+        mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+      }
+    }
+
+    &__halo {
+      position: absolute;
+      inset: 8px 4px 2px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle at 50% 45%,
+        var(--color-glow-copper),
+        var(--color-glow-sapphire) 58%,
+        transparent 75%
+      );
+      filter: blur(10px);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    &__meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    &__top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    &__name {
+      font-family: var(--font-heading);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &__verified {
+      color: var(--sapphire);
+      font-size: 0.82rem;
+      flex-shrink: 0;
+    }
+
+    &__role {
+      font-size: 0.76rem;
+      color: var(--text2);
+      margin-top: 2px;
+    }
+
+    &__creds {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--copper);
+    }
+
+    &__go {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: var(--copper-lt);
+      color: var(--copper);
+      display: grid;
+      place-items: center;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      transition:
+        transform 0.2s var(--ease),
+        color 0.2s var(--ease);
+    }
+  }
+
   /* Stats — estilo registro institucional */
   &-stats {
     display: flex;

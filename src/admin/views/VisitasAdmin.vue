@@ -672,7 +672,7 @@
                   width="16"
                   height="12"
                 >
-                <span class="vis-site-tag">{{ row.sitio === 'blog' ? 'Blog' : 'Web' }}</span>
+                <span class="vis-site-tag">{{ (row.sitio === 'blog' || row.ruta?.startsWith('/blog')) ? 'Blog' : 'Web' }}</span>
                 <span class="vis-feed__txt">
                   <strong>{{ row.tipo === 'evento' ? (LABEL_EVENTOS[row.evento_clave] || row.evento_clave) : (row.titulo || row.ruta) }}</strong>
                   · {{ [row.ciudad, row.pais].filter(Boolean).join(', ') }} · {{ row.navegador }} · {{ row.referrer_grupo }}
@@ -691,14 +691,14 @@
 
           <div class="vis-cfg-box">
             <div class="vis-cfg-head">
-              <strong>LexGeoCat Principal (Web)</strong>
+              <strong>LexGeoCat (Sitio Web + Blog Propio)</strong>
               <label class="vis-chk">
                 <input
                   v-model="cfgMain.mostrar"
                   type="checkbox"
                   @change="guardarConfig('main')"
                 >
-                Mostrar contador
+                Mostrar contador público
               </label>
             </div>
             <div class="vis-offset-row">
@@ -724,45 +724,10 @@
                 {{ busyConfigMain ? 'Guardando…' : 'Guardar' }}
               </button>
             </div>
-            <small class="vis-hint">Total público mostrado: {{ cfgMain.totalPublico.toLocaleString('es-BO') }} visitas</small>
-          </div>
-
-          <div class="vis-cfg-box">
-            <div class="vis-cfg-head">
-              <strong>Histórico Blog anterior (solo lectura / archivo)</strong>
-              <label class="vis-chk">
-                <input
-                  v-model="cfgBlog.mostrar"
-                  type="checkbox"
-                  @change="guardarConfig('blog')"
-                >
-                Mostrar contador
-              </label>
-            </div>
-            <div class="vis-offset-row">
-              <span>Visitas base (offset):</span>
-              <input
-                v-model.number="cfgBlog.offset"
-                type="number"
-                min="0"
-                max="100000000"
-                class="vis-offset-inp"
-              >
-              <button
-                type="button"
-                class="admin-btn admin-btn--outline admin-btn--sm"
-                :disabled="busyConfigBlog"
-                @click="guardarConfig('blog')"
-              >
-                <i
-                  v-if="busyConfigBlog"
-                  aria-hidden="true"
-                  class="fa-solid fa-spinner fa-spin"
-                />
-                {{ busyConfigBlog ? 'Guardando…' : 'Guardar' }}
-              </button>
-            </div>
-            <small class="vis-hint">Total público mostrado: {{ cfgBlog.totalPublico.toLocaleString('es-BO') }} visitas</small>
+            <small class="vis-hint">
+              Total público mostrado en el header: {{ cfgMain.totalPublico.toLocaleString('es-BO') }} visitas
+              (incluye tráfico de todo el sitio y del Blog propio <code>/blog</code>).
+            </small>
           </div>
 
           <div class="vis-cfg-box">
@@ -857,9 +822,9 @@ interface ConsolidarResp extends BasicWorkerResp {
 const WORKER_BASE = SITE.worker.replace(/\/+$/, '')
 
 const SITIOS = [
-  { id: 'all', label: 'Todos' },
-  { id: 'main', label: 'Principal' },
-  { id: 'blog', label: 'Blog' },
+  { id: 'all', label: 'Todo LexGeoCat' },
+  { id: 'web', label: 'Sitio Web' },
+  { id: 'blog', label: 'Blog (/blog)' },
 ] as const
 
 const RANGOS = ['24h', '7d', '30d', '90d', '180d', 'todo'] as const
@@ -887,7 +852,7 @@ const LABEL_EVENTOS: Record<string, string> = {
   clic_compartir: 'Compartir artículo',
 }
 
-const sitio = ref<'all' | 'main' | 'blog'>('all')
+const sitio = ref<'all' | 'web' | 'blog'>('all')
 const rango = ref<(typeof RANGOS)[number]>('7d')
 const filtros = reactive<Record<string, string>>({})
 const loading = ref(true)
@@ -897,7 +862,6 @@ const incluyeHistoricoDiario = ref(false)
 const busyCsv = ref(false)
 const busyConsolidar = ref(false)
 const busyConfigMain = ref(false)
-const busyConfigBlog = ref(false)
 const autoRefresh = ref(false)
 const noTrackLocal = ref(false)
 let autoTimer: ReturnType<typeof setInterval> | null = null
@@ -936,7 +900,6 @@ const desgloses = reactive({
 })
 
 const cfgMain = reactive({ mostrar: true, offset: 0, totalPublico: 0 })
-const cfgBlog = reactive({ mostrar: true, offset: 0, totalPublico: 0 })
 const config = reactive({ ultimaConsolidacion: 0 })
 
 const chartSvgRef = ref<SVGSVGElement | null>(null)
@@ -1041,7 +1004,6 @@ async function cargarDatos(silencioso = false) {
     desgloses.navegadores = ds.navegadores || []
 
     if (d.config?.main) Object.assign(cfgMain, d.config.main)
-    if (d.config?.blog) Object.assign(cfgBlog, d.config.blog)
     config.ultimaConsolidacion = Number(d.config?.ultimaConsolidacion || 0)
     cargado.value = true
   } catch (e: unknown) {
@@ -1051,13 +1013,11 @@ async function cargarDatos(silencioso = false) {
   }
 }
 
-async function guardarConfig(targetSitio: 'main' | 'blog') {
-  const busyRef = targetSitio === 'main' ? busyConfigMain : busyConfigBlog
-  if (busyRef.value) return
-  busyRef.value = true
+async function guardarConfig(targetSitio: 'main') {
+  if (busyConfigMain.value) return
+  busyConfigMain.value = true
   try {
     const token = await getAuthToken()
-    const refCfg = targetSitio === 'main' ? cfgMain : cfgBlog
     const res = await fetch(`${WORKER_BASE}/admin/visitas/config`, {
       method: 'PATCH',
       headers: {
@@ -1066,18 +1026,18 @@ async function guardarConfig(targetSitio: 'main' | 'blog') {
       },
       body: JSON.stringify({
         sitio: targetSitio,
-        mostrar: Boolean(refCfg.mostrar),
-        offset: Math.max(0, Math.floor(Number(refCfg.offset) || 0)),
+        mostrar: Boolean(cfgMain.mostrar),
+        offset: Math.max(0, Math.floor(Number(cfgMain.offset) || 0)),
       }),
     })
     const d = (await res.json()) as BasicWorkerResp
     if (!res.ok || !d.ok) throw new Error(d.error || 'Error guardando')
-    showNotice(`Configuración de ${targetSitio === 'main' ? 'Principal' : 'Blog'} guardada.`)
+    showNotice('Configuración del contador público guardada.')
     await cargarDatos(true)
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'Error guardando configuración.'
   } finally {
-    busyRef.value = false
+    busyConfigMain.value = false
   }
 }
 
@@ -1127,7 +1087,7 @@ async function consolidarAhora() {
   }
 }
 
-function cambiarSitio(s: 'all' | 'main' | 'blog') {
+function cambiarSitio(s: 'all' | 'web' | 'blog') {
   sitio.value = s
   cargarDatos()
 }

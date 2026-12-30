@@ -370,12 +370,12 @@
      ══════════════════════════════════════ */
 
    --con: 1260px;
-   --h: 72px;
+   --h: 76px;
 
-   /* altura del header fijo */
-   --nav-h: 44px;
+   /* altura efectiva del header flotante */
+   --nav-h: 14px;
 
-   /* altura de la barra de navegación */
+   /* margen de respiro bajo el header flotante */
 
    /* ══════════════════════════════════════
     15. ALIASES OPERACIONALES SEMÁNTICOS
