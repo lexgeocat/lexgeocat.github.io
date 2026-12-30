@@ -90,9 +90,25 @@ p {
   text-wrap: pretty;
 }
 
-.navbar,
-.Attribution {
-  display: none !important;
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100001;
+  background: var(--primario);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: var(--rs);
+  font-family: var(--font-heading);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  box-shadow: var(--sh2);
+  transition: top 0.16s var(--ease);
+
+  &:focus {
+    top: 12px;
+    color: #fff;
+  }
 }
 
 .c {

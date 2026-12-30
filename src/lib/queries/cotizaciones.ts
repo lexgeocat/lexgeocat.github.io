@@ -13,20 +13,27 @@ export interface CotizacionInsert {
 }
 
 export async function insertCotizacion(payload: CotizacionInsert): Promise<void> {
-  const { error } = await getSupabase()
-    .from('cotizaciones')
-    .insert(payload as never)
+  const { error } = await getSupabase().from('cotizaciones').insert(payload)
   if (error) throw new Error(`[cotizaciones] ${error.message}`)
 }
 
-export async function fetchCotizacionesAdmin(): Promise<Cotizacion[]> {
+export async function fetchCotizacionesAdmin(limit = 500): Promise<Cotizacion[]> {
   const { data, error } = await getSupabase()
     .from('cotizaciones')
     .select('*')
     .order('created_at', { ascending: false })
-    .limit(300)
+    .limit(limit)
   if (error) throw new Error(`[cotizaciones] ${error.message}`)
-  return (data ?? []) as Cotizacion[]
+  return data ?? []
+}
+
+export async function fetchCotizacionesPendientesCount(): Promise<number> {
+  const { count, error } = await getSupabase()
+    .from('cotizaciones')
+    .select('id', { count: 'exact', head: true })
+    .eq('contactado', false)
+  if (error) return 0
+  return count ?? 0
 }
 
 export async function setCotizacionContactado(
@@ -34,12 +41,9 @@ export async function setCotizacionContactado(
   contactado: boolean,
   notaSeguimiento?: string,
 ): Promise<void> {
-  const payload: Record<string, unknown> = { contactado }
+  const payload: { contactado: boolean; nota_seguimiento?: string } = { contactado }
   if (notaSeguimiento !== undefined) payload.nota_seguimiento = notaSeguimiento
-  const { error } = await getSupabase()
-    .from('cotizaciones')
-    .update(payload as never)
-    .eq('id', id)
+  const { error } = await getSupabase().from('cotizaciones').update(payload).eq('id', id)
   if (error) throw new Error(`[cotizaciones] ${error.message}`)
 }
 

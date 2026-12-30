@@ -11,7 +11,7 @@ export const SITE = {
   rpa: '13437938CBRQ',
   social: {
     facebook: 'https://www.facebook.com/CrisCat17',
-    linkedin: 'https://www.linkedin.com/lexgeocat',
+    linkedin: '',
     youtube: 'https://www.youtube.com/@lexgeocat',
     whatsapp: 'https://wa.me/59168012246',
   },

@@ -10,7 +10,7 @@ export async function fetchServiciosActivos(): Promise<Servicio[]> {
     .order('orden', { ascending: true })
 
   if (error) throw new Error(`[servicios] ${error.message}`)
-  return (data ?? []) as Servicio[]
+  return data ?? []
 }
 
 export async function fetchServiciosAdmin(): Promise<Servicio[]> {
@@ -21,7 +21,7 @@ export async function fetchServiciosAdmin(): Promise<Servicio[]> {
     .order('orden', { ascending: true })
 
   if (error) throw new Error(`[servicios] ${error.message}`)
-  return (data ?? []) as Servicio[]
+  return data ?? []
 }
 
 export interface ServicioUpsert {
@@ -44,9 +44,7 @@ export interface ServicioUpsert {
 }
 
 export async function upsertServicio(payload: ServicioUpsert): Promise<void> {
-  const { error } = await getSupabase()
-    .from('servicios')
-    .upsert(payload as never)
+  const { error } = await getSupabase().from('servicios').upsert(payload)
   if (error) throw new Error(`[servicios] ${error.message}`)
 }
 
@@ -56,25 +54,6 @@ export async function deleteServicio(id: string): Promise<void> {
 }
 
 export async function toggleServicioActivo(id: string, activo: boolean): Promise<void> {
-  const { error } = await getSupabase()
-    .from('servicios')
-    .update({ activo } as never)
-    .eq('id', id)
+  const { error } = await getSupabase().from('servicios').update({ activo }).eq('id', id)
   if (error) throw new Error(`[servicios] ${error.message}`)
-}
-
-const IMAGE_BUCKET = 'servicios-images'
-
-/**
- * DEPRECATED — Las imágenes de portada de Servicios viven en el repo de GitHub
- * (Worker → raw-uploads/ → Action → src/assets/img/servicios/), NO en Supabase
- * Storage. Esta función quedó de una versión anterior del pipeline y ya no se
- * llama desde ningún lado. Si en el futuro se decide almacenar copias en
- * Storage, reactivar con el bucket correcto.
- *
- * Borra un archivo de imagen del bucket `servicios-images`.
- */
-export async function removeServicioImage(path: string): Promise<void> {
-  const { error } = await getSupabase().storage.from(IMAGE_BUCKET).remove([path])
-  if (error) throw new Error(`[servicios-images] ${error.message}`)
 }

@@ -16,7 +16,7 @@ import { SITE } from '../config/site'
         Página no encontrada
       </h1>
       <p class="sd">
-        La página que buscas no existe o fue movida. Revisá la URL o usá algunos de estos accesos
+        La página que buscas no existe o fue movida. Revisa la URL o usa algunos de estos accesos
         directos.
       </p>
     </div>
@@ -28,7 +28,7 @@ import { SITE } from '../config/site'
         style="text-align: center; max-width: 500px; margin: 0 auto"
       >
         <p style="font-size: 1.05rem; color: var(--text2); margin-bottom: 32px">
-          ¿Buscás algo en particular? Probá con estas secciones principales:
+          ¿Buscas algo en particular? Prueba con estas secciones principales:
         </p>
         <div
           class="g2"

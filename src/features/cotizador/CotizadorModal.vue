@@ -49,6 +49,21 @@ watch(
   },
 )
 
+watch(
+  () => cot.selectedArea,
+  (next, prev) => {
+    if (prev !== undefined && next !== prev) {
+      const belongs =
+        cot.selectedServiceId && cot.catalog[cot.selectedServiceId]?.areaKey === next
+      if (!belongs) {
+        cot.selectedServiceId = ''
+        cot.chipSelections = []
+        cot.numberInputs = {}
+      }
+    }
+  },
+)
+
 onMounted(() => document.addEventListener('keydown', onEsc))
 onUnmounted(() => document.removeEventListener('keydown', onEsc))
 
@@ -72,7 +87,6 @@ async function saveAndNext() {
 
   submitting.value = true
   submitError.value = ''
-  cot.goStep(3)
   const { min, max, multiplier, extra } = cot.estimate
   const detalles: Record<string, string | string[] | number> = {}
   cot.chipSelections.forEach((s) => {
@@ -95,6 +109,7 @@ async function saveAndNext() {
       extra_aplicado: Math.round(extra),
     })
     recordSubmission()
+    cot.goStep(3)
   } catch (e) {
     submitError.value = e instanceof Error ? e.message : 'Error al enviar la cotización.'
   } finally {
@@ -256,9 +271,11 @@ async function saveAndNext() {
                   v-if="param.tipo === 'chips' || param.tipo === 'chips_multi'"
                   class="cot-chips"
                 >
-                  <span
+                  <button
                     v-for="opt in param.opciones"
                     :key="opt.label"
+                    type="button"
+                    :aria-pressed="cot.isChipSelected(param.key, opt.label)"
                     :class="[
                       'cot-chip',
                       {
@@ -287,7 +304,7 @@ async function saveAndNext() {
                       v-if="opt.precio_extra"
                       class="cot-chip-mult"
                     >+Bs {{ opt.precio_extra }}</span>
-                  </span>
+                  </button>
                 </div>
 
                 <input
@@ -368,13 +385,14 @@ async function saveAndNext() {
               </button>
               <button
                 class="btn btn-gold"
-                :disabled="!cot.step2Valid"
+                :disabled="!cot.step2Valid || submitting"
                 @click="saveAndNext"
               >
-                Ver Estimación <i
+                <i
                   aria-hidden="true"
-                  class="fa-solid fa-calculator"
+                  :class="submitting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-calculator'"
                 />
+                {{ submitting ? 'Enviando…' : 'Ver Estimación' }}
               </button>
             </div>
           </div>
@@ -469,6 +487,8 @@ async function saveAndNext() {
               <a
                 class="btn btn-whatsapp"
                 :href="cot.waLink"
+                target="_blank"
+                rel="noopener"
               ><i
                 aria-hidden="true"
                 class="fa-brands fa-whatsapp"

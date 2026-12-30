@@ -8,7 +8,8 @@ interface BloggerLink {
 }
 
 interface BloggerCategory {
-  $t: string
+  term: string
+  $t?: string
 }
 
 interface BloggerThumbnail {

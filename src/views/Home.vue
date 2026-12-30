@@ -36,11 +36,15 @@ function resetHeroVisualMove() {
 const {
   entries: blogEntries,
   totalResults: blogTotal,
+  loading: blogLoading,
+  error: blogError,
   load: loadBlog,
 } = useBloggerFeed({ limit: 3 })
 const {
   entries: recursosEntries,
   totalResults: recursosTotal,
+  loading: recursosLoading,
+  error: recursosError,
   load: loadRecursos,
 } = useBloggerFeed({
   label: 'Recursos',
@@ -57,6 +61,7 @@ function updateStatEl(id: string, count: number, suffix = '') {
   const el = document.getElementById(id)
   if (!el) return
   el.setAttribute('data-count', String(count))
+  el.setAttribute('data-final-override', `${count}${suffix}`)
   el.textContent = `${count}${suffix}`
 }
 
@@ -180,6 +185,8 @@ onUnmounted(() => {
             <a
               class="btn btn-ghost"
               :href="SITE.blog.url"
+              target="_blank"
+              rel="noopener"
             ><i
               aria-hidden="true"
               class="fa-solid fa-newspaper"
@@ -538,7 +545,33 @@ onUnmounted(() => {
           geomática y desarrollo de software en Bolivia.
         </p>
       </div>
-      <div class="blog-grid">
+      <div
+        v-if="blogLoading"
+        style="text-align: center; padding: 36px; color: var(--text3); font-size: 0.9rem"
+      >
+        <i
+          aria-hidden="true"
+          class="fa-solid fa-spinner fa-spin"
+          style="margin-right: 8px"
+        />
+        Cargando artículos recientes…
+      </div>
+      <div
+        v-else-if="blogError || !blogEntries.length"
+        style="text-align: center; padding: 36px; color: var(--text3); font-size: 0.9rem"
+      >
+        {{ blogError ? 'No se pudieron cargar los artículos en este momento.' : 'Próximamente nuevos artículos técnicos.' }}
+        <a
+          :href="SITE.blog.url"
+          target="_blank"
+          rel="noopener"
+          style="color: var(--copper); font-weight: 600"
+        >Ir al Blog</a>
+      </div>
+      <div
+        v-else
+        class="blog-grid"
+      >
         <BlogCard
           v-for="e in blogEntries"
           :key="e.id"
@@ -549,6 +582,8 @@ onUnmounted(() => {
         <a
           class="btn btn-gold"
           :href="SITE.blog.url"
+          target="_blank"
+          rel="noopener"
         ><i
           aria-hidden="true"
           class="fa-solid fa-newspaper"
@@ -704,7 +739,27 @@ onUnmounted(() => {
           Recursos útiles para profesionales del derecho, catastro y geomática en Bolivia.
         </p>
       </div>
-      <div class="g g-auto">
+      <div
+        v-if="recursosLoading"
+        style="text-align: center; padding: 36px; color: var(--text3); font-size: 0.9rem"
+      >
+        <i
+          aria-hidden="true"
+          class="fa-solid fa-spinner fa-spin"
+          style="margin-right: 8px"
+        />
+        Cargando recursos…
+      </div>
+      <div
+        v-else-if="recursosError || !recursosEntries.length"
+        style="text-align: center; padding: 36px; color: var(--text3); font-size: 0.9rem"
+      >
+        {{ recursosError ? 'No se pudieron cargar los recursos en este momento.' : 'Explora la biblioteca completa de recursos.' }}
+      </div>
+      <div
+        v-else
+        class="g g-auto"
+      >
         <BlogCard
           v-for="e in recursosEntries"
           :key="e.id"

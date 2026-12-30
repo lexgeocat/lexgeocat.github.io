@@ -28,13 +28,13 @@ drop policy if exists "Lectura pública factores_precio" on factores_precio;
 drop policy if exists "factores_precio_select_public" on factores_precio;
 create policy "factores_precio_select_public"
   on factores_precio for select
-  using (true);
+  using (activo = true or public.is_admin());
 
 drop policy if exists "factores_precio_write_auth" on factores_precio;
 create policy "factores_precio_write_auth"
   on factores_precio for all
   to authenticated
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create index if not exists idx_factores_precio_activo on factores_precio(activo);

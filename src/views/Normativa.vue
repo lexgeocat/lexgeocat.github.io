@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useReveal } from '../shared/composables/useReveal'
+import { useFocusTrap } from '../shared/composables/useFocusTrap'
 import {
   ESTADO_LABELS,
   formatDate,
@@ -12,22 +14,27 @@ import { resolveNormativaImageUrl } from '../lib/normativaImage'
 import type { Normativa } from '../types/supabase'
 
 // ── Servicios ─────────────────────────────────────────────────────────────────
+const route = useRoute()
+const router = useRouter()
 const reveal = useReveal()
 const taxonomia = useNormativaTaxonomia()
 
 // useNormativa es solo el loader; toda la lógica de filtro vive aquí (single source of truth)
 const { allNormas, loading, error, load } = useNormativa()
 
-// ── Estado de filtros (única fuente de verdad) ────────────────────────────────
+// ── Estado de filtros (sincronizado con query params) ─────────────────────────
 const PAGE_SIZE = 12
-const searchQuery  = ref('')
-const filterGrupoId = ref('')
-const filterTipoId  = ref('')
-const filterEstado  = ref('')
-const currentPage   = ref(1)
+const searchQuery   = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const filterGrupoId = ref(typeof route.query.grupo === 'string' ? route.query.grupo : '')
+const filterTipoId  = ref(typeof route.query.tipo === 'string' ? route.query.tipo : '')
+const filterEstado  = ref(typeof route.query.estado === 'string' ? route.query.estado : '')
+const initialPage   = Number(route.query.page)
+const currentPage   = ref(Number.isFinite(initialPage) && initialPage >= 1 ? Math.floor(initialPage) : 1)
 
 // ── Modal de descarga ─────────────────────────────────────────────────────────
 const downloadItem = ref<Normativa | null>(null)
+const downloadModalRef = ref<HTMLElement | null>(null)
+const downloadTrap = useFocusTrap(downloadModalRef)
 
 // ── Derivados de taxonomía ────────────────────────────────────────────────────
 const tiposParaFiltro = computed(() => {
@@ -134,8 +141,29 @@ const modalMeta = computed(() => {
 })
 
 // ── Watchers reactivos ────────────────────────────────────────────────────────
+function syncQueryParams() {
+  const next: Record<string, string> = {}
+  if (searchQuery.value.trim()) next.q = searchQuery.value.trim()
+  if (filterGrupoId.value) next.grupo = filterGrupoId.value
+  if (filterTipoId.value) next.tipo = filterTipoId.value
+  if (filterEstado.value) next.estado = filterEstado.value
+  if (currentPage.value > 1) next.page = String(currentPage.value)
+  const cur = route.query
+  const same =
+    (cur.q || '') === (next.q || '') &&
+    (cur.grupo || '') === (next.grupo || '') &&
+    (cur.tipo || '') === (next.tipo || '') &&
+    (cur.estado || '') === (next.estado || '') &&
+    (cur.page || '') === (next.page || '')
+  if (!same) router.replace({ query: next })
+}
+
 watch([searchQuery, filterGrupoId, filterTipoId, filterEstado], () => {
   currentPage.value = 1
+  syncQueryParams()
+})
+watch(currentPage, () => {
+  syncQueryParams()
 })
 watch(filterGrupoId, () => {
   filterTipoId.value = ''
@@ -147,10 +175,12 @@ watch(pagedView, async () => {
   reveal.observe()
 })
 
-// E. Bloquea scroll del body mientras el modal está abierto
+// E. Bloquea scroll del body y activa focus trap mientras el modal está abierto
 watch(downloadItem, (v) => {
   if (typeof document === 'undefined') return
   document.body.style.overflow = v ? 'hidden' : ''
+  if (v) downloadTrap.activate()
+  else downloadTrap.deactivate()
 })
 
 // ── Acciones ──────────────────────────────────────────────────────────────────
@@ -238,6 +268,7 @@ onUnmounted(() => {
               v-model="searchQuery"
               type="text"
               class="norm-search"
+              aria-label="Buscar normativa por título, número o palabras clave"
               placeholder="Buscar por título, número o palabras clave..."
             >
             <button
@@ -256,6 +287,7 @@ onUnmounted(() => {
           <select
             v-model="filterGrupoId"
             class="norm-select"
+            aria-label="Filtrar por grupo normativo"
           >
             <option value="">
               Todos los grupos
@@ -271,6 +303,7 @@ onUnmounted(() => {
           <select
             v-model="filterTipoId"
             class="norm-select"
+            aria-label="Filtrar por tipo de norma"
           >
             <option value="">
               {{ filterGrupoId ? 'Todos los tipos del grupo' : 'Todos los tipos' }}
@@ -286,6 +319,7 @@ onUnmounted(() => {
           <select
             v-model="filterEstado"
             class="norm-select"
+            aria-label="Filtrar por estado de vigencia"
           >
             <option value="">
               Todos los estados
@@ -500,7 +534,10 @@ onUnmounted(() => {
         :aria-label="`Detalles de ${downloadItem.titulo}`"
         @click.self="closeDownloadModal"
       >
-        <div class="norm-modal">
+        <div
+          ref="downloadModalRef"
+          class="norm-modal"
+        >
           <button
             type="button"
             class="norm-modal-close"

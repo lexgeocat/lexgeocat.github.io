@@ -1,11 +1,11 @@
-export interface FactorOpcion {
+export type FactorOpcion = {
   label: string
   multiplicador?: number
   precio_extra?: number
   ayuda?: string
 }
 
-export interface FactorParam {
+export type FactorParam = {
   key: string
   label: string
   tipo: 'chips' | 'chips_multi' | 'number'
@@ -17,7 +17,7 @@ export interface FactorParam {
   opciones?: FactorOpcion[]
 }
 
-export interface FactorPrecio {
+export type FactorPrecio = {
   id: string
   etiqueta: string
   descripcion: string | null
@@ -26,7 +26,7 @@ export interface FactorPrecio {
   created_at: string
 }
 
-export interface Servicio {
+export type Servicio = {
   id: string
   area: string
   label: string
@@ -47,7 +47,7 @@ export interface Servicio {
   updated_at: string
 }
 
-export interface Cotizacion {
+export type Cotizacion = {
   id: string
   servicio_id: string
   area: string
@@ -63,7 +63,7 @@ export interface Cotizacion {
   nota_seguimiento: string | null
 }
 
-export interface NormativaGrupo {
+export type NormativaGrupo = {
   id: string
   numeral: string
   nombre: string
@@ -71,7 +71,7 @@ export interface NormativaGrupo {
   created_at: string
 }
 
-export interface NormativaTipo {
+export type NormativaTipo = {
   id: string
   grupo_id: string
   numero: number
@@ -81,7 +81,7 @@ export interface NormativaTipo {
   created_at: string
 }
 
-export interface Normativa {
+export type Normativa = {
   id: string
   titulo: string
   tipo_id: string

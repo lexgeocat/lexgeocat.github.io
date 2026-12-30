@@ -77,6 +77,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
               class="fab fa-facebook-f"
             /></a>
             <a
+              v-if="SITE.social.linkedin"
               aria-label="LinkedIn"
               :href="SITE.social.linkedin"
               rel="noopener"

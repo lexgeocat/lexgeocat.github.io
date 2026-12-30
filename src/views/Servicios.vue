@@ -1,108 +1,228 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { useReveal } from '../shared/composables/useReveal'
 import { SITE } from '../config/site'
 import { useCotizadorStore } from '../features/cotizador/store'
 import {
-  AREA_KEYS,
   CAT_CONFIG,
-  escHtml,
   loadFactoresPrecio,
   loadServiciosCatalog,
-  toggleSpec,
+  type ServiceItem,
 } from '../features/servicios/useServiciosCatalog'
 import { useBloggerFeed } from '../features/blog/useBloggerFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
 import CotizadorModal from '../features/cotizador/CotizadorModal.vue'
 import type { FactorPrecio } from '../types/supabase'
 
+interface AreaMeta {
+  key: string
+  jumpLabel: string
+  icon: string
+  iconClass: string
+  title: string
+  desc: string
+  creds: { icon: string; label: string }[]
+}
+
+const AREAS_META: AreaMeta[] = [
+  {
+    key: 'derecho',
+    jumpLabel: 'Derecho',
+    icon: 'fa-scale-balanced',
+    iconClass: 'area-derecho',
+    title: 'Asesoría Legal Territorial',
+    desc: 'Consultoría jurídica especializada en derechos reales, normativa territorial y procesos registrales en Bolivia, con un enfoque técnico-jurídico integrado.',
+    creds: [
+      { icon: 'fa-scale-balanced', label: 'Derechos Reales y Normativa' },
+      { icon: 'fa-globe', label: 'Cobertura Nacional' },
+      { icon: 'fa-comments', label: 'Consulta inicial gratuita' },
+    ],
+  },
+  {
+    key: 'catastro',
+    jumpLabel: 'Catastro',
+    icon: 'fa-map-location-dot',
+    iconClass: 'area-catastro',
+    title: 'Gestión y Catastro Multifinalitario',
+    desc: 'Registro predial, valoración, nomenclatura y sistemas de información territorial. Especialización en catastro urbano y rural de municipios bolivianos, con manejo de plataformas SIG y normativa catastral vigente.',
+    creds: [
+      { icon: 'fa-map', label: 'Catastro Multifinalitario' },
+      { icon: 'fa-layer-group', label: 'SIG y Avalúo Predial' },
+      { icon: 'fa-building', label: 'Catastro Urbano y Rural' },
+    ],
+  },
+  {
+    key: 'ordenamiento',
+    jumpLabel: 'Ordenamiento',
+    icon: 'fa-compass-drafting',
+    iconClass: 'area-ordenamiento',
+    title: 'Ordenamiento Territorial',
+    desc: 'Planes de uso de suelo, zonificación, regulación municipal y asesoría técnica a Gobiernos Autónomos.',
+    creds: [
+      { icon: 'fa-file-contract', label: 'PLOT / PDM / POT' },
+      { icon: 'fa-building-columns', label: 'Asesoría a GAMs' },
+    ],
+  },
+  {
+    key: 'geografia',
+    jumpLabel: 'Geografía',
+    icon: 'fa-earth-americas',
+    iconClass: 'area-geografia',
+    title: 'Estudios y Análisis Geográficos',
+    desc: 'Investigación geoespacial, caracterización regional, estudios de impacto territorial y análisis de vulnerabilidad ante amenazas naturales.',
+    creds: [],
+  },
+  {
+    key: 'topografia',
+    jumpLabel: 'Topografía y Geodesia',
+    icon: 'fa-mountain',
+    iconClass: 'area-topografia',
+    title: 'Topografía y Geodesia Aplicada',
+    desc: 'Levantamientos de campo, control altimétrico, posicionamiento GNSS y georreferenciación en el sistema SIRGAS-BOL.',
+    creds: [
+      { icon: 'fa-satellite', label: 'GNSS / SIRGAS-BOL' },
+      { icon: 'fa-drafting-compass', label: 'Estación Total' },
+    ],
+  },
+  {
+    key: 'geomatica',
+    jumpLabel: 'Geomática',
+    icon: 'fa-layer-group',
+    iconClass: 'area-geomatica',
+    title: 'Geomática y Sistemas de Información Geográfica',
+    desc: 'Implementación de infraestructuras de datos espaciales, análisis con PostGIS, cartografía temática, teledetección y geoservicios OGC.',
+    creds: [
+      { icon: 'fa-database', label: 'PostGIS / GeoServer' },
+      { icon: 'fa-python', label: 'Python / GeoPandas' },
+      { icon: 'fa-globe', label: 'WMS / WFS / WCS' },
+    ],
+  },
+  {
+    key: 'software',
+    jumpLabel: 'Software',
+    icon: 'fa-code',
+    iconClass: 'area-software',
+    title: 'Desarrollo de Software y Aplicaciones Web',
+    desc: 'Aplicaciones web geográficas, sistemas de gestión territorial, APIs y portales institucionales.',
+    creds: [
+      { icon: 'fa-js', label: 'JavaScript / Python' },
+      { icon: 'fa-map', label: 'Leaflet / MapLibre' },
+      { icon: 'fa-github', label: 'GitHub Pages' },
+    ],
+  },
+]
+
+const route = useRoute()
 const reveal = useReveal()
 const cot = useCotizadorStore()
-const { entries: blogEntries, loading: blogLoading, error: blogError, load: loadBlog } =
-  useBloggerFeed({ limit: 3 })
+const {
+  entries: blogEntries,
+  loading: blogLoading,
+  error: blogError,
+  load: loadBlog,
+} = useBloggerFeed({ limit: 3 })
+
+const catalogLoading = ref(true)
+const catalogError = ref('')
+const categoriaServices = ref<Record<string, Record<string, ServiceItem[]>>>({})
+const openSpecs = ref<Record<string, boolean>>({})
+const filterQuery = ref('')
+
+function normalize(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+function credIconClass(icon: string): string {
+  if (icon === 'fa-python' || icon === 'fa-js' || icon === 'fa-github') {
+    return `fa-brands ${icon}`
+  }
+  return `fa-solid ${icon}`
+}
 
 function scrollToPanel(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
-;(window as unknown as Record<string, unknown>).__lgcToggleSpec = toggleSpec
 
-onMounted(() => {
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      reveal.observe()
-    })
-  })
+function specKey(areaKey: string, cat: string) {
+  return `${areaKey}::${cat}`
+}
 
-  loadBlog()
-  loadCatalog()
+function isSpecOpen(areaKey: string, cat: string): boolean {
+  if (filterQuery.value.trim()) return true
+  return Boolean(openSpecs.value[specKey(areaKey, cat)])
+}
+
+function toggleSpecGroup(areaKey: string, cat: string) {
+  const k = specKey(areaKey, cat)
+  openSpecs.value = { ...openSpecs.value, [k]: !openSpecs.value[k] }
+}
+
+const filteredCategoriasByArea = computed(() => {
+  const q = normalize(filterQuery.value.trim())
+  const out: Record<string, { cat: string; items: ServiceItem[] }[]> = {}
+  for (const area of AREAS_META) {
+    const rawCats = categoriaServices.value[area.key] ?? {}
+    const groups: { cat: string; items: ServiceItem[] }[] = []
+    for (const [cat, list] of Object.entries(rawCats)) {
+      if (!q) {
+        groups.push({ cat, items: list })
+      } else {
+        const matched = list.filter((svc) =>
+          normalize(`${area.title} ${cat} ${svc.l} ${svc.descripcion} ${(svc.tags || []).join(' ')}`).includes(q),
+        )
+        if (matched.length) groups.push({ cat, items: matched })
+      }
+    }
+    out[area.key] = groups
+  }
+  return out
 })
 
-function renderServicios(catalog: Awaited<ReturnType<typeof loadServiciosCatalog>>) {
-  const { cotData, areaServices, categoriaServices } = catalog
+const totalFilteredServicios = computed(() => {
+  let n = 0
+  for (const groups of Object.values(filteredCategoriasByArea.value)) {
+    for (const g of groups) n += g.items.length
+  }
+  return n
+})
 
-  cot.catalog = cotData
-  cot.areaServices = areaServices
-  cot.catalogLoaded = true
-
-  AREA_KEYS.forEach((areaKey) => {
-    const container = document.getElementById('svc-grid-' + areaKey)
-    if (!container) return
-    const categorias = categoriaServices[areaKey] ?? {}
-    const catKeys = Object.keys(categorias)
-    if (!catKeys.length) {
-      container.innerHTML =
-        '<p style="color:var(--text3);padding:20px;text-align:center">Próximamente servicios en esta área.</p>'
-      return
-    }
-    let html = ''
-    catKeys.forEach((cat, idx) => {
-      const isFirst = idx === 0
-      const cfg = CAT_CONFIG[cat] ?? { icon: 'fa-tag', color: 'var(--copper)', subtitle: '' }
-      const iconStyles = `color: ${cfg.color};`
-      const iconHtml = cfg.icon ? `<i aria-hidden="true" class="fa-solid ${cfg.icon}"></i>` : ''
-      const list = categorias[cat] ?? []
-      const countLabel = `${list.length} ${list.length === 1 ? 'servicio' : 'servicios'}`
-      html += `<div class="specialty-group">`
-      html += `<div class="specialty-header${isFirst ? ' open' : ''}" data-action="toggle-spec">`
-      html += `<div class="spec-header-left"><div class="spec-icon" style="${iconStyles}">${iconHtml}</div><div>`
-      html += `<div class="spec-title">${escHtml(cat)}</div>`
-      if (cfg.subtitle) html += `<div class="spec-subtitle">${escHtml(cfg.subtitle)}</div>`
-      html += `</div></div><div class="spec-header-right"><span class="spec-count">${countLabel}</span><i aria-hidden="true" class="fa-solid fa-chevron-down spec-chevron"></i></div></div>`
-      html += `<div class="specialty-body${isFirst ? ' open' : ''}"><div class="specialty-body-inner"><div class="services-grid">`
-      list.forEach((svc) => {
-        const tagsHtml = svc.tags?.length
-          ? `<div class="svc-item-tags">${svc.tags.map((t: string) => `<span class="svc-item-tag">${escHtml(t)}</span>`).join('')}</div>`
-          : ''
-        const thumbUrl = svc.img_url
-        const thumbHtml = thumbUrl
-          ? `<div class="svc-item-thumb" style="background-image:url(${thumbUrl.replace(/"/g, '%22')})"></div>`
-          : ''
-        html += `<div class="svc-item">${thumbHtml}<div class="svc-item-body">`
-        html += `<div class="svc-item-header"><div class="svc-item-dot"></div><div class="svc-item-name">${escHtml(svc.l)}</div></div>`
-        html += `<p class="svc-item-desc">${escHtml(svc.descripcion)}</p>${tagsHtml}`
-        html += `<button class="svc-item-cta" data-svc="${escHtml(svc.v)}"><i aria-hidden="true" class="fa-solid fa-calculator"></i> Simular cotización</button>`
-        html += `</div></div>`
-      })
-      html += `</div></div></div></div>`
-    })
-    container.innerHTML = html
-  })
-
-  document.querySelectorAll('.specialty-header[data-action="toggle-spec"]').forEach((el) => {
-    el.addEventListener('click', () => toggleSpec(el as Element))
-  })
-  document.querySelectorAll('.svc-item-cta[data-svc]').forEach((btn) => {
-    btn.addEventListener('click', () => cot.openModal((btn as HTMLElement).dataset.svc))
-  })
+function openDeepLinkIfPresent() {
+  const targetId = typeof route.query.cotizar === 'string' ? route.query.cotizar.trim() : ''
+  if (!targetId) return
+  if (cot.catalog[targetId]) {
+    cot.openModal(targetId)
+  }
 }
 
 async function loadCatalog() {
+  catalogLoading.value = true
+  catalogError.value = ''
   try {
     const catalog = await loadServiciosCatalog()
-    renderServicios(catalog)
+    cot.catalog = catalog.cotData
+    cot.areaServices = catalog.areaServices
+    cot.catalogLoaded = true
+    categoriaServices.value = catalog.categoriaServices
+
+    const nextOpen: Record<string, boolean> = {}
+    for (const area of AREAS_META) {
+      const firstCat = Object.keys(catalog.categoriaServices[area.key] ?? {})[0]
+      if (firstCat) nextOpen[specKey(area.key, firstCat)] = true
+    }
+    openSpecs.value = nextOpen
+    openDeepLinkIfPresent()
   } catch (err) {
     console.error('[LexGeoCat] Error cargando catálogo:', err)
+    catalogError.value =
+      err instanceof Error ? err.message : 'No se pudo cargar el catálogo de servicios.'
+  } finally {
+    catalogLoading.value = false
   }
+
   try {
     const rows = await loadFactoresPrecio()
     const fp: Record<string, FactorPrecio> = {}
@@ -114,6 +234,16 @@ async function loadCatalog() {
     console.warn('[LexGeoCat] Error cargando factores_precio:', err)
   }
 }
+
+onMounted(() => {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      reveal.observe()
+    })
+  })
+  loadBlog()
+  loadCatalog()
+})
 
 onUnmounted(() => {
   reveal.disconnect()
@@ -224,111 +354,113 @@ onUnmounted(() => {
         aria-label="Navegación rápida de áreas de servicio"
       >
         <button
+          v-for="area in AREAS_META"
+          :key="area.key"
           type="button"
           class="svc-jump-btn"
-          @click="scrollToPanel('panel-derecho')"
+          @click="scrollToPanel('panel-' + area.key)"
         >
           <i
             aria-hidden="true"
-            class="fa-solid fa-scale-balanced"
-          /> Derecho
+            :class="'fa-solid ' + area.icon"
+          /> {{ area.jumpLabel }}
         </button>
-        <button
-          type="button"
-          class="svc-jump-btn"
-          @click="scrollToPanel('panel-catastro')"
+      </div>
+      <div class="svc-filter-bar">
+        <i
+          aria-hidden="true"
+          class="fa-solid fa-magnifying-glass"
+        />
+        <label
+          for="svc-filter-input"
+          class="sr-only"
+        >Filtrar servicios</label>
+        <input
+          id="svc-filter-input"
+          v-model="filterQuery"
+          type="search"
+          placeholder="Buscar servicio por nombre, área o etiqueta (ej: usucapión, GNSS, PostGIS)..."
         >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-map-location-dot"
-          /> Catastro
-        </button>
+        <span
+          v-if="!catalogLoading && !catalogError"
+          class="svc-filter-bar__count"
+        >{{ totalFilteredServicios }} {{ totalFilteredServicios === 1 ? 'servicio' : 'servicios' }}</span>
         <button
+          v-if="filterQuery"
           type="button"
-          class="svc-jump-btn"
-          @click="scrollToPanel('panel-ordenamiento')"
+          class="svc-filter-bar__clear"
+          @click="filterQuery = ''"
         >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-compass-drafting"
-          /> Ordenamiento
-        </button>
-        <button
-          type="button"
-          class="svc-jump-btn"
-          @click="scrollToPanel('panel-geografia')"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-earth-americas"
-          /> Geografía
-        </button>
-        <button
-          type="button"
-          class="svc-jump-btn"
-          @click="scrollToPanel('panel-topografia')"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-mountain"
-          /> Topografía y Geodesia
-        </button>
-        <button
-          type="button"
-          class="svc-jump-btn"
-          @click="scrollToPanel('panel-geomatica')"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-layer-group"
-          /> Geomática
-        </button>
-        <button
-          type="button"
-          class="svc-jump-btn"
-          @click="scrollToPanel('panel-software')"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid fa-code"
-          /> Software
+          Limpiar
         </button>
       </div>
     </div>
   </div>
 
-  <div id="svc-panels-container">
+  <div
+    v-if="catalogError"
+    class="c"
+  >
     <div
-      id="panel-derecho"
+      class="svc-catalog-error"
+      role="alert"
+    >
+      <i
+        aria-hidden="true"
+        class="fa-solid fa-triangle-exclamation"
+        style="font-size: 1.6rem; color: var(--err)"
+      />
+      <p>{{ catalogError }}</p>
+      <button
+        type="button"
+        class="btn btn-gold"
+        @click="loadCatalog"
+      >
+        <i
+          aria-hidden="true"
+          class="fa-solid fa-rotate-right"
+        /> Reintentar carga
+      </button>
+    </div>
+  </div>
+
+  <div
+    v-else
+    id="svc-panels-container"
+  >
+    <div
+      v-for="area in AREAS_META"
+      v-show="!filterQuery.trim() || (filteredCategoriasByArea[area.key]?.length ?? 0) > 0"
+      :id="'panel-' + area.key"
+      :key="area.key"
       class="svc-area-panel"
     >
       <div class="area-header">
         <div class="c">
           <div class="area-header-inner">
-            <div class="area-icon-lg area-derecho">
+            <div :class="['area-icon-lg', area.iconClass]">
               <i
                 aria-hidden="true"
-                class="fa-solid fa-scale-balanced"
+                :class="'fa-solid ' + area.icon"
               />
             </div>
             <div>
-              <h2>Asesoría Legal Territorial</h2>
-              <p>
-                Consultoría jurídica especializada en derechos reales, normativa territorial y
-                procesos registrales en Bolivia, con un enfoque técnico-jurídico integrado.
-              </p>
-              <div class="area-creds">
-                <span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-scale-balanced"
-                /> Derechos Reales y Normativa</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-globe"
-                /> Cobertura Nacional</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-comments"
-                /> Consulta inicial
-                  gratuita</span>
+              <h2>{{ area.title }}</h2>
+              <p>{{ area.desc }}</p>
+              <div
+                v-if="area.creds.length"
+                class="area-creds"
+              >
+                <span
+                  v-for="cred in area.creds"
+                  :key="cred.label"
+                  class="area-cred"
+                >
+                  <i
+                    aria-hidden="true"
+                    :class="credIconClass(cred.icon)"
+                  /> {{ cred.label }}
+                </span>
               </div>
             </div>
           </div>
@@ -336,269 +468,131 @@ onUnmounted(() => {
       </div>
       <div class="specialties-wrap">
         <div class="c">
-          <div id="svc-grid-derecho">
-            <p style="color: var(--text3); padding: 20px; text-align: center">
-              Cargando catálogo de servicios…
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div
-      id="panel-catastro"
-      class="svc-area-panel"
-    >
-      <div class="area-header">
-        <div class="c">
-          <div class="area-header-inner">
-            <div class="area-icon-lg area-catastro">
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-map-location-dot"
-              />
-            </div>
-            <div>
-              <h2>Gestión y Catastro Multifinalitario</h2>
-              <p>
-                Registro predial, valoración, nomenclatura y sistemas de información territorial.
-                Especialización en catastro urbano y rural de municipios bolivianos, con manejo de
-                plataformas SIG y normativa catastral vigente.
-              </p>
-              <div class="area-creds">
-                <span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-map"
-                /> Catastro Multifinalitario</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-layer-group"
-                /> SIG y Avalúo Predial</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-building"
-                /> Catastro Urbano y
-                  Rural</span>
+          <p
+            v-if="catalogLoading"
+            style="color: var(--text3); padding: 20px; text-align: center"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-spinner fa-spin"
+              style="margin-right: 6px"
+            />
+            Cargando catálogo de servicios…
+          </p>
+          <p
+            v-else-if="!(filteredCategoriasByArea[area.key]?.length)"
+            style="color: var(--text3); padding: 20px; text-align: center"
+          >
+            Próximamente servicios en esta área.
+          </p>
+          <template v-else>
+            <div
+              v-for="group in filteredCategoriasByArea[area.key]"
+              :key="group.cat"
+              class="specialty-group"
+            >
+              <button
+                type="button"
+                class="specialty-header"
+                :class="{ open: isSpecOpen(area.key, group.cat) }"
+                :aria-expanded="isSpecOpen(area.key, group.cat)"
+                @click="toggleSpecGroup(area.key, group.cat)"
+              >
+                <div class="spec-header-left">
+                  <div
+                    class="spec-icon"
+                    :style="{ color: (CAT_CONFIG[group.cat]?.color ?? 'var(--copper)') }"
+                  >
+                    <i
+                      aria-hidden="true"
+                      :class="'fa-solid ' + (CAT_CONFIG[group.cat]?.icon ?? 'fa-tag')"
+                    />
+                  </div>
+                  <div>
+                    <div class="spec-title">
+                      {{ group.cat }}
+                    </div>
+                    <div
+                      v-if="CAT_CONFIG[group.cat]?.subtitle"
+                      class="spec-subtitle"
+                    >
+                      {{ CAT_CONFIG[group.cat]?.subtitle }}
+                    </div>
+                  </div>
+                </div>
+                <div class="spec-header-right">
+                  <span class="spec-count">
+                    {{ group.items.length }} {{ group.items.length === 1 ? 'servicio' : 'servicios' }}
+                  </span>
+                  <i
+                    aria-hidden="true"
+                    class="fa-solid fa-chevron-down spec-chevron"
+                  />
+                </div>
+              </button>
+              <div
+                class="specialty-body"
+                :class="{ open: isSpecOpen(area.key, group.cat) }"
+              >
+                <div class="specialty-body-inner">
+                  <div class="services-grid">
+                    <div
+                      v-for="svc in group.items"
+                      :key="svc.v"
+                      class="svc-item"
+                    >
+                      <div
+                        v-if="svc.img_url"
+                        class="svc-item-thumb"
+                        :style="{ backgroundImage: `url(${JSON.stringify(svc.img_url)})` }"
+                      />
+                      <div class="svc-item-body">
+                        <div class="svc-item-header">
+                          <div class="svc-item-dot" />
+                          <div class="svc-item-name">
+                            {{ svc.l }}
+                          </div>
+                        </div>
+                        <p class="svc-item-desc">
+                          {{ svc.descripcion }}
+                        </p>
+                        <div
+                          v-if="svc.tags?.length"
+                          class="svc-item-tags"
+                        >
+                          <span
+                            v-for="t in svc.tags"
+                            :key="t"
+                            class="svc-item-tag"
+                          >{{ t }}</span>
+                        </div>
+                        <button
+                          type="button"
+                          class="svc-item-cta"
+                          @click="cot.openModal(svc.v)"
+                        >
+                          <i
+                            aria-hidden="true"
+                            class="fa-solid fa-calculator"
+                          /> Simular cotización
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-      <div class="specialties-wrap">
-        <div class="c">
-          <div id="svc-grid-catastro">
-            <p style="color: var(--text3); padding: 20px; text-align: center">
-              Cargando catálogo de servicios…
-            </p>
-          </div>
+          </template>
         </div>
       </div>
     </div>
+
     <div
-      id="panel-ordenamiento"
-      class="svc-area-panel"
+      v-if="!catalogLoading && filterQuery.trim() && totalFilteredServicios === 0"
+      class="c"
+      style="text-align: center; padding: 48px 20px; color: var(--text3)"
     >
-      <div class="area-header">
-        <div class="c">
-          <div class="area-header-inner">
-            <div class="area-icon-lg area-ordenamiento">
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-compass-drafting"
-              />
-            </div>
-            <div>
-              <h2>Ordenamiento Territorial</h2>
-              <p>
-                Planes de uso de suelo, zonificación, regulación municipal y asesoría técnica a
-                Gobiernos Autónomos.
-              </p>
-              <div class="area-creds">
-                <span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-file-contract"
-                /> PLOT / PDM / POT</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-building-columns"
-                /> Asesoría a
-                  GAMs</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="specialties-wrap">
-        <div class="c">
-          <div id="svc-grid-ordenamiento">
-            <p style="color: var(--text3); padding: 20px; text-align: center">
-              Cargando catálogo de servicios…
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div
-      id="panel-geografia"
-      class="svc-area-panel"
-    >
-      <div class="area-header">
-        <div class="c">
-          <div class="area-header-inner">
-            <div class="area-icon-lg area-geografia">
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-earth-americas"
-              />
-            </div>
-            <div>
-              <h2>Estudios y Análisis Geográficos</h2>
-              <p>
-                Investigación geoespacial, caracterización regional, estudios de impacto territorial
-                y análisis de vulnerabilidad ante amenazas naturales.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="specialties-wrap">
-        <div class="c">
-          <div id="svc-grid-geografia">
-            <p style="color: var(--text3); padding: 20px; text-align: center">
-              Cargando catálogo de servicios…
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div
-      id="panel-topografia"
-      class="svc-area-panel"
-    >
-      <div class="area-header">
-        <div class="c">
-          <div class="area-header-inner">
-            <div class="area-icon-lg area-topografia">
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-mountain"
-              />
-            </div>
-            <div>
-              <h2>Topografía y Geodesia Aplicada</h2>
-              <p>
-                Levantamientos de campo, control altimétrico, posicionamiento GNSS y
-                georeferenciación en el sistema SIRGAS-BOL.
-              </p>
-              <div class="area-creds">
-                <span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-satellite"
-                /> GNSS / SIRGAS-BOL</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-drafting-compass"
-                /> Estación
-                  Total</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="specialties-wrap">
-        <div class="c">
-          <div id="svc-grid-topografia">
-            <p style="color: var(--text3); padding: 20px; text-align: center">
-              Cargando catálogo de servicios…
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div
-      id="panel-geomatica"
-      class="svc-area-panel"
-    >
-      <div class="area-header">
-        <div class="c">
-          <div class="area-header-inner">
-            <div class="area-icon-lg area-geomatica">
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-layer-group"
-              />
-            </div>
-            <div>
-              <h2>Geomática y Sistemas de Información Geográfica</h2>
-              <p>
-                Implementación de infraestructuras de datos espaciales, análisis con PostGIS,
-                cartografía temática, teledetección y geoservicios OGC.
-              </p>
-              <div class="area-creds">
-                <span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-database"
-                /> PostGIS / GeoServer</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-brands fa-python"
-                /> Python / GeoPandas</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-globe"
-                /> WMS / WFS / WCS</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="specialties-wrap">
-        <div class="c">
-          <div id="svc-grid-geomatica">
-            <p style="color: var(--text3); padding: 20px; text-align: center">
-              Cargando catálogo de servicios…
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div
-      id="panel-software"
-      class="svc-area-panel"
-    >
-      <div class="area-header">
-        <div class="c">
-          <div class="area-header-inner">
-            <div class="area-icon-lg area-software">
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-code"
-              />
-            </div>
-            <div>
-              <h2>Desarrollo de Software y Aplicaciones Web</h2>
-              <p>
-                Aplicaciones web geográficas, sistemas de gestión territorial, APIs y portales
-                institucionales.
-              </p>
-              <div class="area-creds">
-                <span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-brands fa-js"
-                /> JavaScript / Python</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-solid fa-map"
-                /> Leaflet / MapLibre</span><span class="area-cred"><i
-                  aria-hidden="true"
-                  class="fa-brands fa-github"
-                /> GitHub Pages</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="specialties-wrap">
-        <div class="c">
-          <div id="svc-grid-software">
-            <p style="color: var(--text3); padding: 20px; text-align: center">
-              Cargando catálogo de servicios…
-            </p>
-          </div>
-        </div>
-      </div>
+      No se encontraron servicios que coincidan con «{{ filterQuery }}».
     </div>
   </div>
 
@@ -694,6 +688,8 @@ onUnmounted(() => {
         No se pudieron cargar los artículos.
         <a
           :href="SITE.blog.url"
+          target="_blank"
+          rel="noopener"
           style="color: var(--teal)"
         >Visita el blog</a>.
       </div>
@@ -723,6 +719,8 @@ onUnmounted(() => {
         <a
           class="btn btn-ghost"
           :href="SITE.blog.url"
+          target="_blank"
+          rel="noopener"
         ><i
           aria-hidden="true"
           class="fa-solid fa-newspaper"
@@ -743,6 +741,8 @@ onUnmounted(() => {
           <a
             class="btn btn-whatsapp"
             :href="`https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent('Hola, quiero información sobre sus servicios')}`"
+            target="_blank"
+            rel="noopener"
           ><i
             aria-hidden="true"
             class="fa-brands fa-whatsapp"

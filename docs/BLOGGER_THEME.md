@@ -36,7 +36,7 @@ Regla de oro: **se edita `scripts/blogger-template.xml` y/o `src/config/site.ts`
 |---|---|---|
 | **Posts, páginas, comentarios, etiquetas** | Panel de Blogger | No |
 | **Diseño del blog** (HTML, CSS, JS) | Repo → `scripts/blogger-template.xml` | Sí (`npm run build:blogger`) + subida manual |
-| **Datos globales** (nombre, redes, correo, WhatsApp, worker, GoatCounter) | Repo → `src/config/site.ts` | Sí (`npm run build:blogger`) + subida manual |
+| **Datos globales** (nombre, redes, correo, WhatsApp, worker D1) | Repo → `src/config/site.ts` | Sí (`pnpm run build:blogger`) + subida manual |
 
 El sitio de GitHub Pages **no copia los posts**: los lee en vivo por JSONP desde
 `https://lexgeocat17.blogspot.com/feeds/posts/default`
@@ -83,7 +83,7 @@ valores extraídos de `src/config/site.ts`:
 | `{{SOCIAL_YOUTUBE}}` | `social.youtube` |
 | `{{SOCIAL_WHATSAPP}}` | `social.whatsapp` |
 | `{{BLOG_URL}}` | `blog.url` (sin `/` final) |
-| `{{GOATCOUNTER_WORKER}}` | `worker` (sin `/` final) |
+| `{{STATS_WORKER}}` | `worker` (sin `/` final — analítica Cloudflare D1 + upload de medios) |
 | `{{ISOTIPO_URL}}` | `${url}/isotipo.webp` |
 
 > **Importante:** el extractor usa la regex `clave: 'valor'` (comillas
@@ -265,18 +265,9 @@ Al publicar en Blogger:
 
 ## 9. Analítica
 
-- El blog reporta a **GoatCounter** `lexgeocatblog.goatcounter.com`
-  (script async en el template) y a **GA4** `G-W05G6DYXCG` en el `<head>`.
-- El worker (`src/config/site.ts` → `worker`) expone
-  `…/popular?site=blog` y `…/total?site=blog`. El parámetro `site` se resuelve
-  en `scripts/worker.js`:
-  ```js
-  const ALLOWED_SITES = { main: 'lexgeocat', blog: 'lexgeocatblog' };
-  ```
-- Si cambias el subdominio de GoatCounter, actualiza `ALLOWED_SITES` en el
-  worker **y** el script de conteo del template.
-- Si cambias el dominio del worker, solo `src/config/site.ts` (`worker`) +
-  recompilar; el template lo toma del placeholder.
+- El blog reporta a la **analítica first-party de LexGeoCat (Cloudflare D1)** vía `{{STATS_WORKER}}` (`/ping`, `/public?site=blog`, `/popular?site=blog`) y a **GA4** `G-W05G6DYXCG` en el `<head>`.
+- El worker (`src/config/site.ts` → `worker`) expone `…/popular?site=blog` y `…/public?site=blog` (además de los endpoints admin `/admin/visitas`).
+- Si cambias el dominio del worker, actualiza solo `src/config/site.ts` (`worker`) + recompilar; el template lo toma del placeholder `{{STATS_WORKER}}`.
 
 ---
 
@@ -333,6 +324,6 @@ Las líneas cambian; busca estas cadenas en `scripts/blogger-template.xml`:
 | Sidebar / más leídos | `id='PopularPosts1'` |
 | Toggle de tema | `var THEME_KEY='lgc-theme';` |
 | Buscador | `var BLOG_URL='{{BLOG_URL}}';` |
-| Widget GoatCounter | `var WORKER_BASE='{{GOATCOUNTER_WORKER}}';` |
-| Fetch de populares | `{{GOATCOUNTER_WORKER}}/popular?site=blog` |
+| Widget Stats D1 | `var WORKER_BASE='{{STATS_WORKER}}';` |
+| Fetch de populares | `{{STATS_WORKER}}/popular?site=blog` |
 | GA4 | `G-W05G6DYXCG` |

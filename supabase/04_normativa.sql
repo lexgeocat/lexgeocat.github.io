@@ -26,11 +26,11 @@ select using (true);
 drop policy if exists "normativa_grupos_write_auth" on normativa_grupos;
 
 create policy "normativa_grupos_write_auth" on normativa_grupos for all to authenticated using (
-    auth.role () = 'authenticated'
+    public.is_admin()
 )
 with
     check (
-        auth.role () = 'authenticated'
+        public.is_admin()
     );
 
 -- ───────────────────────────────────────────────
@@ -62,16 +62,16 @@ alter table normativa_tipos enable row level security;
 drop policy if exists "normativa_tipos_select_public" on normativa_tipos;
 
 create policy "normativa_tipos_select_public" on normativa_tipos for
-select using (true);
+select using (activo = true or public.is_admin());
 
 drop policy if exists "normativa_tipos_write_auth" on normativa_tipos;
 
 create policy "normativa_tipos_write_auth" on normativa_tipos for all to authenticated using (
-    auth.role () = 'authenticated'
+    public.is_admin()
 )
 with
     check (
-        auth.role () = 'authenticated'
+        public.is_admin()
     );
 
 -- ───────────────────────────────────────────────
@@ -136,9 +136,10 @@ create index if not exists idx_normativa_palabras_clave on normativa using gin (
 alter table normativa enable row level security;
 
 drop policy if exists "normativa_select_all" on normativa;
+drop policy if exists "normativa_select_public" on normativa;
 
-create policy "normativa_select_all" on normativa for
-select using (true);
+create policy "normativa_select_public" on normativa for
+select using (activo = true or public.is_admin());
 
 drop policy if exists "normativa_insert_auth" on normativa;
 
@@ -146,18 +147,18 @@ create policy "normativa_insert_auth" on normativa for
 insert
     to authenticated
 with
-    check (true);
+    check (public.is_admin());
 
 drop policy if exists "normativa_update_auth" on normativa;
 
 create policy "normativa_update_auth" on normativa for
-update to authenticated using (true)
+update to authenticated using (public.is_admin())
 with
-    check (true);
+    check (public.is_admin());
 
 drop policy if exists "normativa_delete_auth" on normativa;
 
-create policy "normativa_delete_auth" on normativa for delete to authenticated using (true);
+create policy "normativa_delete_auth" on normativa for delete to authenticated using (public.is_admin());
 
 -- ═══════════════════════════════════════════════════════════════
 -- Storage: bucket normativa-pdfs
@@ -182,15 +183,15 @@ create policy "normativa-pdfs_insert_auth" on storage.objects for
 insert
     to authenticated
 with
-    check (bucket_id = 'normativa-pdfs');
+    check (bucket_id = 'normativa-pdfs' and public.is_admin());
 
 drop policy if exists "normativa-pdfs_update_auth" on storage.objects;
 
 create policy "normativa-pdfs_update_auth" on storage.objects for
-update to authenticated using (bucket_id = 'normativa-pdfs')
+update to authenticated using (bucket_id = 'normativa-pdfs' and public.is_admin())
 with
-    check (bucket_id = 'normativa-pdfs');
+    check (bucket_id = 'normativa-pdfs' and public.is_admin());
 
 drop policy if exists "normativa-pdfs_delete_auth" on storage.objects;
 
-create policy "normativa-pdfs_delete_auth" on storage.objects for delete to authenticated using (bucket_id = 'normativa-pdfs');
+create policy "normativa-pdfs_delete_auth" on storage.objects for delete to authenticated using (bucket_id = 'normativa-pdfs' and public.is_admin());

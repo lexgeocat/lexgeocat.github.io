@@ -1,4 +1,4 @@
-import { getSupabase } from '../../lib/supabase/client'
+import { getAdminAccessToken } from './authToken'
 import { SITE } from '../../config/site'
 
 /** Tamaño máximo permitido para imágenes de portada (8 MB). */
@@ -28,9 +28,7 @@ export async function uploadAdminImage(
   file: File,
   destino: ImageDestino,
 ): Promise<UploadImageResult> {
-  const { data: sessionData } = await getSupabase().auth.getSession()
-  const token = sessionData.session?.access_token
-  if (!token) throw new Error('Sesión expirada. Vuelve a iniciar sesión.')
+  const token = await getAdminAccessToken()
 
   const fd = new FormData()
   fd.append('file', file)

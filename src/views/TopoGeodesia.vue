@@ -9,8 +9,8 @@ const topic = getTopic('topogeodesia')!
     <template #intro>
       <p>
         La topografía y la geodesia son la base técnica de toda obra civil, catastral y de
-        ordenamiento territorial. En LexGeoCat integro ambas disciplinas para entregar mediciones
-        confiables, planos precisos y georeferenciación alineada con los estándares del IGM Bolivia
+        ordenamiento territorial. En LexGeoCat integramos ambas disciplinas para entregar mediciones
+        confiables, planos precisos y georreferenciación alineada con los estándares del IGM Bolivia
         y SIRGAS.
       </p>
     </template>

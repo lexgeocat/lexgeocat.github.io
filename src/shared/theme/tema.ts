@@ -743,10 +743,6 @@ export function aplicarTemaAlDocumento(cfg: ConfigTema): void {
     st.setProperty('--texto', d.texto)
     st.setProperty('--texto-2', d.texto2)
     st.setProperty('--texto-3', d.texto3)
-    st.setProperty('--ed-desk', d.desk)
-    st.setProperty('--regla-zona', d.reglaZona)
-    st.setProperty('--regla-papel', d.reglaPapel)
-    st.setProperty('--pg-hoja', '#ffffff')
 
     st.setProperty('--primario', p.primarioOscuro)
     st.setProperty('--primario-h', p.primarioHOscuro)
@@ -863,10 +859,6 @@ export function aplicarTemaAlDocumento(cfg: ConfigTema): void {
     st.setProperty('--texto', l.texto)
     st.setProperty('--texto-2', l.texto2)
     st.setProperty('--texto-3', l.texto3)
-    st.setProperty('--ed-desk', l.desk)
-    st.setProperty('--regla-zona', l.reglaZona)
-    st.setProperty('--regla-papel', l.reglaPapel)
-    st.setProperty('--pg-hoja', '#ffffff')
 
     st.setProperty('--primario', p.primario)
     st.setProperty('--primario-h', p.primarioH)

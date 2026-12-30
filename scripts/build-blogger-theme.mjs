@@ -17,11 +17,12 @@ const TEMPLATE_PATH = path.join(__dirname, 'blogger-template.xml')
 const DIST_OUT = path.join(ROOT, 'dist', 'blogspot.xml')
 const PARENT_OUT = path.resolve(ROOT, '..', 'blogspot.xml')
 
-function extractTsValue(source, key, scope) {
+function extractTsValue(source, key, scope, optional = false) {
   const block = scope ?? source
   const re = new RegExp(`\\b${key}\\s*:\\s*'([^']*)'`)
   const m = block.match(re)
   if (!m) {
+    if (optional) return ''
     throw new Error(`No se pudo extraer "${key}" desde src/config/site.ts`)
   }
   return m[1]
@@ -52,7 +53,7 @@ function readSiteConfig() {
     SITE_LOCATION: extractTsValue(src, 'location'),
     SITE_FOUNDER: extractTsValue(src, 'founder'),
     SOCIAL_FACEBOOK: extractTsValue(src, 'facebook', socialBlock),
-    SOCIAL_LINKEDIN: extractTsValue(src, 'linkedin', socialBlock),
+    SOCIAL_LINKEDIN: extractTsValue(src, 'linkedin', socialBlock, true),
     SOCIAL_YOUTUBE: extractTsValue(src, 'youtube', socialBlock),
     SOCIAL_WHATSAPP: extractTsValue(src, 'whatsapp', socialBlock),
     BLOG_URL: extractTsValue(src, 'url', blogBlock).replace(/\/+$/, ''),
@@ -101,6 +102,19 @@ function validateBloggerXml(xml) {
   for (const check of forbiddenOutsideCdata) {
     if (check.re.test(stripped) || check.re.test(xml.replace(/\/p\/geomantica/g, ''))) {
       errors.push(`Contenido obsoleto detectado: ${check.label}`)
+    }
+  }
+
+  // Verificar que todos los enlaces internos /pages/*.html existan en src/routes.meta.ts
+  const routesMetaPath = path.join(ROOT, 'src', 'routes.meta.ts')
+  if (fs.existsSync(routesMetaPath)) {
+    const routesMetaSrc = fs.readFileSync(routesMetaPath, 'utf8')
+    const validPaths = new Set([...routesMetaSrc.matchAll(/path:\s*'(\/pages\/[^']+\.html)'/g)].map((x) => x[1]))
+    const usedPaths = new Set([...stripped.matchAll(/\/pages\/[a-z0-9-]+\.html/gi)].map((x) => x[0]))
+    for (const p of usedPaths) {
+      if (!validPaths.has(p)) {
+        errors.push(`Enlace interno inválido en Blogger template (404): ${p}`)
+      }
     }
   }
 

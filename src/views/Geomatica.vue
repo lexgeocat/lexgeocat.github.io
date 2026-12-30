@@ -9,7 +9,7 @@ const topic = getTopic('geomatica')!
     <template #intro>
       <p>
         La geomática integra la ciencia, la tecnología y la información para la gestión del
-        territorio. En LexGeoCat desarrollo soluciones SIG con herramientas de código abierto (QGIS,
+        territorio. En LexGeoCat desarrollamos soluciones SIG con herramientas de código abierto (QGIS,
         PostGIS, GeoServer) y estándares internacionales (OGC, ISO 19100).
       </p>
     </template>

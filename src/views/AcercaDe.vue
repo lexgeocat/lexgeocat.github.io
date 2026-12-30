@@ -9,10 +9,16 @@ import logoRpa from '../assets/img/logo-rpa.jpg'
 const reveal = useReveal()
 const selectedSpecialty = ref<TeamSpecialtyKey | 'all'>('all')
 
+const publishedMembers = computed(() =>
+  TEAM_BY_SPECIALTY.filter(
+    (m) => m.name && !m.name.toLowerCase().includes('próxima incorporación'),
+  ),
+)
+
 const filteredProfessionals = computed(() =>
   selectedSpecialty.value === 'all'
-    ? TEAM_BY_SPECIALTY
-    : TEAM_BY_SPECIALTY.filter((member) => member.specialtyKey === selectedSpecialty.value),
+    ? publishedMembers.value
+    : publishedMembers.value.filter((member) => member.specialtyKey === selectedSpecialty.value),
 )
 
 onMounted(() => {
@@ -193,75 +199,111 @@ onUnmounted(() => {
         </p>
       </div>
 
-      <div
-        class="team-filters"
-        role="tablist"
-        aria-label="Filtrar profesionales por especialidad"
-      >
-        <button
-          type="button"
-          class="team-filter-btn"
-          :class="{ 'is-active': selectedSpecialty === 'all' }"
-          @click="selectedSpecialty = 'all'"
-        >
-          Todas ({{ TEAM_BY_SPECIALTY.length }})
-        </button>
-        <button
-          v-for="item in TEAM_BY_SPECIALTY"
-          :key="item.id"
-          type="button"
-          class="team-filter-btn"
-          :class="{ 'is-active': selectedSpecialty === item.specialtyKey }"
-          @click="selectedSpecialty = item.specialtyKey"
-        >
-          <i
-            aria-hidden="true"
-            class="fa-solid"
-            :class="item.icon"
-          />
-          {{ item.specialtyLabel }}
-        </button>
-      </div>
-
-      <div class="team-profiles-grid">
+      <template v-if="publishedMembers.length">
         <div
-          v-for="member in filteredProfessionals"
-          :key="member.id"
-          class="team-profile"
-          :class="member.specialtyClass"
+          class="team-filters"
+          role="tablist"
+          aria-label="Filtrar profesionales por especialidad"
         >
-          <div class="team-profile-photo">
-            <img
-              v-if="member.photo"
-              :src="member.photo"
-              :alt="`${member.name} — ${member.specialtyLabel}`"
-              loading="lazy"
-            >
-            <div
-              v-else
-              class="team-profile-fallback"
-            >
-              <i
-                aria-hidden="true"
-                class="fa-solid fa-user"
-              />
-            </div>
-          </div>
-          <router-link
-            :to="member.specialtyRoute"
-            class="team-profile-spec"
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="selectedSpecialty === 'all'"
+            class="team-filter-btn"
+            :class="{ 'is-active': selectedSpecialty === 'all' }"
+            @click="selectedSpecialty = 'all'"
+          >
+            Todas ({{ publishedMembers.length }})
+          </button>
+          <button
+            v-for="item in publishedMembers"
+            :key="item.id"
+            type="button"
+            role="tab"
+            :aria-selected="selectedSpecialty === item.specialtyKey"
+            class="team-filter-btn"
+            :class="{ 'is-active': selectedSpecialty === item.specialtyKey }"
+            @click="selectedSpecialty = item.specialtyKey"
           >
             <i
               aria-hidden="true"
               class="fa-solid"
-              :class="member.icon"
+              :class="item.icon"
             />
-            {{ member.specialtyLabel }}
-          </router-link>
-          <p class="team-profile-name">
-            {{ member.name }}
-          </p>
+            {{ item.specialtyLabel }}
+          </button>
         </div>
+
+        <div class="team-profiles-grid">
+          <div
+            v-for="member in filteredProfessionals"
+            :key="member.id"
+            class="team-profile"
+            :class="member.specialtyClass"
+          >
+            <div class="team-profile-photo">
+              <img
+                v-if="member.photo"
+                :src="member.photo"
+                :alt="`${member.name} — ${member.specialtyLabel}`"
+                loading="lazy"
+              >
+              <div
+                v-else
+                class="team-profile-fallback"
+              >
+                <i
+                  aria-hidden="true"
+                  class="fa-solid fa-user"
+                />
+              </div>
+            </div>
+            <router-link
+              :to="member.specialtyRoute"
+              class="team-profile-spec"
+            >
+              <i
+                aria-hidden="true"
+                class="fa-solid"
+                :class="member.icon"
+              />
+              {{ member.specialtyLabel }}
+            </router-link>
+            <p class="team-profile-name">
+              {{ member.name }}
+            </p>
+          </div>
+        </div>
+      </template>
+      <div
+        v-else
+        class="mv-card"
+        style="max-width: 720px; margin: 0 auto; text-align: center"
+      >
+        <div
+          class="mv-icon"
+          style="margin: 0 auto 14px"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-handshake"
+          />
+        </div>
+        <h3>Red de Colaboradores Especialistas</h3>
+        <p style="margin-bottom: 18px">
+          Trabajamos de manera articulada con abogados, topógrafos, geomáticos, planificadores e
+          ingenieros de software según la escala de cada proyecto en Bolivia. ¿Deseas colaborar o
+          formar parte de nuestra red profesional?
+        </p>
+        <router-link
+          to="/pages/contacto.html"
+          class="btn btn-gold"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-envelope"
+          /> Postular o colaborar
+        </router-link>
       </div>
     </div>
   </section>

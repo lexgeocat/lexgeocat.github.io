@@ -8,7 +8,7 @@ export async function fetchFactoresPrecioActivos(): Promise<FactorPrecio[]> {
     .eq('activo', true)
 
   if (error) throw new Error(`[factores_precio] ${error.message}`)
-  return (data ?? []) as FactorPrecio[]
+  return data ?? []
 }
 
 export async function fetchFactoresPrecioAdmin(): Promise<FactorPrecio[]> {
@@ -18,7 +18,7 @@ export async function fetchFactoresPrecioAdmin(): Promise<FactorPrecio[]> {
     .order('id', { ascending: true })
 
   if (error) throw new Error(`[factores_precio] ${error.message}`)
-  return (data ?? []) as FactorPrecio[]
+  return data ?? []
 }
 
 export interface FactorUpsert {
@@ -30,9 +30,7 @@ export interface FactorUpsert {
 }
 
 export async function upsertFactor(payload: FactorUpsert): Promise<void> {
-  const { error } = await getSupabase()
-    .from('factores_precio')
-    .upsert(payload as never)
+  const { error } = await getSupabase().from('factores_precio').upsert(payload)
   if (error) throw new Error(`[factores_precio] ${error.message}`)
 }
 
@@ -42,9 +40,6 @@ export async function deleteFactor(id: string): Promise<void> {
 }
 
 export async function toggleFactorActivo(id: string, activo: boolean): Promise<void> {
-  const { error } = await getSupabase()
-    .from('factores_precio')
-    .update({ activo } as never)
-    .eq('id', id)
+  const { error } = await getSupabase().from('factores_precio').update({ activo }).eq('id', id)
   if (error) throw new Error(`[factores_precio] ${error.message}`)
 }

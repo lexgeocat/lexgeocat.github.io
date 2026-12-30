@@ -6,11 +6,23 @@
         <p>Biblioteca jurídica visible en el sitio público.</p>
       </div>
       <div class="admin-page-head__actions">
+        <button
+          type="button"
+          class="admin-btn admin-btn--outline admin-btn--sm"
+          @click="taxonomiaModalOpen = true"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-sitemap"
+          />
+          Taxonomías
+        </button>
         <a
           href="/pages/normativa.html"
           target="_blank"
           rel="noopener"
           class="admin-btn admin-btn--outline admin-btn--icon"
+          aria-label="Ver página de Normativa"
           data-tooltip="Ver página de Normativa"
         >
           <i
@@ -19,6 +31,7 @@
           />
         </a>
         <button
+          type="button"
           class="admin-btn"
           @click="openCreate"
         >
@@ -33,6 +46,7 @@
     <p
       v-if="error"
       class="admin-error"
+      role="alert"
     >
       <i
         aria-hidden="true"
@@ -40,13 +54,18 @@
       /> {{ error }}
     </p>
 
-    <div
-      class="admin-card"
-      style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"
-    >
+    <div class="admin-card norm-filter-bar">
+      <input
+        v-model="searchQuery"
+        type="search"
+        class="admin-filter-search"
+        aria-label="Buscar normativa por título, número o palabras clave"
+        placeholder="Buscar por título, número o palabras clave…"
+      >
       <select
         v-model="filterGrupoId"
         class="admin-filter-select"
+        aria-label="Filtrar por grupo"
         @change="onGrupoChange"
       >
         <option value="">
@@ -63,6 +82,7 @@
       <select
         v-model="filterTipoId"
         class="admin-filter-select"
+        aria-label="Filtrar por tipo"
       >
         <option value="">
           Todos los tipos
@@ -78,6 +98,7 @@
       <select
         v-model="filterEstado"
         class="admin-filter-select"
+        aria-label="Filtrar por estado"
       >
         <option value="">
           Todos los estados
@@ -90,7 +111,7 @@
           {{ lb }}
         </option>
       </select>
-      <span class="admin-count">{{ filtered.length }} de {{ normas.length }}</span>
+      <span class="admin-count">{{ filteredRows.length }} de {{ normas.length }}</span>
     </div>
 
     <div
@@ -106,7 +127,7 @@
     <div
       v-else
       class="admin-card"
-      style="padding:0"
+      style="padding: 0"
     >
       <div class="admin-table-wrap">
         <table class="admin-table">
@@ -126,19 +147,29 @@
               v-for="row in filteredRows"
               :key="row.n.id"
             >
-              <td><strong>{{ row.n.titulo }}</strong></td>
+              <td>
+                <strong>{{ row.n.titulo }}</strong>
+                <div
+                  v-if="row.n.numero_norma"
+                  class="norm-sub"
+                >
+                  {{ row.n.numero_norma }}
+                </div>
+              </td>
               <td>
                 <span
                   v-if="row.numeral"
                   class="admin-hint"
-                  style="margin-right:6px"
+                  style="margin-right: 6px; display: inline"
                 >
                   {{ row.numeral }}
                 </span>
                 {{ row.tipoNombre }}
               </td>
               <td>
-                <span :class="'admin-badge ' + estadoBadgeClass(row.n.estado)">{{ ESTADO_LABELS[row.n.estado] || row.n.estado }}</span>
+                <span :class="'admin-badge ' + estadoBadgeClass(row.n.estado)">
+                  {{ ESTADO_LABELS[row.n.estado] || row.n.estado }}
+                </span>
               </td>
               <td>{{ formatDate(row.n.fecha_publicacion) }}</td>
               <td>
@@ -156,18 +187,27 @@
                 </a>
                 <span
                   v-else
-                  style="color:var(--text3);font-size:0.78rem"
+                  style="color: var(--text3); font-size: 0.78rem"
                 >Sin PDF</span>
               </td>
               <td>
-                <span :class="['admin-badge', row.n.activo ? 'admin-badge--on' : 'admin-badge--off']">
+                <button
+                  type="button"
+                  :class="['admin-badge', 'badge-btn', row.n.activo ? 'admin-badge--on' : 'admin-badge--off']"
+                  :aria-label="row.n.activo ? 'Ocultar norma' : 'Publicar norma'"
+                  :title="row.n.activo ? 'Clic para ocultar' : 'Clic para publicar'"
+                  @click="onToggleActivo(row.n)"
+                >
                   {{ row.n.activo ? 'Sí' : 'No' }}
-                </span>
+                </button>
               </td>
               <td>
-                <div style="display:flex;gap:6px;justify-content:flex-end">
+                <div style="display: flex; gap: 6px; justify-content: flex-end">
                   <button
+                    type="button"
                     class="admin-btn admin-btn--sm admin-btn--ghost"
+                    aria-label="Editar norma"
+                    title="Editar"
                     @click="openEdit(row.n)"
                   >
                     <i
@@ -176,8 +216,11 @@
                     />
                   </button>
                   <button
+                    type="button"
                     class="admin-btn admin-btn--sm admin-btn--danger"
-                    @click="askDelete(row.n)"
+                    aria-label="Eliminar norma"
+                    title="Eliminar"
+                    @click="confirmDelete(row.n)"
                   >
                     <i
                       aria-hidden="true"
@@ -187,7 +230,7 @@
                 </div>
               </td>
             </tr>
-            <tr v-if="!filtered.length">
+            <tr v-if="!filteredRows.length">
               <td
                 colspan="7"
                 class="admin-empty"
@@ -195,7 +238,7 @@
                 <i
                   aria-hidden="true"
                   class="fa-solid fa-inbox"
-                /> Sin registros para este filtro
+                /> Sin normas para este filtro
               </td>
             </tr>
           </tbody>
@@ -203,17 +246,24 @@
       </div>
     </div>
 
-    <!-- Modal crear/editar -->
     <div
       v-if="modalOpen"
       class="admin-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="editing ? 'Editar norma' : 'Nueva norma'"
       @click.self="closeModal"
     >
-      <div class="admin-modal">
+      <div
+        ref="modalRef"
+        class="admin-modal"
+      >
         <div class="admin-modal-head">
           <h3>{{ editing ? 'Editar norma' : 'Nueva norma' }}</h3>
           <button
+            type="button"
             class="admin-btn admin-btn--sm admin-btn--ghost"
+            aria-label="Cerrar modal"
             @click="closeModal"
           >
             <i
@@ -226,6 +276,7 @@
           <p
             v-if="formError"
             class="admin-error"
+            role="alert"
           >
             <i
               aria-hidden="true"
@@ -237,15 +288,16 @@
             @submit.prevent="save"
           >
             <label>
-              Título
+              Título *
               <input
                 v-model="form.titulo"
                 required
+                placeholder="Ej: Ley N° 247 de Regularización del Derecho Propietario"
               >
             </label>
             <div class="admin-form-row">
               <label>
-                Tipo de norma (clasificación jerárquica)
+                Tipo de norma *
                 <select
                   v-model="form.tipo_id"
                   required
@@ -254,22 +306,22 @@
                     — Selecciona un tipo —
                   </option>
                   <optgroup
-                    v-for="grupo in taxonomia.grupos.value"
-                    :key="grupo.id"
-                    :label="grupo.numeral + '. ' + grupo.nombre"
+                    v-for="g in taxonomia.grupos.value"
+                    :key="g.id"
+                    :label="`${g.numeral}. ${g.nombre}`"
                   >
                     <option
-                      v-for="tipo in taxonomia.tiposPorGrupo.value[grupo.id] || []"
-                      :key="tipo.id"
-                      :value="tipo.id"
+                      v-for="t in (taxonomia.tiposPorGrupo.value[g.id] || [])"
+                      :key="t.id"
+                      :value="t.id"
                     >
-                      {{ tipo.numero }}. {{ tipo.nombre }}
+                      {{ t.numero }}. {{ t.nombre }}
                     </option>
                   </optgroup>
                 </select>
               </label>
               <label>
-                Estado
+                Estado *
                 <select
                   v-model="form.estado"
                   required
@@ -278,7 +330,9 @@
                     v-for="(lb, v) in ESTADO_LABELS"
                     :key="v"
                     :value="v"
-                  >{{ lb }}</option>
+                  >
+                    {{ lb }}
+                  </option>
                 </select>
               </label>
             </div>
@@ -287,9 +341,18 @@
                 Número de norma
                 <input
                   v-model="form.numero_norma"
-                  placeholder="ej: Ley 482"
+                  placeholder="Ej: Ley N° 247"
                 >
               </label>
+              <label>
+                Palabras clave (separadas por coma)
+                <input
+                  v-model="keywordsInput"
+                  placeholder="propiedad, catastro, urbano"
+                >
+              </label>
+            </div>
+            <div class="admin-form-row">
               <label>
                 Fecha de promulgación
                 <input
@@ -297,245 +360,116 @@
                   type="date"
                 >
               </label>
-            </div>
-            <label>
-              Fecha de publicación
-              <input
-                v-model="form.fecha_publicacion"
-                type="date"
-              >
-              <span
-                v-if="dateError"
-                class="admin-hint"
-                style="color: var(--copper); margin-top: 4px"
-              >
-                <i
-                  aria-hidden="true"
-                  class="fa-solid fa-triangle-exclamation"
-                /> {{ dateError }}
-              </span>
-            </label>
-            <label>
-              Resumen
-              <textarea v-model="form.resumen" />
-            </label>
-            <label>
-              Palabras clave (separadas por coma)
-              <input
-                v-model="keywordsInput"
-                placeholder="ej: catastro, registro predial"
-              >
-            </label>
-            <label>
-              Imagen de portada
-              <input
-                id="normativa-imagen-input"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                @change="onImagenSelect"
-              >
-              <span
-                v-if="imgError"
-                class="admin-hint"
-                style="color:#c0392b"
-              >
-                <i
-                  aria-hidden="true"
-                  class="fa-solid fa-triangle-exclamation"
-                /> {{ imgError }}
-              </span>
-            </label>
-
-            <!-- ── Bloque unificado de imagen: una sola fuente de verdad (imageState) ── -->
-            <div
-              class="admin-img-row"
-              :class="{ 'admin-img-row--error': !!imgError }"
-            >
-              <!-- Preview local del archivo recién seleccionado -->
-              <template v-if="imageState.kind === 'preview'">
-                <img
-                  :src="imageState.url"
-                  alt="Previsualización"
-                  class="admin-img-preview"
+              <label>
+                Fecha de publicación
+                <input
+                  v-model="form.fecha_publicacion"
+                  type="date"
                 >
-                <div class="admin-img-info">
-                  <span class="admin-hint">
-                    <i
-                      aria-hidden="true"
-                      class="fa-solid fa-image"
-                    /> {{ imageState.name }}
-                  </span>
-                  <button
-                    type="button"
-                    class="admin-link-btn"
-                    @click="removeImagen"
-                  >
-                    Quitar selección
-                  </button>
-                </div>
-              </template>
-
-              <!-- Subiendo al Worker -->
-              <template v-else-if="imageState.kind === 'uploading'">
-                <div class="admin-img-preview admin-img-preview--placeholder">
-                  <i
-                    aria-hidden="true"
-                    class="fa-solid fa-image"
-                  />
-                </div>
-                <div class="admin-img-info">
-                  <span class="admin-hint">
-                    <i
-                      aria-hidden="true"
-                      class="fa-solid fa-cloud-arrow-up"
-                    /> Subiendo {{ imageState.name }}…
-                  </span>
-                  <div class="admin-progress-bar">
-                    <div class="admin-progress-bar__fill" />
-                  </div>
-                </div>
-              </template>
-
-              <!-- Imagen pendiente: subida OK, aún no visible al público -->
-              <template v-else-if="imageState.kind === 'pending'">
-                <div class="admin-img-preview admin-img-preview--placeholder">
-                  <i
-                    aria-hidden="true"
-                    class="fa-solid fa-image"
-                  />
-                </div>
-                <div class="admin-img-info">
-                  <span class="admin-hint">
-                    <i
-                      aria-hidden="true"
-                      class="fa-solid fa-circle-check"
-                      style="color: var(--color-success)"
-                    />
-                    Imagen recibida: <code>{{ imageState.filename }}</code>
-                  </span>
-                  <span
-                    v-if="!resolveNormativaImageUrl(imageState.filename)"
-                    class="admin-hint"
-                    style="color: var(--copper)"
-                  >
-                    <i
-                      aria-hidden="true"
-                      class="fa-solid fa-clock"
-                    />
-                    Procesándose — visible tras el próximo despliegue (2-5 min).
-                  </span>
-                  <button
-                    type="button"
-                    class="admin-link-btn"
-                    @click="removeImagen"
-                  >
-                    Quitar imagen
-                  </button>
-                </div>
-              </template>
-
-              <!-- Imagen ya guardada en BD -->
-              <template v-else-if="imageState.kind === 'current'">
-                <div class="admin-img-preview admin-img-preview--placeholder">
-                  <i
-                    aria-hidden="true"
-                    class="fa-solid fa-image"
-                  />
-                </div>
-                <div class="admin-img-info">
-                  <span class="admin-hint">
-                    <i
-                      aria-hidden="true"
-                      class="fa-solid fa-circle-check"
-                      style="color: var(--color-success)"
-                    />
-                    Imagen guardada:
-                    <code>{{ imageState.url }}</code>
-                  </span>
-                  <span
-                    v-if="!resolveNormativaImageUrl(imageState.url)"
-                    class="admin-hint"
-                    style="color: var(--copper)"
-                  >
-                    <i
-                      aria-hidden="true"
-                      class="fa-solid fa-clock"
-                    />
-                    Aún procesándose — visible tras el próximo despliegue.
-                  </span>
-                  <button
-                    type="button"
-                    class="admin-link-btn"
-                    @click="removeImagen"
-                  >
-                    Quitar imagen
-                  </button>
-                </div>
-              </template>
-
-              <!-- Marcada para eliminar al guardar -->
-              <template v-else-if="imageState.kind === 'marked-removed'">
-                <div class="admin-img-preview admin-img-preview--placeholder">
-                  <i
-                    aria-hidden="true"
-                    class="fa-solid fa-ban"
-                    style="opacity: 0.5"
-                  />
-                </div>
-                <div class="admin-img-info">
-                  <span
-                    class="admin-hint"
-                    style="color: var(--copper)"
-                  >
-                    <i
-                      aria-hidden="true"
-                      class="fa-solid fa-triangle-exclamation"
-                    />
-                    La imagen será eliminada al guardar. Puedes
-                    <button
-                      type="button"
-                      class="admin-link-btn"
-                      @click="undoRemoveImagen"
-                    >
-                      deshacer
-                    </button>.
-                  </span>
-                </div>
-              </template>
+              </label>
             </div>
-
-            <label>
-              Archivo PDF
-              <input
-                type="file"
-                accept="application/pdf"
-                @change="onFileSelect"
-              >
-            </label>
             <p
-              v-if="form.archivo_nombre"
-              class="admin-hint"
+              v-if="dateError"
+              class="admin-error"
+              style="margin-bottom: 0"
             >
               <i
                 aria-hidden="true"
-                class="fa-solid fa-file-pdf"
-              /> Actual: {{ form.archivo_nombre }}
-              <button
-                type="button"
-                class="admin-link-btn"
-                @click="removeCurrentFile"
-              >
-                Quitar
-              </button>
+                class="fa-solid fa-triangle-exclamation"
+              /> {{ dateError }}
             </p>
-            <label style="flex-direction:row;align-items:center;gap:8px">
+            <label>
+              Resumen
+              <textarea
+                v-model="form.resumen"
+                placeholder="Breve síntesis del objeto de la norma…"
+              />
+            </label>
+
+            <div>
+              <span class="field-lbl">Documento PDF (Supabase Storage)</span>
+              <div class="pdf-box">
+                <template v-if="pendingFile">
+                  <span class="admin-hint">
+                    <i
+                      aria-hidden="true"
+                      class="fa-solid fa-file-pdf"
+                    />
+                    Nuevo archivo listo para subir al guardar: <strong>{{ pendingFile.name }}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    class="admin-link-btn"
+                    @click="clearPendingFile"
+                  >
+                    Quitar selección
+                  </button>
+                </template>
+                <template v-else-if="form.archivo_url && !pdfMarkedRemoved">
+                  <a
+                    :href="form.archivo_url"
+                    target="_blank"
+                    rel="noopener"
+                    class="admin-link"
+                  >
+                    <i
+                      aria-hidden="true"
+                      class="fa-solid fa-file-pdf"
+                    />
+                    {{ form.archivo_nombre || 'Ver PDF actual' }}
+                  </a>
+                  <button
+                    type="button"
+                    class="admin-link-btn"
+                    @click="markPdfRemoved"
+                  >
+                    Quitar (al guardar)
+                  </button>
+                </template>
+                <template v-else-if="pdfMarkedRemoved">
+                  <span
+                    class="admin-hint"
+                    style="color: var(--adv)"
+                  >
+                    El PDF actual se eliminará al guardar.
+                    <button
+                      type="button"
+                      class="admin-link-btn"
+                      @click="pdfMarkedRemoved = false"
+                    >
+                      Deshacer
+                    </button>
+                  </span>
+                </template>
+                <input
+                  ref="pdfInputRef"
+                  type="file"
+                  accept="application/pdf"
+                  style="margin-top: 6px"
+                  @change="onPdfSelect"
+                >
+              </div>
+            </div>
+
+            <div>
+              <span class="field-lbl">Imagen de portada</span>
+              <AdminImageUploader
+                v-model="form.imagen_url"
+                destino="normativa"
+                :resolve-local="resolveNormativaImageUrl"
+                label="PNG, JPEG o WebP · Máx. 8 MB."
+              />
+            </div>
+
+            <label style="flex-direction: row; align-items: center; gap: 8px">
               <input
                 v-model="form.activo"
                 type="checkbox"
-                style="width:auto"
+                style="width: auto"
               >
               Activo (visible públicamente)
             </label>
+
             <div class="admin-modal-actions">
               <button
                 type="button"
@@ -547,7 +481,7 @@
               <button
                 type="submit"
                 class="admin-btn"
-                :disabled="saving || !!dateError"
+                :disabled="saving"
               >
                 <i
                   v-if="saving"
@@ -562,122 +496,87 @@
       </div>
     </div>
 
-    <!-- E. Modal de confirmación de borrado (reemplaza window.confirm) -->
-    <div
-      v-if="confirmDeleteItem"
-      class="admin-modal-overlay"
-      @click.self="confirmDeleteItem = null"
-    >
-      <div class="admin-modal admin-modal--sm">
-        <div class="admin-modal-head">
-          <h3>Eliminar norma</h3>
-        </div>
-        <div class="admin-modal-body">
-          <p>¿Eliminar <strong>{{ confirmDeleteItem.titulo }}</strong>?</p>
-          <p
-            v-if="confirmDeleteItem.archivo_nombre"
-            class="admin-hint"
-          >
-            <i
-              aria-hidden="true"
-              class="fa-solid fa-file-pdf"
-            /> También se borrará el PDF asociado.
-          </p>
-          <div class="admin-modal-actions">
-            <button
-              type="button"
-              class="admin-btn admin-btn--ghost"
-              @click="confirmDeleteItem = null"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              class="admin-btn admin-btn--danger"
-              :disabled="deleting"
-              @click="doDelete"
-            >
-              <i
-                v-if="deleting"
-                aria-hidden="true"
-                class="fa-solid fa-spinner fa-spin"
-              />
-              {{ deleting ? 'Eliminando…' : 'Eliminar' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div
-      v-if="toast"
-      :class="['admin-toast', { error: toast.type === 'error' }]"
-    >
-      <i
-        aria-hidden="true"
-        :class="'fa-solid ' + (toast.type === 'error' ? 'fa-circle-xmark' : 'fa-circle-check')"
-      />
-      {{ toast.msg }}
-    </div>
+    <NormativaTaxonomiaModal
+      :open="taxonomiaModalOpen"
+      @close="taxonomiaModalOpen = false"
+      @changed="taxonomia.load()"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  fetchNormativaAdmin,
-  upsertNormativa,
   deleteNormativa,
-  uploadNormativaPdf,
+  fetchNormativaAdmin,
   removeNormativaPdf,
+  toggleNormativaActivo,
+  uploadNormativaPdf,
+  upsertNormativa,
 } from '../../lib/queries'
-import {
-  ESTADO_LABELS,
-  formatDate,
-} from '../../features/normativa/useNormativa'
+import { ESTADO_LABELS, formatDate, normalize } from '../../features/normativa/useNormativa'
 import { useNormativaTaxonomia } from '../../features/normativa/useNormativaTaxonomia'
-import type { Normativa, NormativaTipo } from '../../types/supabase'
 import { resolveNormativaImageUrl } from '../../lib/normativaImage'
-import {
-  MAX_IMAGE_BYTES,
-  ALLOWED_IMAGE_TYPES,
-  uploadAdminImage,
-} from '../shared/imageUpload'
+import type { Normativa } from '../../types/supabase'
+import AdminImageUploader from '../components/AdminImageUploader.vue'
+import NormativaTaxonomiaModal from '../components/NormativaTaxonomiaModal.vue'
+import { useAdminToast } from '../composables/useAdminToast'
+import { useConfirmDialog } from '../composables/useConfirmDialog'
+import { useFocusTrap } from '../../shared/composables/useFocusTrap'
+
+const { showToast } = useAdminToast()
+const { askConfirm } = useConfirmDialog()
+const taxonomia = useNormativaTaxonomia()
 
 const normas = ref<Normativa[]>([])
 const loading = ref(true)
 const error = ref('')
+const searchQuery = ref('')
 const filterGrupoId = ref('')
 const filterTipoId = ref('')
 const filterEstado = ref('')
+const taxonomiaModalOpen = ref(false)
 
 const modalOpen = ref(false)
+const modalRef = ref<HTMLElement | null>(null)
+const trap = useFocusTrap(modalRef)
 const editing = ref<Normativa | null>(null)
 const saving = ref(false)
 const formError = ref('')
-const imgError = ref('')
 const keywordsInput = ref('')
+
+const pdfInputRef = ref<HTMLInputElement | null>(null)
 const pendingFile = ref<File | null>(null)
-const toast = ref<{ msg: string; type: 'ok' | 'error' } | null>(null)
+const pdfMarkedRemoved = ref(false)
 
-const taxonomia = useNormativaTaxonomia()
-
-const filteredTipos = computed<NormativaTipo[]>(() => {
-  if (!filterGrupoId.value) return taxonomia.tipos.value
-  return taxonomia.tipos.value.filter((t) => t.grupo_id === filterGrupoId.value)
+watch(modalOpen, (val) => {
+  if (val) trap.activate()
+  else trap.deactivate()
 })
 
-function onGrupoChange() {
-  filterTipoId.value = ''
+interface NormForm {
+  id?: string
+  titulo: string
+  tipo_id: string
+  estado: string
+  numero_norma: string
+  fecha_promulgacion: string
+  fecha_publicacion: string
+  resumen: string
+  archivo_url: string | null
+  archivo_path: string | null
+  archivo_nombre: string | null
+  imagen_url: string | null
+  activo: boolean
 }
 
-const emptyForm = (): Partial<Normativa> => ({
+const emptyForm = (): NormForm => ({
   titulo: '',
   tipo_id: '',
   estado: 'vigente',
   numero_norma: '',
-  fecha_promulgacion: null,
-  fecha_publicacion: null,
+  fecha_promulgacion: '',
+  fecha_publicacion: '',
   resumen: '',
   archivo_url: null,
   archivo_path: null,
@@ -686,63 +585,62 @@ const emptyForm = (): Partial<Normativa> => ({
   activo: true,
 })
 
-const form = ref<Partial<Normativa>>(emptyForm())
+const form = ref<NormForm>(emptyForm())
 
-// ── D. filtered con cache O(1) de taxonomía ──────────────────────────────────
-const filtered = computed(() => {
-  const grupoId = filterGrupoId.value
-  const tipoId = filterTipoId.value
-  const estado = filterEstado.value
-  return normas.value.filter((n) => {
-    if (grupoId) {
-      const grupo = taxonomia.grupoDeTipo(n.tipo_id)
-      if (!grupo || grupo.id !== grupoId) return false
-    }
-    if (tipoId && n.tipo_id !== tipoId) return false
-    if (estado && n.estado !== estado) return false
-    return true
-  })
-})
-
-interface FilteredRow {
-  n: Normativa
-  numeral: string | null
-  tipoNombre: string
-}
-const filteredRows = computed<FilteredRow[]>(() =>
-  filtered.value.map((n) => ({
-    n,
-    numeral: taxonomia.grupoDeTipo(n.tipo_id)?.numeral ?? null,
-    tipoNombre: taxonomia.nombreTipo(n.tipo_id),
-  })),
-)
-
-// ── F. Validación de fechas en frontend ──────────────────────────────────────
 const dateError = computed(() => {
-  const p = form.value.fecha_promulgacion
-  const pub = form.value.fecha_publicacion
-  if (p && pub && pub < p) {
-    return 'La fecha de publicación no puede ser anterior a la de promulgación.'
+  if (form.value.fecha_promulgacion && form.value.fecha_publicacion) {
+    if (form.value.fecha_publicacion < form.value.fecha_promulgacion) {
+      return 'La fecha de publicación no puede ser anterior a la promulgación.'
+    }
   }
   return ''
 })
 
-function estadoBadgeClass(estado: string) {
+const filteredTipos = computed(() => {
+  if (!filterGrupoId.value) return taxonomia.tipos.value
+  return taxonomia.tiposPorGrupo.value[filterGrupoId.value] ?? []
+})
+
+function onGrupoChange() {
+  filterTipoId.value = ''
+}
+
+function estadoBadgeClass(estado: string): string {
   if (estado === 'vigente') return 'admin-badge--on'
-  if (estado === 'derogada') return 'admin-badge--off-red'
   return 'admin-badge--off'
 }
 
-function showToast(msg: string, type: 'ok' | 'error' = 'ok') {
-  toast.value = { msg, type }
-  setTimeout(() => (toast.value = null), 3200)
-}
+const filteredRows = computed(() => {
+  const q = normalize(searchQuery.value.trim())
+  const grupoIds = filterGrupoId.value
+    ? new Set((taxonomia.tiposPorGrupo.value[filterGrupoId.value] ?? []).map((t) => t.id))
+    : null
+  return normas.value
+    .filter((n) => {
+      if (grupoIds && !grupoIds.has(n.tipo_id)) return false
+      if (filterTipoId.value && n.tipo_id !== filterTipoId.value) return false
+      if (filterEstado.value && n.estado !== filterEstado.value) return false
+      if (q) {
+        const hay = normalize(
+          `${n.titulo} ${n.numero_norma || ''} ${n.resumen || ''} ${(n.palabras_clave || []).join(' ')}`,
+        )
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+    .map((n) => ({
+      n,
+      numeral: taxonomia.grupoDeTipo(n.tipo_id)?.numeral ?? null,
+      tipoNombre: taxonomia.nombreTipo(n.tipo_id),
+    }))
+})
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    normas.value = await fetchNormativaAdmin()
+    const [list] = await Promise.all([fetchNormativaAdmin(), taxonomia.load()])
+    normas.value = list
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Error al cargar normativa'
   } finally {
@@ -750,155 +648,73 @@ async function load() {
   }
 }
 
-async function loadAll() {
-  await Promise.all([load(), taxonomia.load()])
-}
-
-// ── C. imageState: máquina de estados explícita (un solo ref) ───────────────
-// Duplicada intencionalmente con ServiciosAdmin.vue. Las transiciones escriben sobre
-// `form.value.imagen_url` y leen de `editing.value`, refs locales del componente.
-// Extraer un composable obligaría a inyectarlos por callback, sin reducir duplicación
-// real (el bloque son ~30 líneas). Si aparece una tercera vista admin con gestión de
-// imágenes, conviene refactorizar a `useAdminImageUpload(form, editing)`.
-type ImageState =
-  | { kind: 'empty' }
-  | { kind: 'preview'; file: File; url: string; name: string }
-  | { kind: 'uploading'; name: string }
-  | { kind: 'pending'; filename: string }
-  | { kind: 'current'; url: string }
-  | { kind: 'marked-removed' }
-
-const imageState = ref<ImageState>({ kind: 'empty' })
-
-function transitionImage(next: ImageState) {
-  const cur = imageState.value
-  if (cur.kind === 'preview') {
-    URL.revokeObjectURL(cur.url)
-  }
-  imageState.value = next
-}
-
-function resetImageState() {
-  transitionImage({ kind: 'empty' })
-}
-
 function openCreate() {
   editing.value = null
   form.value = emptyForm()
   keywordsInput.value = ''
   pendingFile.value = null
-  resetImageState()
+  pdfMarkedRemoved.value = false
   formError.value = ''
-  imgError.value = ''
   modalOpen.value = true
 }
 
 function openEdit(n: Normativa) {
   editing.value = n
-  form.value = { ...n }
+  form.value = {
+    id: n.id,
+    titulo: n.titulo,
+    tipo_id: n.tipo_id,
+    estado: n.estado,
+    numero_norma: n.numero_norma || '',
+    fecha_promulgacion: n.fecha_promulgacion || '',
+    fecha_publicacion: n.fecha_publicacion || '',
+    resumen: n.resumen || '',
+    archivo_url: n.archivo_url,
+    archivo_path: n.archivo_path,
+    archivo_nombre: n.archivo_nombre,
+    imagen_url: n.imagen_url,
+    activo: n.activo,
+  }
   keywordsInput.value = (n.palabras_clave || []).join(', ')
   pendingFile.value = null
-  resetImageState()
-  if (n.imagen_url) {
-    transitionImage({ kind: 'current', url: n.imagen_url })
-  }
+  pdfMarkedRemoved.value = false
   formError.value = ''
-  imgError.value = ''
   modalOpen.value = true
 }
 
 function closeModal() {
-  // Antes de cerrar, si hay un upload en curso, lo dejamos terminar (no podemos
-  // abortar el fetch desde el cliente de forma fiable). El flag pendingImage
-  // uploaded ya no mutará estado visible porque el modal se cerró.
   modalOpen.value = false
   pendingFile.value = null
-  resetImageState()
+  pdfMarkedRemoved.value = false
 }
 
-onBeforeUnmount(() => {
-  resetImageState()
-})
-
-function onFileSelect(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  pendingFile.value = file ?? null
-}
-
-function onImagenSelect(e: Event) {
+function onPdfSelect(e: Event) {
   const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) {
-    transitionImage({ kind: 'empty' })
-    return
-  }
-  if (!ALLOWED_IMAGE_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_TYPES)[number])) {
-    imgError.value = 'Formato no permitido. Usa PNG, JPEG o WebP.'
+  const f = input.files?.[0]
+  if (!f) return
+  if (f.type !== 'application/pdf') {
+    formError.value = 'Selecciona un archivo PDF válido.'
     input.value = ''
     return
   }
-  if (file.size > MAX_IMAGE_BYTES) {
-    imgError.value = `La imagen supera el límite de ${MAX_IMAGE_BYTES / 1024 / 1024} MB.`
-    input.value = ''
-    return
-  }
-  imgError.value = ''
-  transitionImage({
-    kind: 'preview',
-    file,
-    url: URL.createObjectURL(file),
-    name: file.name,
-  })
-  input.value = '' // permite re-seleccionar el mismo archivo
-}
-
-function removeImagen() {
   formError.value = ''
-  imgError.value = ''
-  const cur = imageState.value
-  const input = document.getElementById('normativa-imagen-input') as HTMLInputElement | null
-  if (input) input.value = ''
-
-  if (cur.kind === 'preview' || cur.kind === 'pending' || cur.kind === 'uploading') {
-    // Imagen nueva que aún no está persistida → solo descartar
-    transitionImage({ kind: 'empty' })
-    return
-  }
-  if (cur.kind === 'current') {
-    // Imagen guardada → marcar para borrado al guardar
-    transitionImage({ kind: 'marked-removed' })
-    form.value.imagen_url = null
-    return
-  }
+  pendingFile.value = f
+  pdfMarkedRemoved.value = false
 }
 
-function undoRemoveImagen() {
-  if (editing.value?.imagen_url) {
-    transitionImage({ kind: 'current', url: editing.value.imagen_url })
-    form.value.imagen_url = editing.value.imagen_url
-  } else {
-    transitionImage({ kind: 'empty' })
-  }
+function clearPendingFile() {
+  pendingFile.value = null
+  if (pdfInputRef.value) pdfInputRef.value.value = ''
 }
 
-// uploadNormativaImage: ver `uploadAdminImage` en src/admin/shared/imageUpload.ts
-
-async function removeCurrentFile() {
-  if (!form.value.archivo_path) return
-  try {
-    await removeNormativaPdf(form.value.archivo_path)
-    form.value.archivo_url = null
-    form.value.archivo_path = null
-    form.value.archivo_nombre = null
-    showToast('PDF eliminado')
-  } catch (e) {
-    showToast(e instanceof Error ? e.message : 'Error al eliminar PDF', 'error')
-  }
+function markPdfRemoved() {
+  pdfMarkedRemoved.value = true
+  pendingFile.value = null
+  if (pdfInputRef.value) pdfInputRef.value.value = ''
 }
 
-// ── A + C. save(): un solo upsert, con uploads primero y rollback si falla ────
 async function save() {
-  if (!form.value.titulo || !form.value.tipo_id || !form.value.estado) {
+  if (!form.value.titulo.trim() || !form.value.tipo_id || !form.value.estado) {
     formError.value = 'Completa título, tipo de norma y estado.'
     return
   }
@@ -909,6 +725,8 @@ async function save() {
 
   saving.value = true
   formError.value = ''
+  const previousPdfPath = editing.value?.archivo_path || null
+  let uploadedPdf: Awaited<ReturnType<typeof uploadNormativaPdf>> | null = null
 
   try {
     const palabras_clave = keywordsInput.value
@@ -916,105 +734,111 @@ async function save() {
       .map((t) => t.trim())
       .filter(Boolean)
 
-    // 1. Subimos archivos ANTES de tocar BD. Si fallan, no dejamos registros rotos.
-    let uploadedPdf: Awaited<ReturnType<typeof uploadNormativaPdf>> | null = null
     if (pendingFile.value) {
-      uploadedPdf = await uploadNormativaPdf(pendingFile.value, 'tmp-' + Date.now())
+      const folderKey = editing.value?.id || 'norma-' + Date.now()
+      uploadedPdf = await uploadNormativaPdf(pendingFile.value, folderKey)
     }
 
-    let uploadedImage: { filename: string } | null = null
-    const curImg = imageState.value
-    if (curImg.kind === 'preview') {
-      transitionImage({ kind: 'uploading', name: curImg.name })
-      try {
-        uploadedImage = await uploadAdminImage(curImg.file, 'normativa')
-      } catch (err) {
-        const restoredUrl = URL.createObjectURL(curImg.file)
-        transitionImage({ kind: 'preview', file: curImg.file, url: restoredUrl, name: curImg.name })
-        throw err
-      }
-    }
+    const finalArchivoUrl = pdfMarkedRemoved.value
+      ? null
+      : (uploadedPdf?.url ?? form.value.archivo_url ?? null)
+    const finalArchivoPath = pdfMarkedRemoved.value
+      ? null
+      : (uploadedPdf?.path ?? form.value.archivo_path ?? null)
+    const finalArchivoNombre = pdfMarkedRemoved.value
+      ? null
+      : (uploadedPdf?.nombre ?? form.value.archivo_nombre ?? null)
 
-    // 2. Construimos el payload unificado para un solo upsert
-    const payload: Partial<Normativa> = {
+    await upsertNormativa({
       id: editing.value?.id,
-      titulo: form.value.titulo!,
-      tipo_id: form.value.tipo_id!,
-      estado: form.value.estado!,
-      numero_norma: form.value.numero_norma || null,
+      titulo: form.value.titulo.trim(),
+      tipo_id: form.value.tipo_id,
+      estado: form.value.estado,
+      numero_norma: form.value.numero_norma.trim() || null,
       fecha_promulgacion: form.value.fecha_promulgacion || null,
       fecha_publicacion: form.value.fecha_publicacion || null,
-      resumen: form.value.resumen || null,
+      resumen: form.value.resumen.trim() || null,
       palabras_clave,
-      activo: !!form.value.activo,
-      archivo_url: uploadedPdf?.url ?? form.value.archivo_url ?? null,
-      archivo_path: uploadedPdf?.path ?? form.value.archivo_path ?? null,
-      archivo_nombre: uploadedPdf?.nombre ?? form.value.archivo_nombre ?? null,
-      // imagen: si marcada para quitar, null; si hay upload nuevo, el filename
-      imagen_url: imageState.value.kind === 'marked-removed'
-        ? null
-        : (uploadedImage?.filename ?? form.value.imagen_url ?? null),
+      activo: form.value.activo,
+      archivo_url: finalArchivoUrl,
+      archivo_path: finalArchivoPath,
+      archivo_nombre: finalArchivoNombre,
+      imagen_url: form.value.imagen_url || null,
+    })
+
+    // Borrar el PDF anterior en Storage solo DESPUÉS de guardar exitosamente en BD
+    if (previousPdfPath && (pdfMarkedRemoved.value || (uploadedPdf && uploadedPdf.path !== previousPdfPath))) {
+      await removeNormativaPdf(previousPdfPath).catch(() => {})
     }
 
-    try {
-      await upsertNormativa(payload as Normativa)
-    } catch (err) {
-      // Rollback del PDF (sí vive en Supabase Storage).
-      if (uploadedPdf) await removeNormativaPdf(uploadedPdf.path).catch(() => {})
-      // NO hay rollback de la imagen subida: el Worker ya la commiteó a
-      // `raw-uploads/normativa/` en el repo de GitHub como parte de su flujo.
-      // Borrarla de un eventual bucket de Supabase Storage (`normativa-images`)
-      // no la eliminaría del repo ni impediría que el Action la procese en el
-      // siguiente deploy. Si el upsert falla, la imagen queda en
-      // `src/assets/img/normativa/` huérfana pero inocua.
-      throw err
-    }
-
-    // 4. Feedback visual + cerrar
-    showToast(
-      uploadedImage
-        ? 'Norma guardada. Imagen visible tras el próximo despliegue (2-5 min).'
-        : editing.value
-          ? 'Norma actualizada'
-          : 'Norma creada',
-    )
-    modalOpen.value = false
-    resetImageState()
+    showToast(editing.value ? 'Norma actualizada' : 'Norma creada')
+    closeModal()
     await load()
   } catch (e) {
-    formError.value = e instanceof Error ? e.message : 'Error al guardar'
+    // Si subimos un PDF nuevo y falló el upsert, limpiar el recién subido
+    if (uploadedPdf?.path) {
+      await removeNormativaPdf(uploadedPdf.path).catch(() => {})
+    }
+    formError.value = e instanceof Error ? e.message : 'Error al guardar la norma'
   } finally {
     saving.value = false
   }
 }
 
-// ── E. Modal de confirmación de borrado ──────────────────────────────────────
-const confirmDeleteItem = ref<Normativa | null>(null)
-const deleting = ref(false)
-
-function askDelete(n: Normativa) {
-  confirmDeleteItem.value = n
-}
-
-async function doDelete() {
-  const item = confirmDeleteItem.value
-  if (!item) return
-  deleting.value = true
+async function onToggleActivo(n: Normativa) {
   try {
-    await deleteNormativa(item.id, item.archivo_path)
-    normas.value = normas.value.filter((x) => x.id !== item.id)
-    showToast('Norma eliminada')
-    confirmDeleteItem.value = null
+    await toggleNormativaActivo(n.id, !n.activo)
+    n.activo = !n.activo
+    showToast(n.activo ? 'Norma publicada' : 'Norma ocultada')
   } catch (e) {
-    showToast(e instanceof Error ? e.message : 'Error al eliminar', 'error')
-  } finally {
-    deleting.value = false
+    showToast(e instanceof Error ? e.message : 'Error al cambiar estado', 'error')
   }
 }
 
-loadAll()
+async function confirmDelete(n: Normativa) {
+  const ok = await askConfirm({
+    title: 'Eliminar norma',
+    message: `¿Eliminar "${n.titulo}"? También se borrará su PDF adjunto si existe.`,
+    confirmText: 'Eliminar',
+  })
+  if (!ok) return
+  try {
+    await deleteNormativa(n.id, n.archivo_path)
+    normas.value = normas.value.filter((x) => x.id !== n.id)
+    showToast('Norma eliminada')
+  } catch (e) {
+    showToast(e instanceof Error ? e.message : 'Error al eliminar', 'error')
+  }
+}
+
+function onKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && modalOpen.value) closeModal()
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onKeyDown)
+  load()
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKeyDown)
+  trap.deactivate()
+})
 </script>
 
 <style scoped>
-.admin-badge--off-red { background: rgb(192 57 43 / 12%); color: #c0392b; display: inline-flex; align-items: center; gap: 4px; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 5px; }
+.norm-filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.admin-filter-search {
+  flex: 1 1 220px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  background: var(--bg2);
+  color: var(--text);
+}
+.norm-sub { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text3); }
+.badge-btn { border: 0; cursor: pointer; }
+.field-lbl { display: block; font-family: var(--font-heading); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text2); margin-bottom: 6px; }
+.pdf-box { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg2); display: flex; flex-direction: column; gap: 6px; }
 </style>

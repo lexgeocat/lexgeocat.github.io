@@ -1,7 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 const adminRoutes: RouteRecordRaw[] = [
-  { path: '', redirect: { name: 'admin-servicios' } },
+  { path: '', name: 'admin-dashboard', component: () => import('./views/DashboardAdmin.vue') },
   { path: 'login', name: 'admin-login', component: () => import('./views/Login.vue'), meta: { public: true } },
   { path: 'servicios', name: 'admin-servicios', component: () => import('./views/ServiciosAdmin.vue') },
   { path: 'cotizaciones', name: 'admin-cotizaciones', component: () => import('./views/CotizacionesAdmin.vue') },

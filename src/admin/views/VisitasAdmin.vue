@@ -39,22 +39,24 @@
         <button
           type="button"
           class="admin-btn admin-btn--outline admin-btn--sm"
+          :disabled="busyCsv"
           @click="exportarCsv"
         >
           <i
             aria-hidden="true"
-            class="fa-solid fa-download"
-          /> CSV
+            :class="busyCsv ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-download'"
+          /> {{ busyCsv ? 'Exportando…' : 'CSV' }}
         </button>
         <button
           type="button"
           class="admin-btn admin-btn--outline admin-btn--sm"
+          :disabled="busyConsolidar"
           @click="consolidarAhora"
         >
           <i
             aria-hidden="true"
-            class="fa-solid fa-bolt"
-          /> Consolidar
+            :class="busyConsolidar ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-bolt'"
+          /> {{ busyConsolidar ? 'Consolidando…' : 'Consolidar' }}
         </button>
       </div>
     </div>
@@ -126,13 +128,14 @@
       /> {{ error }}
     </p>
     <p
-      v-if="notice"
+      v-if="incluyeHistoricoDiario"
       class="vis-notice"
     >
       <i
         aria-hidden="true"
-        class="fa-solid fa-circle-check"
-      /> {{ notice }}
+        class="fa-solid fa-database"
+      />
+      Incluye histórico consolidado de <code>visitas_diario</code> para fechas mayores a 180 días.
     </p>
 
     <div
@@ -710,9 +713,15 @@
               <button
                 type="button"
                 class="admin-btn admin-btn--outline admin-btn--sm"
+                :disabled="busyConfigMain"
                 @click="guardarConfig('main')"
               >
-                Guardar
+                <i
+                  v-if="busyConfigMain"
+                  aria-hidden="true"
+                  class="fa-solid fa-spinner fa-spin"
+                />
+                {{ busyConfigMain ? 'Guardando…' : 'Guardar' }}
               </button>
             </div>
             <small class="vis-hint">Total público mostrado: {{ cfgMain.totalPublico.toLocaleString('es-BO') }} visitas</small>
@@ -742,9 +751,15 @@
               <button
                 type="button"
                 class="admin-btn admin-btn--outline admin-btn--sm"
+                :disabled="busyConfigBlog"
                 @click="guardarConfig('blog')"
               >
-                Guardar
+                <i
+                  v-if="busyConfigBlog"
+                  aria-hidden="true"
+                  class="fa-solid fa-spinner fa-spin"
+                />
+                {{ busyConfigBlog ? 'Guardando…' : 'Guardar' }}
               </button>
             </div>
             <small class="vis-hint">Total público mostrado: {{ cfgBlog.totalPublico.toLocaleString('es-BO') }} visitas</small>
@@ -769,8 +784,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { SITE } from '../../config/site'
-import { getSupabase } from '../../lib/supabase/client'
+import { getAdminAccessToken } from '../shared/authToken'
+import { useAdminToast } from '../composables/useAdminToast'
 import { COUNTRY_ES, FLAG_CDN, FLAG_CDN_2X, NO_TRACK_KEY } from '../../shared/composables/useSiteStats'
+
+const { showToast } = useAdminToast()
 
 interface DesgloseItem {
   clave: string
@@ -802,6 +820,7 @@ interface SiteConfigItem {
 interface PanelVisitasResponse {
   ok?: boolean
   error?: string
+  incluyeHistoricoDiario?: boolean
   horaActualBo?: number
   kpis?: Partial<typeof kpis>
   serie?: Array<{ etiqueta: string; vistas: number; unicos: number }>
@@ -874,7 +893,11 @@ const filtros = reactive<Record<string, string>>({})
 const loading = ref(true)
 const cargado = ref(false)
 const error = ref('')
-const notice = ref('')
+const incluyeHistoricoDiario = ref(false)
+const busyCsv = ref(false)
+const busyConsolidar = ref(false)
+const busyConfigMain = ref(false)
+const busyConfigBlog = ref(false)
 const autoRefresh = ref(false)
 const noTrackLocal = ref(false)
 let autoTimer: ReturnType<typeof setInterval> | null = null
@@ -975,8 +998,7 @@ function onChartHover(ev: MouseEvent) {
 }
 
 async function getAuthToken(): Promise<string> {
-  const { data } = await getSupabase().auth.getSession()
-  return data.session?.access_token || ''
+  return getAdminAccessToken()
 }
 
 function buildQuery(): string {
@@ -986,10 +1008,7 @@ function buildQuery(): string {
 }
 
 function showNotice(msg: string) {
-  notice.value = msg
-  setTimeout(() => {
-    if (notice.value === msg) notice.value = ''
-  }, 3500)
+  showToast(msg)
 }
 
 async function cargarDatos(silencioso = false) {
@@ -1005,6 +1024,7 @@ async function cargarDatos(silencioso = false) {
       throw new Error(d.error || `HTTP ${res.status}`)
     }
     horaActualBo.value = Number(d.horaActualBo || 0)
+    incluyeHistoricoDiario.value = Boolean(d.incluyeHistoricoDiario)
     Object.assign(kpis, d.kpis || {})
     serie.value = Array.isArray(d.serie) ? d.serie : []
     horasPico.value = Array.isArray(d.horasPico) ? d.horasPico : []
@@ -1032,6 +1052,9 @@ async function cargarDatos(silencioso = false) {
 }
 
 async function guardarConfig(targetSitio: 'main' | 'blog') {
+  const busyRef = targetSitio === 'main' ? busyConfigMain : busyConfigBlog
+  if (busyRef.value) return
+  busyRef.value = true
   try {
     const token = await getAuthToken()
     const refCfg = targetSitio === 'main' ? cfgMain : cfgBlog
@@ -1053,10 +1076,14 @@ async function guardarConfig(targetSitio: 'main' | 'blog') {
     await cargarDatos(true)
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'Error guardando configuración.'
+  } finally {
+    busyRef.value = false
   }
 }
 
 async function exportarCsv() {
+  if (busyCsv.value) return
+  busyCsv.value = true
   try {
     const token = await getAuthToken()
     const res = await fetch(`${WORKER_BASE}/admin/visitas/exportar?${buildQuery()}`, {
@@ -1075,10 +1102,14 @@ async function exportarCsv() {
     showNotice('CSV descargado.')
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'Error exportando CSV.'
+  } finally {
+    busyCsv.value = false
   }
 }
 
 async function consolidarAhora() {
+  if (busyConsolidar.value) return
+  busyConsolidar.value = true
   try {
     const token = await getAuthToken()
     const res = await fetch(`${WORKER_BASE}/admin/visitas/consolidar`, {
@@ -1091,6 +1122,8 @@ async function consolidarAhora() {
     await cargarDatos(true)
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'Error consolidando.'
+  } finally {
+    busyConsolidar.value = false
   }
 }
 

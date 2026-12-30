@@ -121,7 +121,7 @@ async function handleLogin() {
   const msg = await signIn(email.value, password.value)
   busy.value = false
   if (msg) error.value = msg
-  else router.push('/admin/servicios')
+  else router.push({ name: 'admin-dashboard' })
 }
 </script>
 

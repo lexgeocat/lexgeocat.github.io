@@ -52,7 +52,7 @@ onUnmounted(() => {
         <h2>5. Tus derechos</h2>
         <p>
           Puedes solicitar acceso, rectificación o eliminación de tus datos escribiendo a
-          lexgeocat@gmail.com.
+          {{ SITE.email }}.
         </p>
       </article>
     </div>

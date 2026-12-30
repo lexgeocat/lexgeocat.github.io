@@ -31,7 +31,12 @@ defineProps<{ entry: BlogEntry }>()
     </div>
     <div class="blog-card-body">
       <h3 class="blog-card-title">{{ entry.title }}</h3>
-      <p class="blog-card-excerpt">{{ entry.excerpt }}…</p>
+      <p
+        v-if="entry.excerpt"
+        class="blog-card-excerpt"
+      >
+        {{ entry.excerpt }}<template v-if="entry.truncated">…</template>
+      </p>
       <div class="blog-card-meta">
         <span class="blog-card-date">
           <i

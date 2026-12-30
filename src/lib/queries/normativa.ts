@@ -2,7 +2,6 @@ import { getSupabase } from '../supabase/client'
 import type { Normativa } from '../../types/supabase'
 
 const BUCKET = 'normativa-pdfs'
-const IMAGE_BUCKET = 'normativa-images'
 
 export async function fetchNormativaActiva(): Promise<Normativa[]> {
   const { data, error } = await getSupabase()
@@ -12,7 +11,7 @@ export async function fetchNormativaActiva(): Promise<Normativa[]> {
     .order('fecha_publicacion', { ascending: false })
 
   if (error) throw new Error(`[normativa] ${error.message}`)
-  return (data ?? []) as Normativa[]
+  return data ?? []
 }
 
 export async function fetchNormativaAdmin(): Promise<Normativa[]> {
@@ -22,7 +21,7 @@ export async function fetchNormativaAdmin(): Promise<Normativa[]> {
     .order('fecha_publicacion', { ascending: false })
 
   if (error) throw new Error(`[normativa] ${error.message}`)
-  return (data ?? []) as Normativa[]
+  return data ?? []
 }
 
 export interface NormativaUpsert {
@@ -45,11 +44,16 @@ export interface NormativaUpsert {
 export async function upsertNormativa(payload: NormativaUpsert): Promise<string> {
   const { data, error } = await getSupabase()
     .from('normativa')
-    .upsert(payload as never)
+    .upsert(payload)
     .select('id')
     .single()
   if (error) throw new Error(`[normativa] ${error.message}`)
-  return (data as { id: string }).id
+  return data.id
+}
+
+export async function toggleNormativaActivo(id: string, activo: boolean): Promise<void> {
+  const { error } = await getSupabase().from('normativa').update({ activo }).eq('id', id)
+  if (error) throw new Error(`[normativa] ${error.message}`)
 }
 
 export async function deleteNormativa(id: string, archivoPath: string | null): Promise<void> {
@@ -77,18 +81,4 @@ export async function uploadNormativaPdf(
 export async function removeNormativaPdf(path: string): Promise<void> {
   const { error } = await getSupabase().storage.from(BUCKET).remove([path])
   if (error) throw new Error(`[normativa-pdfs] ${error.message}`)
-}
-
-/**
- * DEPRECATED — Las imágenes de portada de Normativa viven en el repo de GitHub
- * (Worker → raw-uploads/ → Action → src/assets/img/normativa/), NO en Supabase
- * Storage. Esta función quedó de una versión anterior del pipeline y ya no se
- * llama desde ningún lado. Si en el futuro se decide almacenar copias en
- * Storage, reactivar con el bucket correcto.
- *
- * Borra un archivo de imagen de portada del bucket `normativa-images`.
- */
-export async function removeNormativaImage(path: string): Promise<void> {
-  const { error } = await getSupabase().storage.from(IMAGE_BUCKET).remove([path])
-  if (error) throw new Error(`[normativa-images] ${error.message}`)
 }

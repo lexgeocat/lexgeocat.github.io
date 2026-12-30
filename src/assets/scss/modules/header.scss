@@ -259,10 +259,6 @@
       display: none;
     }
 
-    .widget {
-      display: none !important;
-    }
-
     a,
     .nav-link {
       font-family: var(--font-heading);
@@ -324,6 +320,8 @@
 
   .nav-dropbtn {
     cursor: pointer;
+    background: transparent;
+    border: 0;
   }
 
   .nav-dropdown-content {
@@ -379,12 +377,14 @@
   }
 
   &:hover .nav-dropbtn .nav-chevron,
-  &:focus-within .nav-dropbtn .nav-chevron {
+  &:focus-within .nav-dropbtn .nav-chevron,
+  &.is-open .nav-dropbtn .nav-chevron {
     transform: rotate(180deg);
   }
 
   &:hover .nav-dropdown-content,
-  &:focus-within .nav-dropdown-content {
+  &:focus-within .nav-dropdown-content,
+  &.is-open .nav-dropdown-content {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);

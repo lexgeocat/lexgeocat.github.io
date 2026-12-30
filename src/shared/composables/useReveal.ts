@@ -49,7 +49,6 @@ export function useReveal() {
         },
         { threshold: 0.08, rootMargin: '0px 0px -40px 0px' },
       )
-      ;(window as unknown as Record<string, unknown>).__lgcReveal = rIO
     }
     document.querySelectorAll('.reveal').forEach((el) => {
       if (animated.has(el)) return
@@ -86,6 +85,10 @@ export function useCounters() {
           const dur = 1600
           const t0 = performance.now()
           function step(now: number) {
+            if (el.getAttribute('data-final-override')) {
+              el.textContent = el.getAttribute('data-final-override')
+              return
+            }
             const p = Math.min((now - t0) / dur, 1)
             el.textContent = `${Math.floor(target * (1 - Math.pow(1 - p, 3))) + suffix}`
             if (p < 1) requestAnimationFrame(step)

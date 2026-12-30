@@ -329,6 +329,9 @@
 }
 
 .specialty-header {
+  width: 100%;
+  text-align: left;
+  font: inherit;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -415,6 +418,76 @@
 .specialty-header.open .spec-chevron {
   transform: rotate(180deg);
   color: var(--copper);
+}
+
+/* ── FILTER / SEARCH BAR ── */
+.svc-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-top: 12px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+
+  i {
+    color: var(--copper);
+    font-size: 0.9rem;
+  }
+
+  input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    outline: none;
+
+    &::placeholder {
+      color: var(--text3);
+    }
+  }
+
+  &__clear {
+    border: 0;
+    background: var(--bg2);
+    color: var(--text2);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--copper);
+    }
+  }
+
+  &__count {
+    font-size: 0.78rem;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+}
+
+.svc-catalog-error {
+  text-align: center;
+  padding: 36px 20px;
+  margin: 24px auto;
+  max-width: 560px;
+  border-radius: var(--r);
+  border: 1px solid var(--err-borde);
+  background-color: var(--err-bg);
+  color: var(--text);
+
+  p {
+    margin: 10px 0 16px;
+    font-size: 0.9rem;
+    color: var(--text2);
+  }
 }
 
 /* ── SERVICES GRID inside accordion ── */
@@ -789,6 +862,7 @@
   letter-spacing: 0.03em;
   border: 1px solid var(--border);
   background-color: var(--bg2);
+  appearance: none;
   color: var(--text2);
   cursor: pointer;
   transition: all 0.2s var(--ease);

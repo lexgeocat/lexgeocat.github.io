@@ -95,7 +95,7 @@ const router = createRouter({
       meta: {
         ...seo('/pages/topogeodesia.html'),
         navLabel: 'Topografía y Geodesia',
-        navIcon: 'fa-mountains',
+        navIcon: 'fa-mountain',
         navGroup: 'Especialidades',
       },
     },
@@ -205,9 +205,13 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   if (to.path.startsWith('/admin')) {
-    if (to.matched.some((r) => r.meta?.public)) return true
     const { data } = await getSupabase().auth.getSession()
-    if (!data.session) return { name: 'admin-login' }
+    const hasSession = Boolean(data.session)
+    if (to.matched.some((r) => r.meta?.public)) {
+      if (hasSession && to.name === 'admin-login') return { name: 'admin-dashboard' }
+      return true
+    }
+    if (!hasSession) return { name: 'admin-login' }
   }
   return true
 })

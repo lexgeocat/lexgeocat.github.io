@@ -71,7 +71,7 @@ export const TOPICS: TopicConfig[] = [
       {
         icon: 'fa-map',
         title: 'Levantamientos topográficos',
-        desc: 'Precision y normativa técnica.',
+        desc: 'Precisión y normativa técnica.',
       },
       {
         icon: 'fa-map',
@@ -162,7 +162,7 @@ export const TOPICS: TopicConfig[] = [
     label: 'Especialidad',
     title: 'Topografía y Geodesia',
     description:
-      'Levantamientos topográficos de precisión, posicionamiento GNSS, redes geodésicas y georeferenciación profesional para Bolivia.',
+      'Levantamientos topográficos de precisión, posicionamiento GNSS, redes geodésicas y georreferenciación profesional para Bolivia.',
     blogLabel: 'Topografía y Geodesia',
     blogBadgeCls: 'topo',
     blogBadgeLabel: 'Topografía',

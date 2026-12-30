@@ -23,7 +23,9 @@ create table if not exists cotizaciones (
   contactado              boolean not null default false,
   nota_seguimiento        text,
 
-  constraint cotizaciones_rango_ck check (rango_min is null or rango_max is null or rango_max >= rango_min)
+  constraint cotizaciones_rango_ck check (rango_min is null or rango_max is null or rango_max >= rango_min),
+  constraint cotizaciones_nota_len_ck check (char_length(nota) <= 2000),
+  constraint cotizaciones_detalles_size_ck check (pg_column_size(detalles) <= 16384)
 );
 
 comment on table cotizaciones is 'Leads generados por el simulador de cotización del sitio público.';
@@ -42,21 +44,21 @@ drop policy if exists "cotizaciones_select_auth" on cotizaciones;
 create policy "cotizaciones_select_auth"
   on cotizaciones for select
   to authenticated
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 drop policy if exists "Escritura solo autenticados cotizaciones" on cotizaciones;
 drop policy if exists "cotizaciones_update_auth" on cotizaciones;
 create policy "cotizaciones_update_auth"
   on cotizaciones for update
   to authenticated
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 drop policy if exists "cotizaciones_delete_auth" on cotizaciones;
 create policy "cotizaciones_delete_auth"
   on cotizaciones for delete
   to authenticated
-  using (auth.role() = 'authenticated');
+  using (public.is_admin());
 
 create index if not exists idx_cotizaciones_servicio_id on cotizaciones(servicio_id);
 create index if not exists idx_cotizaciones_created_at on cotizaciones(created_at desc);

@@ -10,14 +10,63 @@
       />
     </div>
     <template v-else>
+      <div
+        v-if="user"
+        class="admin-mob-bar"
+      >
+        <button
+          type="button"
+          class="admin-mob-bar__btn"
+          aria-label="Abrir menú de navegación"
+          :aria-expanded="drawerOpen"
+          aria-controls="admin-sidebar"
+          @click="drawerOpen = true"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-bars"
+          />
+        </button>
+        <router-link
+          to="/admin"
+          class="admin-mob-bar__brand"
+        >
+          <img
+            :src="isotipo"
+            alt=""
+            aria-hidden="true"
+          >
+          <span>LexGeoCat Admin</span>
+        </router-link>
+        <button
+          type="button"
+          class="admin-mob-bar__btn"
+          :aria-label="esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          @click="alternarEsquema"
+        >
+          <i
+            aria-hidden="true"
+            :class="esOscuro ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"
+          />
+        </button>
+      </div>
+      <div
+        v-if="user && drawerOpen"
+        class="admin-drawer-backdrop"
+        aria-hidden="true"
+        @click="drawerOpen = false"
+      />
       <aside
         v-if="user"
+        id="admin-sidebar"
         class="admin-sidebar"
+        :class="{ 'is-open': drawerOpen }"
       >
         <div class="admin-sidebar__header">
           <router-link
-            to="/admin/servicios"
+            to="/admin"
             class="admin-brand"
+            @click="drawerOpen = false"
           >
             <img
               :src="isotipo"
@@ -30,11 +79,38 @@
               <span class="admin-brand__sub">Panel administrativo</span>
             </div>
           </router-link>
+          <button
+            type="button"
+            class="admin-sidebar__close"
+            aria-label="Cerrar menú"
+            @click="drawerOpen = false"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-xmark"
+            />
+          </button>
         </div>
-        <nav class="admin-sidebar__nav">
+        <nav
+          class="admin-sidebar__nav"
+          aria-label="Navegación del panel administrativo"
+        >
+          <router-link
+            to="/admin"
+            exact-active-class="router-link-active"
+            class="admin-nav-link"
+            @click="drawerOpen = false"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-gauge-high"
+            />
+            <span>Resumen</span>
+          </router-link>
           <router-link
             to="/admin/servicios"
             class="admin-nav-link"
+            @click="drawerOpen = false"
           >
             <i
               aria-hidden="true"
@@ -45,16 +121,22 @@
           <router-link
             to="/admin/cotizaciones"
             class="admin-nav-link"
+            @click="drawerOpen = false"
           >
             <i
               aria-hidden="true"
               class="fa-solid fa-file-invoice"
             />
             <span>Cotizaciones</span>
+            <span
+              v-if="pendingCotCount > 0"
+              class="admin-nav-badge"
+            >{{ pendingCotCount }}</span>
           </router-link>
           <router-link
             to="/admin/factores"
             class="admin-nav-link"
+            @click="drawerOpen = false"
           >
             <i
               aria-hidden="true"
@@ -65,6 +147,7 @@
           <router-link
             to="/admin/normativa"
             class="admin-nav-link"
+            @click="drawerOpen = false"
           >
             <i
               aria-hidden="true"
@@ -75,6 +158,7 @@
           <router-link
             to="/admin/visitas"
             class="admin-nav-link"
+            @click="drawerOpen = false"
           >
             <i
               aria-hidden="true"
@@ -84,6 +168,17 @@
           </router-link>
         </nav>
         <div class="admin-sidebar__footer">
+          <button
+            type="button"
+            class="admin-btn admin-btn--outline admin-btn--sm"
+            @click="alternarEsquema"
+          >
+            <i
+              aria-hidden="true"
+              :class="esOscuro ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"
+            />
+            {{ esOscuro ? 'Modo claro' : 'Modo oscuro' }}
+          </button>
           <a
             href="/"
             class="admin-btn admin-btn--outline admin-btn--sm"
@@ -104,6 +199,7 @@
             <span class="admin-sidebar__email">{{ user.email }}</span>
           </div>
           <button
+            type="button"
             class="admin-btn admin-btn--outline admin-btn--sm"
             @click="onSignOut"
           >
@@ -119,21 +215,103 @@
         class="admin-main"
         :class="{ 'admin-main--full': !user }"
       >
-        <router-view />
+        <div
+          v-if="user && !isAdmin"
+          class="admin-role-warn"
+          role="alert"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-shield-halved"
+          />
+          <div>
+            <strong>Rol administrador pendiente:</strong>
+            Tu cuenta aún no tiene <code>app_metadata.role = "admin"</code>. Tras ejecutar
+            <code>supabase/05_security_hardening.sql</code>, asigna el rol a
+            <code>{{ user.email }}</code> y vuelve a iniciar sesión.
+          </div>
+        </div>
+        <router-view @cotizaciones-changed="refreshPendingCount" />
       </main>
+      <AdminConfirmModal />
+      <div
+        v-if="toast"
+        :class="['admin-toast', toast.type, { 'is-leaving': toast.leaving }]"
+        role="status"
+        aria-live="polite"
+      >
+        <i
+          aria-hidden="true"
+          :class="toast.type === 'error' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-check'"
+        />
+        <span>{{ toast.message }}</span>
+      </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAdminAuth } from './composables/useAdminAuth'
+import { useAdminToast } from './composables/useAdminToast'
+import { useTheme } from '../shared/composables/useTheme'
+import { fetchCotizacionesPendientesCount } from '../lib/queries/cotizaciones'
+import AdminConfirmModal from './components/AdminConfirmModal.vue'
 import isotipo from '@/assets/img/isotipo.webp'
 
-const { user, loading, signOut } = useAdminAuth()
+const { user, isAdmin, loading, signOut, onSessionExpired } = useAdminAuth()
+const { toast } = useAdminToast()
+const { esOscuro, alternarEsquema } = useTheme()
 const router = useRouter()
+const route = useRoute()
+
+const drawerOpen = ref(false)
+const pendingCotCount = ref(0)
+let unbindExpired: (() => void) | null = null
+
+async function refreshPendingCount() {
+  if (!user.value) return
+  try {
+    pendingCotCount.value = await fetchCotizacionesPendientesCount()
+  } catch {
+    pendingCotCount.value = 0
+  }
+}
+
+watch(user, (u) => {
+  if (u) refreshPendingCount()
+  else pendingCotCount.value = 0
+})
+
+watch(
+  () => route.path,
+  () => {
+    drawerOpen.value = false
+  },
+)
+
+function onKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && drawerOpen.value) drawerOpen.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onKeyDown)
+  unbindExpired = onSessionExpired(() => {
+    if (route.path.startsWith('/admin') && route.name !== 'admin-login') {
+      router.push({ name: 'admin-login' })
+    }
+  })
+  if (user.value) refreshPendingCount()
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKeyDown)
+  if (unbindExpired) unbindExpired()
+})
 
 async function onSignOut() {
+  drawerOpen.value = false
   await signOut()
   router.push('/admin/login')
 }
@@ -375,13 +553,114 @@ async function onSignOut() {
 }
 
 .admin-sidebar .admin-btn--outline {
-  border-color: rgb(255 255 255 / 18%);
-  color: var(--color-text-secondary);
+  border-color: var(--nav-borde);
+  color: var(--nav-texto);
 }
 .admin-sidebar .admin-btn--outline:hover {
-  border-color: var(--copper2);
+  border-color: var(--nav-accent, var(--copper));
+  color: var(--nav-hover-texto);
+  background: var(--nav-hover);
+}
+
+.admin-nav-badge {
+  margin-left: auto;
+  background: var(--primario);
   color: #fff;
-  background: rgb(255 255 255 / 6%);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  line-height: 1.2;
+}
+
+.admin-mob-bar {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 54px;
+  padding: 0 12px;
+  background: var(--nav-bg-solido);
+  border-bottom: 1px solid var(--nav-borde);
+  color: var(--nav-texto);
+  align-items: center;
+  justify-content: space-between;
+  z-index: 450;
+
+  &__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--nav-brand-lex);
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    font-weight: 700;
+
+    img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+    }
+  }
+
+  &__btn {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    border: 1px solid var(--nav-borde);
+    background: var(--nav-pill-bg);
+    color: var(--nav-texto);
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+}
+
+.admin-drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 50%);
+  z-index: 480;
+}
+
+.admin-sidebar__close {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--nav-borde);
+  color: var(--nav-texto);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.admin-role-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--adv-borde);
+  background: var(--adv-bg);
+  color: var(--text);
+  font-size: 0.84rem;
+  line-height: 1.45;
+
+  i {
+    color: var(--adv);
+    margin-top: 2px;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
 }
 
 .admin-table-wrap {
@@ -637,14 +916,40 @@ async function onSignOut() {
 }
 
 @media (width <= 880px) {
-  .admin-sidebar {
-    position: fixed;
-    z-index: 500;
-    transform: translateX(-100%);
-    transition: transform 0.25s;
+  .admin-mob-bar {
+    display: flex;
   }
 
-  .admin-main { padding: 20px 16px 50px; }
+  .admin-drawer-backdrop {
+    display: block;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 500;
+    transform: translateX(-100%);
+    transition: transform 0.25s var(--ease);
+    box-shadow: var(--sh3);
+
+    &.is-open {
+      transform: translateX(0);
+    }
+
+    &__header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    &__close {
+      display: inline-grid;
+      place-items: center;
+    }
+  }
+
+  .admin-main { padding: 72px 16px 50px; }
 }
 .admin-page-head__actions {
   display: flex;

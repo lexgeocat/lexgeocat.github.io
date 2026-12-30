@@ -32,12 +32,12 @@ export const CATEGORY_GRAD_MAP: Record<string, string> = {
 export function detectCategory(labels: BloggerEntry['category']): CategoryMeta {
   if (!labels?.length) return { cls: 'white', label: 'Catastro' }
   for (const c of labels) {
-    const key = (c.$t || '').toLowerCase()
+    const key = (c.term || c.$t || '').toLowerCase()
     for (const k of Object.keys(CAT_MAP)) {
       if (key.includes(k)) return CAT_MAP[k]!
     }
   }
-  const first = (labels[0]!.$t || '').trim()
+  const first = (labels[0]!.term || labels[0]!.$t || '').trim()
   return { cls: 'white', label: first || 'Blog' }
 }
 

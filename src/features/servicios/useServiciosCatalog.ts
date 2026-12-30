@@ -102,27 +102,6 @@ export interface CatalogShape {
   categoriaServices: Record<string, Record<string, ServiceItem[]>>
 }
 
-export function escHtml(s: unknown): string {
-  if (s == null) return ''
-  return String(s)
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"')
-}
-
-export function toggleSpec(el: Element) {
-  const body = el.nextElementSibling
-  if (!body) return
-  if (el.classList.contains('open')) {
-    el.classList.remove('open')
-    body.classList.remove('open')
-  } else {
-    el.classList.add('open')
-    body.classList.add('open')
-  }
-}
-
 /**
  * Resuelve `img_url` al URL público final para el catálogo:
  * 1. Si es un filename local → build-time glob (`resolveServicioImageUrl`).

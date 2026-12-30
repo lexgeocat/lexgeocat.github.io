@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
 import { useReveal } from '../shared/composables/useReveal'
+import { SITE } from '../config/site'
 const reveal = useReveal()
 onMounted(() => {
   requestAnimationFrame(() => {
@@ -53,7 +54,7 @@ onUnmounted(() => {
           publicados.
         </p>
         <h2>6. Contacto</h2>
-        <p>Consultas sobre estos términos: lexgeocat@gmail.com</p>
+        <p>Consultas sobre estos términos: {{ SITE.email }}</p>
       </article>
     </div>
   </section>

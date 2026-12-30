@@ -22,12 +22,27 @@ const ALLOWED_SITES = new Set(['main', 'blog']);
 const GITHUB_OWNER = 'lexgeocat';
 const GITHUB_REPO = 'lexgeocat.github.io';
 
+const ALLOWED_CORS_ORIGINS = new Set([
+  'https://lexgeocat.github.io',
+  'https://lexgeocat17.blogspot.com',
+]);
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
+  try {
+    const u = new URL(origin);
+    return (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && (u.protocol === 'http:' || u.protocol === 'https:');
+  } catch {
+    return false;
+  }
+}
+
 function getCorsHeaders(request) {
   const origin = request?.headers?.get('Origin');
-  if (origin) {
+  if (origin && isAllowedOrigin(origin)) {
     return {
       'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '86400',
@@ -35,10 +50,11 @@ function getCorsHeaders(request) {
     };
   }
   return {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://lexgeocat.github.io',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
   };
 }
 
@@ -227,7 +243,10 @@ function diasDeRango(rango) {
 }
 
 function escaparCsv(val) {
-  const s = String(val ?? '');
+  let s = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = "'" + s;
+  }
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -257,7 +276,9 @@ async function validateSupabaseSession(authHeader, env) {
     });
     if (!res.ok) return null;
     const user = await res.json();
-    return user?.id ? user : null;
+    if (!user?.id) return null;
+    if (user?.app_metadata?.role !== 'admin') return null;
+    return user;
   } catch (err) {
     console.error('[auth] Error validando sesión Supabase', err.message);
     return null;
@@ -683,8 +704,102 @@ async function consultarPanelAdmin(db, url) {
   const meta = new Map();
   for (const m of res[16].results || []) meta.set(m.clave, m.valor);
 
-  const vistas = Number(kpiAct.vistas || 0);
-  const unicos = Number(kpiAct.unicos || 0);
+  // Combinar histórico consolidado (visitas_diario) para fechas anteriores a los eventos crudos disponibles
+  let historicoDiario = null;
+  if (f.rango === 'todo' && !f.activos.ciudad && !f.activos.dispositivo && !f.activos.os && !f.activos.navegador && !f.activos.utm) {
+    try {
+      const minEvtRes = await db
+        .prepare(`SELECT MIN(fecha_bo) AS min_fecha FROM visitas_eventos ${f.sitio !== 'all' ? 'WHERE sitio = ?' : ''}`)
+        .bind(...sitioLiveBinds)
+        .first();
+      const minFecha = minEvtRes?.min_fecha || '9999-12-31';
+      const sitioDiarioWhere = f.sitio !== 'all' ? 'AND sitio = ?' : '';
+      const diarioRes = await db.batch([
+        db
+          .prepare(
+            `SELECT fecha_bo, SUM(vistas) AS vistas, SUM(unicos) AS unicos
+             FROM visitas_diario
+             WHERE dimension = 'resumen' AND fecha_bo < ? ${sitioDiarioWhere}
+             GROUP BY fecha_bo ORDER BY fecha_bo ASC`,
+          )
+          .bind(minFecha, ...sitioLiveBinds),
+        db
+          .prepare(
+            `SELECT clave, SUM(vistas) AS vistas, SUM(unicos) AS unicos
+             FROM visitas_diario
+             WHERE dimension = 'ruta' AND fecha_bo < ? ${sitioDiarioWhere}
+             GROUP BY clave ORDER BY vistas DESC LIMIT 15`,
+          )
+          .bind(minFecha, ...sitioLiveBinds),
+        db
+          .prepare(
+            `SELECT clave, SUM(vistas) AS vistas, SUM(unicos) AS unicos
+             FROM visitas_diario
+             WHERE dimension = 'pais' AND fecha_bo < ? ${sitioDiarioWhere}
+             GROUP BY clave ORDER BY vistas DESC LIMIT 15`,
+          )
+          .bind(minFecha, ...sitioLiveBinds),
+        db
+          .prepare(
+            `SELECT clave, SUM(vistas) AS vistas, SUM(unicos) AS unicos
+             FROM visitas_diario
+             WHERE dimension = 'referrer' AND fecha_bo < ? ${sitioDiarioWhere}
+             GROUP BY clave ORDER BY vistas DESC LIMIT 15`,
+          )
+          .bind(minFecha, ...sitioLiveBinds),
+        db
+          .prepare(
+            `SELECT clave, SUM(vistas) AS vistas, SUM(unicos) AS unicos
+             FROM visitas_diario
+             WHERE dimension = 'evento' AND fecha_bo < ? ${sitioDiarioWhere}
+             GROUP BY clave ORDER BY vistas DESC LIMIT 15`,
+          )
+          .bind(minFecha, ...sitioLiveBinds),
+      ]);
+      historicoDiario = {
+        minFecha,
+        resumen: diarioRes[0].results || [],
+        rutas: diarioRes[1].results || [],
+        paises: diarioRes[2].results || [],
+        referrers: diarioRes[3].results || [],
+        eventos: diarioRes[4].results || [],
+      };
+    } catch {
+      historicoDiario = null;
+    }
+  }
+
+  const mergeDesglose = (actual, extra) => {
+    if (!extra || !extra.length) return actual;
+    const map = new Map();
+    for (const item of actual) {
+      map.set(item.clave, { ...item });
+    }
+    for (const r of extra) {
+      const clave = String(r.clave || '');
+      if (!clave) continue;
+      const prev = map.get(clave);
+      if (prev) {
+        prev.vistas += Number(r.vistas || 0);
+        prev.unicos += Number(r.unicos || 0);
+      } else {
+        map.set(clave, { clave, titulo: '', vistas: Number(r.vistas || 0), unicos: Number(r.unicos || 0) });
+      }
+    }
+    return [...map.values()].sort((a, b) => b.vistas - a.vistas).slice(0, 15);
+  };
+
+  let extraVistas = 0;
+  let extraUnicos = 0;
+  if (historicoDiario && !f.activos.ruta && !f.activos.pais && !f.activos.referrer && !f.activos.evento) {
+    for (const r of historicoDiario.resumen) {
+      extraVistas += Number(r.vistas || 0);
+      extraUnicos += Number(r.unicos || 0);
+    }
+  }
+
+  const vistas = Number(kpiAct.vistas || 0) + extraVistas;
+  const unicos = Number(kpiAct.unicos || 0) + extraUnicos;
   const sesiones = Number(kpiAct.sesiones || 0);
   const conversiones = Number(kpiAct.conversiones || 0);
 
@@ -716,6 +831,11 @@ async function consultarPanelAdmin(db, url) {
       serie.push({ etiqueta: day.slice(5), vistas: v.vistas, unicos: v.unicos });
     }
   } else {
+    if (historicoDiario && !f.activos.ruta && !f.activos.pais && !f.activos.referrer && !f.activos.evento) {
+      for (const r of historicoDiario.resumen) {
+        serie.push({ etiqueta: String(r.fecha_bo).slice(5), vistas: Number(r.vistas || 0), unicos: Number(r.unicos || 0) });
+      }
+    }
     for (const r of res[4].results || []) {
       serie.push({ etiqueta: String(r.fecha_bo).slice(5), vistas: Number(r.vistas || 0), unicos: Number(r.unicos || 0) });
     }
@@ -732,6 +852,7 @@ async function consultarPanelAdmin(db, url) {
     rango: f.rango,
     horaActualBo,
     filtrosActivos: f.activos,
+    incluyeHistoricoDiario: Boolean(historicoDiario?.resumen?.length),
     kpis: {
       vistas,
       unicos,
@@ -751,11 +872,11 @@ async function consultarPanelAdmin(db, url) {
     serie,
     horasPico,
     desgloses: {
-      paginas: mapearDesglose(res[6].results),
-      eventos: mapearDesglose(res[7].results),
-      referrers: mapearDesglose(res[8].results),
+      paginas: mergeDesglose(mapearDesglose(res[6].results), historicoDiario?.rutas),
+      eventos: mergeDesglose(mapearDesglose(res[7].results), historicoDiario?.eventos),
+      referrers: mergeDesglose(mapearDesglose(res[8].results), historicoDiario?.referrers),
       utm: mapearDesglose(res[9].results),
-      paises: mapearDesglose(res[10].results),
+      paises: mergeDesglose(mapearDesglose(res[10].results), historicoDiario?.paises),
       ciudades: mapearDesglose(res[11].results),
       dispositivos: mapearDesglose(res[12].results),
       sistemas: mapearDesglose(res[13].results),
@@ -920,34 +1041,34 @@ function arrayBufferToBase64(buffer) {
 
 async function handleImageUpload(request, env) {
   if (!env.GITHUB_TOKEN || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-    return jsonResponse({ error: 'Configuración incompleta' }, 500);
+    return jsonResponse({ error: 'Configuración incompleta' }, 500, {}, request);
   }
   const user = await validateSupabaseSession(request.headers.get('Authorization'), env);
-  if (!user) return jsonResponse({ error: 'No autorizado' }, 401);
+  if (!user) return jsonResponse({ error: 'No autorizado' }, 401, {}, request);
 
   let formData;
   try {
     formData = await request.formData();
   } catch {
-    return jsonResponse({ error: 'Cuerpo de solicitud inválido (se esperaba FormData)' }, 400);
+    return jsonResponse({ error: 'Cuerpo de solicitud inválido (se esperaba FormData)' }, 400, {}, request);
   }
 
   const file = formData.get('file');
   const destinoRaw = formData.get('destino');
   const destino = ALLOWED_DESTINOS.has(destinoRaw) ? destinoRaw : 'normativa';
-  if (!file || typeof file === 'string') return jsonResponse({ error: 'No se recibió ningún archivo' }, 400);
+  if (!file || typeof file === 'string') return jsonResponse({ error: 'No se recibió ningún archivo' }, 400, {}, request);
   if (file.size > MAX_UPLOAD_BYTES) {
-    return jsonResponse({ error: `Archivo demasiado grande (${(file.size / 1024 / 1024).toFixed(1)} MB). Máximo 8 MB.` }, 400);
+    return jsonResponse({ error: `Archivo demasiado grande (${(file.size / 1024 / 1024).toFixed(1)} MB). Máximo 8 MB.` }, 400, {}, request);
   }
 
   let buffer;
   try {
     buffer = await file.arrayBuffer();
   } catch {
-    return jsonResponse({ error: 'No se pudo leer el archivo' }, 500);
+    return jsonResponse({ error: 'No se pudo leer el archivo' }, 500, {}, request);
   }
   if (!detectImageType(buffer)) {
-    return jsonResponse({ error: 'El archivo no es una imagen válida (PNG, JPEG o WebP).' }, 400);
+    return jsonResponse({ error: 'El archivo no es una imagen válida (PNG, JPEG o WebP).' }, 400, {}, request);
   }
 
   const safeName = sanitizeFilename(file.name || 'imagen');
@@ -967,7 +1088,7 @@ async function handleImageUpload(request, env) {
       body: JSON.stringify({ message: `chore: upload raw image for ${destino}`, content: base64Content }),
     });
     if (!ghResponse.ok) {
-      return jsonResponse({ error: `No se pudo subir el archivo a GitHub (status ${ghResponse.status})` }, 502);
+      return jsonResponse({ error: `No se pudo subir el archivo a GitHub (status ${ghResponse.status})` }, 502, {}, request);
     }
     const expectedSlug = safeName.replace(/\.[^.]+$/, '');
     return jsonResponse({
@@ -975,9 +1096,9 @@ async function handleImageUpload(request, env) {
       message: 'Imagen recibida. Estará disponible en el sitio tras el próximo despliegue (2-5 min).',
       rawPath: githubPath,
       expectedPath: `src/assets/img/${destino}/${expectedSlug}.webp`,
-    });
+    }, 200, {}, request);
   } catch {
-    return jsonResponse({ error: 'Error de red al subir a GitHub' }, 502);
+    return jsonResponse({ error: 'Error de red al subir a GitHub' }, 502, {}, request);
   }
 }
 

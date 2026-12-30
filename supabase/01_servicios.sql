@@ -50,15 +50,15 @@ drop policy if exists "Lectura pública de servicios activos" on servicios;
 drop policy if exists "servicios_select_public" on servicios;
 create policy "servicios_select_public"
   on servicios for select
-  using (true);
+  using (activo = true or public.is_admin());
 
 drop policy if exists "Escritura solo autenticados" on servicios;
 drop policy if exists "servicios_write_auth" on servicios;
 create policy "servicios_write_auth"
   on servicios for all
   to authenticated
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using (public.is_admin())
+  with check (public.is_admin());
 
 -- Índices
 create index if not exists idx_servicios_area on servicios(area);

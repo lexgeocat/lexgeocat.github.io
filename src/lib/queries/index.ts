@@ -4,23 +4,26 @@ export {
   upsertServicio,
   deleteServicio,
   toggleServicioActivo,
-  removeServicioImage,
   type ServicioUpsert,
 } from './servicios'
 export {
   fetchNormativaActiva,
   fetchNormativaAdmin,
   upsertNormativa,
+  toggleNormativaActivo,
   deleteNormativa,
   uploadNormativaPdf,
   removeNormativaPdf,
-  removeNormativaImage,
   type NormativaUpsert,
 } from './normativa'
 export {
   fetchNormativaGrupos,
+  upsertNormativaGrupo,
+  deleteNormativaGrupo,
   fetchNormativaTipos,
   fetchNormativaTiposAdmin,
+  upsertNormativaTipo,
+  deleteNormativaTipo,
 } from './normativaTaxonomia'
 export {
   fetchFactoresPrecioActivos,
@@ -33,6 +36,7 @@ export {
 export {
   insertCotizacion,
   fetchCotizacionesAdmin,
+  fetchCotizacionesPendientesCount,
   setCotizacionContactado,
   deleteCotizacion,
   type CotizacionInsert,

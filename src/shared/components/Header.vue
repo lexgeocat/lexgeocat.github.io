@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { SITE } from '../../config/site'
 import { useTheme } from '../composables/useTheme'
 import { PRIMARIOS } from '../theme/tema'
@@ -9,6 +9,8 @@ import { useSiteStats, FLAG_CDN, FLAG_CDN_2X } from '../composables/useSiteStats
 import { useFocusTrap } from '../composables/useFocusTrap'
 import isotipo from '@/assets/img/isotipo.webp'
 import { useRouter } from 'vue-router'
+import { fetchServiciosActivos, fetchNormativaActiva } from '../../lib/queries'
+import type { Normativa, Servicio } from '../../types/supabase'
 
 const { config, esOscuro, alternarEsquema } = useTheme()
 const router = useRouter()
@@ -25,17 +27,51 @@ const mobileOpen = ref(false)
 const scrolled = ref(false)
 const navHidden = ref(false)
 const searchOpen = ref(false)
+const searchQuery = ref('')
+const openDeskDropdown = ref<string | null>(null)
 const openMobDropdown = ref<string | null>(null)
 const tip = ref<{ text: string; x: number; y: number } | null>(null)
 const { visible: statsVisible, totalViews, displayViews, onlineCount, locations, load } = useSiteStats()
 let lastY = 0
+
+// Datos cargados perezosamente para el buscador unificado
+const searchDataLoaded = ref(false)
+const searchLoading = ref(false)
+const serviciosIndex = ref<Servicio[]>([])
+const normativaIndex = ref<Normativa[]>([])
+
+async function ensureSearchIndex() {
+  if (searchDataLoaded.value || searchLoading.value) return
+  searchLoading.value = true
+  try {
+    const [sv, nm] = await Promise.all([
+      fetchServiciosActivos().catch(() => [] as Servicio[]),
+      fetchNormativaActiva().catch(() => [] as Normativa[]),
+    ])
+    serviciosIndex.value = sv
+    normativaIndex.value = nm
+    searchDataLoaded.value = true
+  } finally {
+    searchLoading.value = false
+  }
+}
 
 const searchModalRef = ref<HTMLElement | null>(null)
 const mobMenuRef = ref<HTMLElement | null>(null)
 const searchTrap = useFocusTrap(searchModalRef)
 const mobTrap = useFocusTrap(mobMenuRef)
 
-watch(searchOpen, (val) => (val ? searchTrap.activate() : searchTrap.deactivate()))
+watch(searchOpen, (val) => {
+  if (val) {
+    searchTrap.activate()
+    ensureSearchIndex()
+    nextTick(() => {
+      document.getElementById('srch-modal-input')?.focus()
+    })
+  } else {
+    searchTrap.deactivate()
+  }
+})
 watch(mobileOpen, (val) => (val ? mobTrap.activate() : mobTrap.deactivate()))
 
 function showTip(text: string, e: MouseEvent) {
@@ -145,18 +181,81 @@ function onScroll() {
   lastY = y
 }
 
+function normalizeText(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+const staticPagesIndex = computed(() =>
+  router
+    .getRoutes()
+    .filter((r) => r.meta?.navLabel && !r.path.startsWith('/admin'))
+    .map((r) => ({
+      id: String(r.name || r.path),
+      title: String(r.meta.navLabel),
+      desc: String((r.meta as { description?: string }).description || ''),
+      icon: String((r.meta as { navIcon?: string }).navIcon || 'fa-file-lines'),
+      path: r.path,
+    })),
+)
+
+const matchedPages = computed(() => {
+  const q = normalizeText(searchQuery.value.trim())
+  if (q.length < 2) return []
+  return staticPagesIndex.value
+    .filter((p) => normalizeText(`${p.title} ${p.desc}`).includes(q))
+    .slice(0, 5)
+})
+
+const matchedServicios = computed(() => {
+  const q = normalizeText(searchQuery.value.trim())
+  if (q.length < 2) return []
+  return serviciosIndex.value
+    .filter((s) =>
+      normalizeText(`${s.label} ${s.area} ${s.categoria} ${s.descripcion || ''} ${(s.tags || []).join(' ')}`).includes(q),
+    )
+    .slice(0, 6)
+})
+
+const matchedNormativa = computed(() => {
+  const q = normalizeText(searchQuery.value.trim())
+  if (q.length < 2) return []
+  return normativaIndex.value
+    .filter((n) =>
+      normalizeText(`${n.titulo} ${n.numero_norma || ''} ${n.resumen || ''} ${(n.palabras_clave || []).join(' ')}`).includes(q),
+    )
+    .slice(0, 6)
+})
+
+function goToSearchResult(to: string | { path: string; query?: Record<string, string> }) {
+  searchOpen.value = false
+  searchQuery.value = ''
+  router.push(to)
+}
+
 function doSearch() {
-  const q = (document.getElementById('srch-modal-input') as HTMLInputElement)?.value?.trim()
+  const q = searchQuery.value.trim()
   if (!q) return
-  window.location.href = `${SITE.blog.url}search?q=${encodeURIComponent(q)}`
+  if (matchedPages.value.length === 1 && !matchedServicios.value.length && !matchedNormativa.value.length) {
+    goToSearchResult(matchedPages.value[0]!.path)
+    return
+  }
+  window.open(`${SITE.blog.url}search?q=${encodeURIComponent(q)}`, '_blank', 'noopener')
   searchOpen.value = false
 }
 
 function doMobSearch() {
   const q = (document.getElementById('mob-srch-input') as HTMLInputElement)?.value?.trim()
   if (!q) return
-  window.location.href = `${SITE.blog.url}search?q=${encodeURIComponent(q)}`
   mobileOpen.value = false
+  searchQuery.value = q
+  searchOpen.value = true
+}
+
+function toggleDeskDropdown(id: string) {
+  openDeskDropdown.value = openDeskDropdown.value === id ? null : id
 }
 
 function toggleMobDropdown(id: string) {
@@ -169,11 +268,17 @@ function onKeyDown(e: KeyboardEvent) {
     alternarEsquema()
     return
   }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    searchOpen.value = true
+    return
+  }
   if (e.key !== 'Escape') return
   searchOpen.value = false
   mobileOpen.value = false
   menuTemaDesktop.value = false
   menuTemaMovil.value = false
+  openDeskDropdown.value = null
 }
 
 function onClickFueraTema(e: MouseEvent) {
@@ -184,6 +289,9 @@ function onClickFueraTema(e: MouseEvent) {
   }
   if (menuTemaMovil.value && !refMenuTemaMovil.value?.contains(target)) {
     menuTemaMovil.value = false
+  }
+  if (openDeskDropdown.value && !(target as Element).closest?.('.nav-dropdown')) {
+    openDeskDropdown.value = null
   }
 }
 
@@ -202,7 +310,7 @@ onUnmounted(() => {
 
 <template>
   <!-- Header -->
-  <div
+  <header
     id="hdr"
     :class="{ scrolled }"
   >
@@ -252,6 +360,7 @@ onUnmounted(() => {
             class="fa-brands fa-youtube"
           /></a>
           <a
+            v-if="SITE.social.linkedin"
             aria-label="LinkedIn"
             class="hdr-social-btn lk"
             :href="SITE.social.linkedin"
@@ -327,7 +436,8 @@ onUnmounted(() => {
           </span>
         </div>
         <button
-          aria-label="Buscar en el blog"
+          aria-label="Buscar en LexGeoCat (Ctrl+K)"
+          title="Buscar en el sitio y blog (Ctrl+K)"
           class="icon-btn srch-open-btn"
           type="button"
           @click="searchOpen = true"
@@ -396,7 +506,7 @@ onUnmounted(() => {
         </button>
       </div>
     </div>
-  </div>
+  </header>
 
   <!-- Desktop nav -->
   <nav
@@ -414,8 +524,15 @@ onUnmounted(() => {
         <div
           v-if="item.children"
           class="nav-dropdown"
+          :class="{ 'is-open': openDeskDropdown === item.id }"
         >
-          <span class="nav-link nav-dropbtn">
+          <button
+            type="button"
+            class="nav-link nav-dropbtn"
+            aria-haspopup="true"
+            :aria-expanded="openDeskDropdown === item.id"
+            @click="toggleDeskDropdown(item.id)"
+          >
             <i
               aria-hidden="true"
               :class="'fa-solid ' + item.icon"
@@ -424,13 +541,13 @@ onUnmounted(() => {
               aria-hidden="true"
               class="fa-solid fa-chevron-down nav-chevron"
             />
-          </span>
+          </button>
           <div class="nav-dropdown-content">
             <router-link
               v-for="child in item.children"
               :key="child.id"
               :to="child.path"
-              @click="mobileOpen = false"
+              @click="mobileOpen = false; openDeskDropdown = null"
             >
               <i
                 aria-hidden="true"
@@ -722,8 +839,9 @@ onUnmounted(() => {
         />
         <input
           id="srch-modal-input"
+          v-model="searchQuery"
           autocomplete="off"
-          placeholder="Buscar en el blog de LexGeoCat..."
+          placeholder="Buscar servicios, normativa, especialidades o blog..."
           type="text"
           @keydown.enter="doSearch"
           @keydown.escape="searchOpen = false"
@@ -741,13 +859,144 @@ onUnmounted(() => {
         </button>
       </div>
       <div class="srch-modal-body">
-        <div class="srch-status">
+        <div
+          v-if="searchQuery.trim().length < 2"
+          class="srch-status"
+        >
           <i
             aria-hidden="true"
             class="fa-solid fa-magnifying-glass"
           />
-          <span>La búsqueda se realiza en el blog alojado en Blogger. Escribe y presiona Enter.</span>
+          <span>Escribe al menos 2 caracteres para buscar en Servicios, Normativa, Especialidades y Blog.</span>
         </div>
+        <template v-else>
+          <div
+            v-if="searchLoading && !searchDataLoaded"
+            class="srch-status"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-spinner fa-spin"
+            />
+            <span>Cargando índice de búsqueda…</span>
+          </div>
+
+          <div
+            v-if="matchedPages.length"
+            class="srch-group"
+          >
+            <div class="srch-group__title">
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-compass"
+              />
+              Secciones y especialidades
+            </div>
+            <button
+              v-for="p in matchedPages"
+              :key="p.id"
+              type="button"
+              class="srch-item"
+              @click="goToSearchResult(p.path)"
+            >
+              <span class="srch-item__icon"><i
+                aria-hidden="true"
+                :class="'fa-solid ' + p.icon"
+              /></span>
+              <span class="srch-item__txt">
+                <b>{{ p.title }}</b>
+                <small v-if="p.desc">{{ p.desc }}</small>
+              </span>
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-arrow-right srch-item__go"
+              />
+            </button>
+          </div>
+
+          <div
+            v-if="matchedServicios.length"
+            class="srch-group"
+          >
+            <div class="srch-group__title">
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-briefcase"
+              />
+              Servicios y cotización
+            </div>
+            <button
+              v-for="s in matchedServicios"
+              :key="s.id"
+              type="button"
+              class="srch-item"
+              @click="goToSearchResult({ path: '/pages/servicios.html', query: { cotizar: s.id } })"
+            >
+              <span class="srch-item__icon"><i
+                aria-hidden="true"
+                class="fa-solid fa-calculator"
+              /></span>
+              <span class="srch-item__txt">
+                <b>{{ s.label }}</b>
+                <small>{{ s.categoria || s.area }} · Bs {{ Number(s.precio_min || 0).toLocaleString('es-BO') }}+</small>
+              </span>
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-arrow-right srch-item__go"
+              />
+            </button>
+          </div>
+
+          <div
+            v-if="matchedNormativa.length"
+            class="srch-group"
+          >
+            <div class="srch-group__title">
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-gavel"
+              />
+              Biblioteca jurídica (Normativa)
+            </div>
+            <button
+              v-for="n in matchedNormativa"
+              :key="n.id"
+              type="button"
+              class="srch-item"
+              @click="goToSearchResult({ path: '/pages/normativa.html', query: { q: n.numero_norma || n.titulo } })"
+            >
+              <span class="srch-item__icon"><i
+                aria-hidden="true"
+                class="fa-solid fa-file-pdf"
+              /></span>
+              <span class="srch-item__txt">
+                <b>{{ n.titulo }}</b>
+                <small>{{ n.numero_norma ? n.numero_norma + ' · ' : '' }}{{ n.estado }}</small>
+              </span>
+              <i
+                aria-hidden="true"
+                class="fa-solid fa-arrow-right srch-item__go"
+              />
+            </button>
+          </div>
+
+          <a
+            class="srch-blog-cta"
+            :href="`${SITE.blog.url}search?q=${encodeURIComponent(searchQuery.trim())}`"
+            target="_blank"
+            rel="noopener"
+            @click="searchOpen = false"
+          >
+            <span><i
+              aria-hidden="true"
+              class="fa-solid fa-newspaper"
+            /> Buscar “{{ searchQuery.trim() }}” en el Blog (Blogger)</span>
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-arrow-up-right-from-square"
+            />
+          </a>
+        </template>
       </div>
     </div>
   </div>

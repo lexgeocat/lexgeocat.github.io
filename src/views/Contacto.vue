@@ -1,8 +1,46 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useReveal } from '../shared/composables/useReveal'
 import { SITE } from '../config/site'
+
 const reveal = useReveal()
+const submitting = ref(false)
+const submitOk = ref(false)
+const submitError = ref('')
+
+async function onSubmit(e: Event) {
+  const form = e.target as HTMLFormElement
+  if (!form || submitting.value) return
+  const honeypot = (form.elements.namedItem('_gotcha') as HTMLInputElement | null)?.value
+  if (honeypot) {
+    submitOk.value = true
+    form.reset()
+    return
+  }
+
+  submitting.value = true
+  submitError.value = ''
+  submitOk.value = false
+  try {
+    const res = await fetch(form.action, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new FormData(form),
+    })
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as { error?: string } | null
+      throw new Error(data?.error || 'No se pudo enviar el mensaje. Intenta nuevamente.')
+    }
+    submitOk.value = true
+    form.reset()
+  } catch (err) {
+    submitError.value =
+      err instanceof Error ? err.message : 'Ocurrió un error al enviar tu mensaje.'
+  } finally {
+    submitting.value = false
+  }
+}
+
 onMounted(() => {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -96,6 +134,7 @@ onUnmounted(() => {
           class="cf-form"
           action="https://formspree.io/f/xovqgdgn"
           method="POST"
+          @submit.prevent="onSubmit"
         >
           <input
             type="text"
@@ -147,17 +186,60 @@ onUnmounted(() => {
               placeholder="Describe tu consulta..."
             />
           </div>
-          <button
-            type="submit"
-            class="btn-submit"
+          <div
+            v-if="submitOk"
+            role="status"
+            style="
+              padding: 12px 14px;
+              margin-bottom: 14px;
+              border-radius: 8px;
+              border: 1px solid var(--ok-borde);
+              background: var(--ok-bg);
+              color: var(--ok);
+              font-size: 0.88rem;
+              font-weight: 600;
+            "
           >
             <i
               aria-hidden="true"
-              class="fa-solid fa-paper-plane"
-            /> Enviar mensaje
+              class="fa-solid fa-circle-check"
+              style="margin-right: 6px"
+            />
+            ¡Mensaje enviado! Te responderemos en menos de 24 horas hábiles.
+          </div>
+          <div
+            v-if="submitError"
+            role="alert"
+            style="
+              padding: 12px 14px;
+              margin-bottom: 14px;
+              border-radius: 8px;
+              border: 1px solid var(--err-borde);
+              background: var(--err-bg);
+              color: var(--err);
+              font-size: 0.88rem;
+            "
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-triangle-exclamation"
+              style="margin-right: 6px"
+            />
+            {{ submitError }}
+          </div>
+          <button
+            type="submit"
+            class="btn-submit"
+            :disabled="submitting"
+          >
+            <i
+              aria-hidden="true"
+              :class="submitting ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-paper-plane'"
+            />
+            {{ submitting ? 'Enviando...' : 'Enviar mensaje' }}
           </button>
-          <p style="font-size: 0.75rem; color: var(--text3); margin-top: 12px; text-align: center">
-            También puedes escribir directamente a lexgeocat@gmail.com
+          <p style="font-size: 0.78rem; color: var(--text3); margin-top: 12px; text-align: center">
+            También puedes escribir directamente a {{ SITE.email }}
           </p>
         </form>
       </div>
