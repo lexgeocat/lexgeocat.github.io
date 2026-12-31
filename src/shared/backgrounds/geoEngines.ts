@@ -4,7 +4,7 @@ import type { CanvasScene, EngineState } from './types'
 /**
  * 1. TOPOGRAFÍA & CURVAS DE NIVEL (Predeterminado LexGeoCat)
  * Curvas hipsométricas fluidas con cotas altitudinales discretas, cruces geodésicas
- * y halo magnético interactivo 100% reactivo al motor de temas Verona.
+ * y halo magnético interactivo 100% reactivo al motor de temas Verona (Oscuro + Claro).
  */
 export function createTopografiaScene(): CanvasScene {
   interface BenchMark {
@@ -58,9 +58,9 @@ export function createTopografiaScene(): CanvasScene {
       const lt = p.isLight
       // 1. Orbes atmosféricos suaves reactivos al color primario Verona
       const orbs = [
-        { x: 0.16, y: 0.18, r: 0.48, col: rgba(p.primary, lt ? 0.12 : 0.16) },
-        { x: 0.84, y: 0.28, r: 0.44, col: rgba(p.accent, lt ? 0.09 : 0.13) },
-        { x: 0.52, y: 0.86, r: 0.46, col: rgba(p.emerald, lt ? 0.07 : 0.09) },
+        { x: 0.16, y: 0.18, r: 0.48, col: rgba(p.primary, lt ? 0.15 : 0.16) },
+        { x: 0.84, y: 0.28, r: 0.44, col: rgba(p.accent, lt ? 0.12 : 0.13) },
+        { x: 0.52, y: 0.86, r: 0.46, col: rgba(p.emerald, lt ? 0.10 : 0.09) },
       ]
       for (let i = 0; i < orbs.length; i++) {
         const ob = orbs[i]!
@@ -77,7 +77,7 @@ export function createTopografiaScene(): CanvasScene {
       // 2. Halo interactivo al puntero
       if (ptr.active) {
         const hg = ctx.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, 260)
-        hg.addColorStop(0, rgba(p.primary, lt ? 0.11 : 0.13))
+        hg.addColorStop(0, rgba(p.primary, lt ? 0.16 : 0.13))
         hg.addColorStop(1, 'rgba(0,0,0,0)')
         ctx.fillStyle = hg
         ctx.fillRect(0, 0, W, H)
@@ -124,9 +124,9 @@ export function createTopografiaScene(): CanvasScene {
           else ctx.lineTo(x, y)
         }
 
-        const baseAlpha = isIndex ? (lt ? 0.28 : 0.25) : lt ? 0.13 : 0.11
+        const baseAlpha = isIndex ? (lt ? 0.42 : 0.25) : lt ? 0.22 : 0.11
         ctx.strokeStyle = isIndex ? rgba(p.primary, baseAlpha) : rgba(p.accent, baseAlpha)
-        ctx.lineWidth = isIndex ? 1.35 : 0.85
+        ctx.lineWidth = isIndex ? (lt ? 1.55 : 1.35) : lt ? 1.0 : 0.85
         ctx.stroke()
 
         // Relleno sutil hipsométrico solo en curvas índice
@@ -134,21 +134,21 @@ export function createTopografiaScene(): CanvasScene {
           ctx.lineTo(W + step, H + 20)
           ctx.lineTo(-step, H + 20)
           ctx.closePath()
-          ctx.fillStyle = rgba(c % 6 === 0 ? p.primary : p.accent, lt ? 0.022 : 0.024)
+          ctx.fillStyle = rgba(c % 6 === 0 ? p.primary : p.accent, lt ? 0.042 : 0.024)
           ctx.fill()
         }
       }
 
       // 4. Estaciones de cota discreta (cruces geodésicas + elevación)
-      ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace'
+      ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace'
       for (let i = 0; i < marks.length; i++) {
         const mk = marks[i]!
         const mx = mk.rx * W + Math.sin(t * 0.2 + mk.phase) * 8
         const my = mk.ry * H + Math.cos(t * 0.18 + mk.phase) * 6
-        const pulse = 0.55 + 0.45 * Math.sin(t * 1.4 + mk.phase)
+        const pulse = 0.62 + 0.38 * Math.sin(t * 1.4 + mk.phase)
 
-        ctx.strokeStyle = rgba(p.primary, (lt ? 0.34 : 0.32) * pulse)
-        ctx.lineWidth = 1
+        ctx.strokeStyle = rgba(p.primary, (lt ? 0.54 : 0.32) * pulse)
+        ctx.lineWidth = lt ? 1.2 : 1
         ctx.beginPath()
         ctx.moveTo(mx - 6, my)
         ctx.lineTo(mx + 6, my)
@@ -160,7 +160,7 @@ export function createTopografiaScene(): CanvasScene {
         ctx.arc(mx, my, 3, 0, Math.PI * 2)
         ctx.stroke()
 
-        ctx.fillStyle = rgba(p.ink, (lt ? 0.34 : 0.30) * pulse)
+        ctx.fillStyle = rgba(p.ink, (lt ? 0.56 : 0.30) * pulse)
         ctx.fillText(mk.elev, mx + 9, my + 3)
       }
 
@@ -178,9 +178,9 @@ export function createTopografiaScene(): CanvasScene {
           if (sp.x > W + 12) sp.x = -12
         }
         const tw = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.8 + sp.phase))
-        ctx.fillStyle = rgba(sp.useAccent ? p.emerald : p.primary, tw * (lt ? 0.36 : 0.48))
+        ctx.fillStyle = rgba(sp.useAccent ? p.emerald : p.primary, tw * (lt ? 0.56 : 0.48))
         ctx.beginPath()
-        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2)
+        ctx.arc(sp.x, sp.y, sp.r * (lt ? 1.1 : 1), 0, Math.PI * 2)
         ctx.fill()
       }
     },
@@ -230,7 +230,6 @@ export function createGeodesica3DScene(): CanvasScene {
     }
     vertices.push({ x: 0, y: 1, z: 0 })
 
-    // Conectar vecinos cercanos en la esfera (triangulación geodésica)
     const maxChord = isMobile ? 0.78 : 0.62
     for (let i = 0; i < vertices.length; i++) {
       for (let j = i + 1; j < vertices.length; j++) {
@@ -265,8 +264,8 @@ export function createGeodesica3DScene(): CanvasScene {
 
       // Resplandor orbital central
       const bgGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, radius * 1.45)
-      bgGlow.addColorStop(0, rgba(p.primary, lt ? 0.13 : 0.17))
-      bgGlow.addColorStop(0.55, rgba(p.accent, lt ? 0.05 : 0.07))
+      bgGlow.addColorStop(0, rgba(p.primary, lt ? 0.16 : 0.17))
+      bgGlow.addColorStop(0.55, rgba(p.accent, lt ? 0.08 : 0.07))
       bgGlow.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = bgGlow
       ctx.fillRect(0, 0, W, H)
@@ -303,22 +302,22 @@ export function createGeodesica3DScene(): CanvasScene {
         const e = edges[i]!
         const pa = projected[e.a]!
         const pb = projected[e.b]!
-        const depth = Math.max(0.15, Math.min(1, (1.2 - (pa.z + pb.z) * 0.5) / 2.2))
-        const alpha = depth * (lt ? 0.24 : 0.22)
+        const depth = Math.max(0.18, Math.min(1, (1.2 - (pa.z + pb.z) * 0.5) / 2.2))
+        const alpha = depth * (lt ? 0.40 : 0.22)
         ctx.strokeStyle = rgba(i % 5 === 0 ? p.emerald : p.primary, alpha)
-        ctx.lineWidth = depth > 0.68 ? 1.05 : 0.65
+        ctx.lineWidth = depth > 0.68 ? (lt ? 1.25 : 1.05) : lt ? 0.85 : 0.65
         ctx.beginPath()
         ctx.moveTo(pa.x, pa.y)
         ctx.lineTo(pb.x, pb.y)
         ctx.stroke()
 
-        if (e.hasPulse && depth > 0.52) {
+        if (e.hasPulse && depth > 0.5) {
           const u = (t * 0.42 + e.pulseOffset) % 1
           const px = pa.x + (pb.x - pa.x) * u
           const py = pa.y + (pb.y - pa.y) * u
-          ctx.fillStyle = rgba(p.accent, depth * (lt ? 0.72 : 0.85))
+          ctx.fillStyle = rgba(p.accent, depth * (lt ? 0.88 : 0.85))
           ctx.beginPath()
-          ctx.arc(px, py, 1.8, 0, Math.PI * 2)
+          ctx.arc(px, py, lt ? 2.1 : 1.8, 0, Math.PI * 2)
           ctx.fill()
         }
       }
@@ -326,11 +325,11 @@ export function createGeodesica3DScene(): CanvasScene {
       // Vértices geodésicos
       for (let i = 0; i < projected.length; i++) {
         const q = projected[i]!
-        const depth = Math.max(0.18, Math.min(1, (1.25 - q.z) / 2.2))
+        const depth = Math.max(0.2, Math.min(1, (1.25 - q.z) / 2.2))
         const isStation = i % 7 === 0
-        ctx.fillStyle = rgba(isStation ? p.emerald : p.primary, depth * (lt ? 0.55 : 0.72))
+        ctx.fillStyle = rgba(isStation ? p.emerald : p.primary, depth * (lt ? 0.78 : 0.72))
         ctx.beginPath()
-        ctx.arc(q.x, q.y, (isStation ? 2.8 : 1.5) * q.k, 0, Math.PI * 2)
+        ctx.arc(q.x, q.y, (isStation ? 3.0 : 1.7) * q.k, 0, Math.PI * 2)
         ctx.fill()
       }
 
@@ -356,13 +355,12 @@ export function createGeodesica3DScene(): CanvasScene {
           if (k === 0) ctx.moveTo(pr.x, pr.y)
           else ctx.lineTo(pr.x, pr.y)
         }
-        ctx.strokeStyle = rgba(orb.col, lt ? 0.22 : 0.20)
-        ctx.lineWidth = 0.9
+        ctx.strokeStyle = rgba(orb.col, lt ? 0.38 : 0.20)
+        ctx.lineWidth = lt ? 1.15 : 0.9
         ctx.setLineDash([5, 8])
         ctx.stroke()
         ctx.setLineDash([])
 
-        // Satélite viajero
         const sa = t * orb.speed + o * 2.1
         const sx = Math.cos(sa)
         const sy = Math.sin(sa) * Math.cos(orb.tiltX)
@@ -371,17 +369,17 @@ export function createGeodesica3DScene(): CanvasScene {
         const sry = sx * Math.sin(orb.tiltZ) + sy * Math.cos(orb.tiltZ)
         const sp = project({ x: srx, y: sry, z: sz }, orb.r)
 
-        const sg = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, 12)
-        sg.addColorStop(0, rgba(orb.col, lt ? 0.65 : 0.85))
+        const sg = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, 14)
+        sg.addColorStop(0, rgba(orb.col, lt ? 0.72 : 0.85))
         sg.addColorStop(1, 'rgba(0,0,0,0)')
         ctx.fillStyle = sg
         ctx.beginPath()
-        ctx.arc(sp.x, sp.y, 12, 0, Math.PI * 2)
+        ctx.arc(sp.x, sp.y, 14, 0, Math.PI * 2)
         ctx.fill()
 
-        ctx.fillStyle = rgba(orb.col, 0.95)
+        ctx.fillStyle = rgba(orb.col, 0.96)
         ctx.beginPath()
-        ctx.arc(sp.x, sp.y, 2.6, 0, Math.PI * 2)
+        ctx.arc(sp.x, sp.y, lt ? 3.0 : 2.6, 0, Math.PI * 2)
         ctx.fill()
       }
     },
@@ -390,8 +388,8 @@ export function createGeodesica3DScene(): CanvasScene {
 
 /**
  * 3. MALLA CATASTRAL ISOMÉTRICA 3D
- * Parcelario isométrico elegante en perspectiva suave con bloques/lotes que respiran en altura,
- * vértices catastrales georreferenciados y escaneo reactivo al puntero.
+ * Parcelario isométrico 3D con volúmenes sombreados (caras izquierda/derecha + techo),
+ * vértices georreferenciados nítidos y escaneo luminoso al cursor en modo Oscuro y Claro.
  */
 export function createCatastralScene(): CanvasScene {
   interface Parcel {
@@ -411,16 +409,18 @@ export function createCatastralScene(): CanvasScene {
     for (let r = -Math.floor(rows / 2); r <= Math.floor(rows / 2); r++) {
       for (let c = -Math.floor(cols / 2); c <= Math.floor(cols / 2); c++) {
         const hash = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1
-        if (hash < 0.22) continue // Espacios abiertos urbanos para respiración visual
+        if (hash < 0.22) continue
         parcels.push({
           gx: c,
           gy: r,
           phase: hash * Math.PI * 2,
-          featured: hash > 0.78,
-          elev: 4 + hash * 16,
+          featured: hash > 0.74,
+          elev: 8 + hash * 18,
         })
       }
     }
+    // Ordenar de atrás hacia adelante (painter's algorithm) para volumen 3D limpio
+    parcels.sort((a, b) => a.gx + a.gy - (b.gx + b.gy))
   }
 
   return {
@@ -431,20 +431,20 @@ export function createCatastralScene(): CanvasScene {
       ctx.clearRect(0, 0, W, H)
 
       const lt = p.isLight
-      const tileW = s.isMobile ? 64 : 84
+      const tileW = s.isMobile ? 66 : 86
       const tileH = tileW * 0.48
       const ox = W * 0.52 + (ptr.active ? ptr.nx * -28 : 0)
       const oy = H * 0.52 + (ptr.active ? ptr.ny * -18 : 0)
 
       // Orbes arquitectónicos de fondo
-      const g1 = ctx.createRadialGradient(W * 0.22, H * 0.24, 0, W * 0.22, H * 0.24, W * 0.45)
-      g1.addColorStop(0, rgba(p.emerald, lt ? 0.10 : 0.13))
+      const g1 = ctx.createRadialGradient(W * 0.22, H * 0.24, 0, W * 0.22, H * 0.24, W * 0.46)
+      g1.addColorStop(0, rgba(p.emerald, lt ? 0.14 : 0.13))
       g1.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = g1
       ctx.fillRect(0, 0, W, H)
 
-      const g2 = ctx.createRadialGradient(W * 0.80, H * 0.76, 0, W * 0.80, H * 0.76, W * 0.45)
-      g2.addColorStop(0, rgba(p.primary, lt ? 0.10 : 0.14))
+      const g2 = ctx.createRadialGradient(W * 0.80, H * 0.76, 0, W * 0.80, H * 0.76, W * 0.46)
+      g2.addColorStop(0, rgba(p.primary, lt ? 0.15 : 0.14))
       g2.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = g2
       ctx.fillRect(0, 0, W, H)
@@ -452,6 +452,14 @@ export function createCatastralScene(): CanvasScene {
       // Barrido diagonal de escaneo catastral
       const scanPos = ((t * 0.08) % 1.4) - 0.2
       const scanX = scanPos * W
+
+      // Halo suave del rayo de escaneo
+      const scanBeam = ctx.createLinearGradient(scanX - 110, 0, scanX + 110, 0)
+      scanBeam.addColorStop(0, 'rgba(0,0,0,0)')
+      scanBeam.addColorStop(0.5, rgba(p.accent, lt ? 0.09 : 0.07))
+      scanBeam.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = scanBeam
+      ctx.fillRect(scanX - 110, 0, 220, H)
 
       for (let i = 0; i < parcels.length; i++) {
         const pc = parcels[i]!
@@ -466,29 +474,57 @@ export function createCatastralScene(): CanvasScene {
         let hoverBoost = 0
         if (ptr.active) {
           const pd = Math.hypot(isoX - ptr.x, isoY - ptr.y)
-          if (pd < 180) hoverBoost = (1 - pd / 180) * 14
+          if (pd < 190) hoverBoost = (1 - pd / 190) * 16
         }
         const scanDist = Math.abs(isoX - scanX)
-        const scanGlow = scanDist < 120 ? (1 - scanDist / 120) * 0.55 : 0
+        const scanGlow = scanDist < 130 ? (1 - scanDist / 130) * 0.65 : 0
 
         const hLift = (pc.featured ? pc.elev : 0) + wave * 0.5 + hoverBoost
         const hw = tileW * 0.44
         const hh = tileH * 0.44
 
-        // Sombra base del lote
+        // Parcela base sobre el plano cartográfico
         ctx.beginPath()
         ctx.moveTo(isoX, isoY - hh)
         ctx.lineTo(isoX + hw, isoY)
         ctx.lineTo(isoX, isoY + hh)
         ctx.lineTo(isoX - hw, isoY)
         ctx.closePath()
-        ctx.strokeStyle = rgba(p.primary, (lt ? 0.11 : 0.10) + scanGlow * 0.22)
-        ctx.lineWidth = 0.8
+        if (lt && scanGlow > 0.12) {
+          ctx.fillStyle = rgba(p.primary, 0.04 + scanGlow * 0.06)
+          ctx.fill()
+        }
+        ctx.strokeStyle = rgba(p.primary, (lt ? 0.24 : 0.11) + scanGlow * (lt ? 0.30 : 0.22))
+        ctx.lineWidth = lt ? 1.0 : 0.8
         ctx.stroke()
 
-        // Tapa elevada isométrica para predios destacados o cercanos al cursor
-        if (pc.featured || hoverBoost > 2.5) {
+        // Volumen 3D extruido para predios destacados o bajo el puntero
+        if (pc.featured || hoverBoost > 2.2) {
           const ty = isoY - hLift
+          const col = hoverBoost > 3.5 ? p.emerald : p.primary
+          const boostRatio = hoverBoost / 16
+
+          // Cara lateral izquierda sombreada (da profundidad arquitectónica real en modo claro)
+          ctx.beginPath()
+          ctx.moveTo(isoX - hw, ty)
+          ctx.lineTo(isoX, ty + hh)
+          ctx.lineTo(isoX, isoY + hh)
+          ctx.lineTo(isoX - hw, isoY)
+          ctx.closePath()
+          ctx.fillStyle = rgba(col, (lt ? 0.14 : 0.09) + scanGlow * 0.08 + boostRatio * 0.09)
+          ctx.fill()
+
+          // Cara lateral derecha ligeramente más clara
+          ctx.beginPath()
+          ctx.moveTo(isoX + hw, ty)
+          ctx.lineTo(isoX, ty + hh)
+          ctx.lineTo(isoX, isoY + hh)
+          ctx.lineTo(isoX + hw, isoY)
+          ctx.closePath()
+          ctx.fillStyle = rgba(col, (lt ? 0.08 : 0.055) + scanGlow * 0.05 + boostRatio * 0.06)
+          ctx.fill()
+
+          // Tapa superior del predio
           ctx.beginPath()
           ctx.moveTo(isoX, ty - hh)
           ctx.lineTo(isoX + hw, ty)
@@ -496,17 +532,15 @@ export function createCatastralScene(): CanvasScene {
           ctx.lineTo(isoX - hw, ty)
           ctx.closePath()
 
-          const col = hoverBoost > 4 ? p.emerald : p.primary
-          const fillAlpha = (lt ? 0.065 : 0.085) + scanGlow * 0.08 + (hoverBoost / 14) * 0.08
-          ctx.fillStyle = rgba(col, fillAlpha)
+          ctx.fillStyle = rgba(col, (lt ? 0.16 : 0.10) + scanGlow * 0.10 + boostRatio * 0.10)
           ctx.fill()
-          ctx.strokeStyle = rgba(col, (lt ? 0.28 : 0.30) + scanGlow * 0.28)
-          ctx.lineWidth = 1
+          ctx.strokeStyle = rgba(col, (lt ? 0.52 : 0.34) + scanGlow * 0.28)
+          ctx.lineWidth = lt ? 1.25 : 1.05
           ctx.stroke()
 
           // Aristas verticales finas de extrusión catastral
-          ctx.strokeStyle = rgba(col, lt ? 0.15 : 0.16)
-          ctx.lineWidth = 0.7
+          ctx.strokeStyle = rgba(col, lt ? 0.32 : 0.18)
+          ctx.lineWidth = lt ? 0.95 : 0.75
           ctx.beginPath()
           ctx.moveTo(isoX - hw, ty)
           ctx.lineTo(isoX - hw, isoY)
@@ -516,11 +550,20 @@ export function createCatastralScene(): CanvasScene {
           ctx.lineTo(isoX, isoY + hh)
           ctx.stroke()
 
-          // Vértice georreferenciado
-          ctx.fillStyle = rgba(pc.featured ? p.emerald : p.accent, lt ? 0.55 : 0.72)
+          // Vértice georreferenciado con doble anillo en modo claro
+          const pinCol = pc.featured ? p.emerald : p.accent
+          ctx.fillStyle = rgba(pinCol, lt ? 0.85 : 0.78)
           ctx.beginPath()
-          ctx.arc(isoX, ty - hh, 1.9, 0, Math.PI * 2)
+          ctx.arc(isoX, ty - hh, lt ? 2.4 : 2.0, 0, Math.PI * 2)
           ctx.fill()
+
+          if (lt && (pc.featured || hoverBoost > 5)) {
+            ctx.strokeStyle = rgba(pinCol, 0.36)
+            ctx.lineWidth = 1
+            ctx.beginPath()
+            ctx.arc(isoX, ty - hh, 5.2, 0, Math.PI * 2)
+            ctx.stroke()
+          }
         }
       }
     },
@@ -547,8 +590,8 @@ export function createOrografia3DScene(): CanvasScene {
 
       // Resplandor atmosférico de horizonte andino
       const glow = ctx.createRadialGradient(W * 0.5, H * 0.62, 20, W * 0.5, H * 0.62, W * 0.62)
-      glow.addColorStop(0, rgba(p.primary, lt ? 0.11 : 0.16))
-      glow.addColorStop(0.55, rgba(p.accent, lt ? 0.05 : 0.08))
+      glow.addColorStop(0, rgba(p.primary, lt ? 0.16 : 0.16))
+      glow.addColorStop(0.55, rgba(p.accent, lt ? 0.08 : 0.08))
       glow.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = glow
       ctx.fillRect(0, 0, W, H)
@@ -558,18 +601,17 @@ export function createOrografia3DScene(): CanvasScene {
       const offsetX = (cols * spacing) / 2
       const time = t * 0.72
 
-      // Dibujar perfiles orográficos por fila (líneas de cresta + puntos de cumbre)
       for (let r = rows - 1; r >= 0; r--) {
         const z = r * spacing + 150
         const scale = fov / (fov + z)
-        const depthAlpha = Math.max(0.05, (1 - r / rows) * (lt ? 0.52 : 0.68))
+        const depthAlpha = Math.max(0.08, (1 - r / rows) * (lt ? 0.78 : 0.68))
 
         ctx.beginPath()
         let started = false
         for (let c = 0; c < cols; c++) {
           const x3d = c * spacing - offsetX
           const ridge1 = Math.sin(c * 0.21 + time * 0.85) * Math.cos(r * 0.24 - time * 0.55)
-          const ridge2 = Math.sin((c * 0.13 - r * 0.16) + time * 0.6) * 0.65
+          const ridge2 = Math.sin(c * 0.13 - r * 0.16 + time * 0.6) * 0.65
           const peak = Math.exp(-Math.pow((c - cols * 0.52) / (cols * 0.28), 2)) * 1.15
           const y3d = -(ridge1 + ridge2) * 34 * (0.65 + peak) + 96
 
@@ -583,15 +625,15 @@ export function createOrografia3DScene(): CanvasScene {
             ctx.lineTo(x2d, y2d)
           }
 
-          // Puntos luminosos en crestas destacadas
           if ((c * 5 + r * 11) % 19 === 0 && x2d > -10 && x2d < W + 10) {
-            ctx.fillStyle = rgba(r % 3 === 0 ? p.emerald : p.accent, depthAlpha * 0.95)
-            ctx.fillRect(x2d - 1.2 * scale, y2d - 1.2 * scale, 2.4 * scale, 2.4 * scale)
+            ctx.fillStyle = rgba(r % 3 === 0 ? p.emerald : p.accent, depthAlpha * 0.96)
+            const sz = (lt ? 2.8 : 2.4) * scale
+            ctx.fillRect(x2d - sz * 0.5, y2d - sz * 0.5, sz, sz)
           }
         }
 
-        ctx.strokeStyle = rgba(r % 4 === 0 ? p.accent : p.primary, depthAlpha * 0.42)
-        ctx.lineWidth = Math.max(0.55, 1.35 * scale)
+        ctx.strokeStyle = rgba(r % 4 === 0 ? p.accent : p.primary, depthAlpha * (lt ? 0.62 : 0.42))
+        ctx.lineWidth = Math.max(lt ? 0.8 : 0.55, (lt ? 1.65 : 1.35) * scale)
         ctx.stroke()
       }
     },
@@ -601,7 +643,7 @@ export function createOrografia3DScene(): CanvasScene {
 /**
  * 5. CONSTELACIÓN TERRITORIAL 3D
  * Red orbital tridimensional de nodos territoriales/jurídicos con aristas reactivas al tema
- * y pulsos luminosos viajeros (adaptado y potenciado desde Legal-Hub).
+ * y pulsos luminosos viajeros.
  */
 export function createConstelacionScene(): CanvasScene {
   interface Node3D {
@@ -664,9 +706,9 @@ export function createConstelacionScene(): CanvasScene {
           const pb = proj[b]!
           const d = Math.hypot(pa.x - pb.x, pa.y - pb.y)
           if (d < maxD) {
-            const al = (1 - d / maxD) * (lt ? 0.24 : 0.20)
+            const al = (1 - d / maxD) * (lt ? 0.38 : 0.20)
             ctx.strokeStyle = rgba(pa.em || pb.em ? p.emerald : p.primary, al)
-            ctx.lineWidth = 0.85
+            ctx.lineWidth = lt ? 1.1 : 0.85
             ctx.beginPath()
             ctx.moveTo(pa.x, pa.y)
             ctx.lineTo(pb.x, pb.y)
@@ -676,9 +718,9 @@ export function createConstelacionScene(): CanvasScene {
               const u = (t * 0.35 + a * 0.19) % 1
               const px = pa.x + (pb.x - pa.x) * u
               const py = pa.y + (pb.y - pa.y) * u
-              ctx.fillStyle = rgba(p.accent, lt ? 0.72 : 0.86)
+              ctx.fillStyle = rgba(p.accent, lt ? 0.90 : 0.86)
               ctx.beginPath()
-              ctx.arc(px, py, 1.6, 0, Math.PI * 2)
+              ctx.arc(px, py, lt ? 2.1 : 1.6, 0, Math.PI * 2)
               ctx.fill()
             }
           }
@@ -687,8 +729,8 @@ export function createConstelacionScene(): CanvasScene {
 
       for (let i = 0; i < proj.length; i++) {
         const q = proj[i]!
-        const r = Math.max(1.3, 2.9 * q.k)
-        ctx.fillStyle = rgba(q.em ? p.emerald : p.primary, lt ? 0.54 : 0.72)
+        const r = Math.max(lt ? 1.6 : 1.3, (lt ? 3.3 : 2.9) * q.k)
+        ctx.fillStyle = rgba(q.em ? p.emerald : p.primary, lt ? 0.78 : 0.72)
         ctx.beginPath()
         ctx.arc(q.x, q.y, r, 0, Math.PI * 2)
         ctx.fill()
@@ -763,10 +805,10 @@ export function createParticulasIsotipoScene(): CanvasScene {
             y: oy + y + (Math.random() - 0.5) * 110,
             vx: 0,
             vy: 0,
-            size: isWarmOrGreen ? 1.85 : 1.5,
+            size: isWarmOrGreen ? 1.9 : 1.55,
             useAccent: isWarmOrGreen,
             phase: Math.random() * Math.PI * 2,
-            alphaScale: isDesktop ? 0.68 : 0.30,
+            alphaScale: isDesktop ? 0.78 : 0.40,
           })
         }
       }
@@ -801,7 +843,7 @@ export function createParticulasIsotipoScene(): CanvasScene {
       // Halo suave alrededor del isotipo
       const gx = W >= 960 ? W * 0.76 : W * 0.5
       const glow = ctx.createRadialGradient(gx, H * 0.48, 20, gx, H * 0.48, W * 0.40)
-      glow.addColorStop(0, rgba(p.primary, lt ? 0.09 : 0.14))
+      glow.addColorStop(0, rgba(p.primary, lt ? 0.14 : 0.14))
       glow.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = glow
       ctx.fillRect(0, 0, W, H)
@@ -824,9 +866,10 @@ export function createParticulasIsotipoScene(): CanvasScene {
           const x2d = cx + x3d * scale
           const y2d = cy + y3d * scale
           if (x2d < -5 || x2d > W + 5 || y2d < -5 || y2d > H + 5) continue
-          const al = Math.max(0.05, (1 - r / wRows) * (lt ? 0.32 : 0.48))
+          const al = Math.max(0.08, (1 - r / wRows) * (lt ? 0.55 : 0.48))
           ctx.fillStyle = rgba(p.primary, al)
-          ctx.fillRect(x2d, y2d, 1.8 * scale, 1.8 * scale)
+          const dot = (lt ? 2.1 : 1.8) * scale
+          ctx.fillRect(x2d, y2d, dot, dot)
         }
       }
 
@@ -858,9 +901,9 @@ export function createParticulasIsotipoScene(): CanvasScene {
 
         const pulse = 0.78 + Math.sin(t * 2.4 + pt.phase) * 0.22
         const col = pt.useAccent ? p.emerald : p.primary
-        ctx.fillStyle = rgba(col, pulse * pt.alphaScale * (lt ? 0.82 : 0.95))
+        ctx.fillStyle = rgba(col, pulse * pt.alphaScale * (lt ? 0.96 : 0.95))
         ctx.beginPath()
-        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2)
+        ctx.arc(pt.x, pt.y, pt.size * (lt ? 1.08 : 1), 0, Math.PI * 2)
         ctx.fill()
       }
     },

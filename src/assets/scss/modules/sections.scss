@@ -300,3 +300,32 @@ html[data-canvas-bg]:not([data-canvas-bg='ninguno']) {
     backdrop-filter: blur(8px);
   }
 }
+
+/* En modo claro reducimos el velo de las secciones alternas para que el Canvas
+   resalte con nitidez arquitectónica sin perder legibilidad en tarjetas ni textos */
+html[data-color-scheme='light'][data-canvas-bg]:not([data-canvas-bg='ninguno']) {
+  .hero .hero-bg-fade {
+    background: radial-gradient(
+      ellipse 94% 84% at 50% 45%,
+      transparent 58%,
+      color-mix(in srgb, var(--bg) 34%, transparent) 100%
+    );
+  }
+
+  .sec-dark,
+  .sec-muted,
+  .sec-stripe {
+    background-color: color-mix(in srgb, var(--bg2) 40%, transparent);
+  }
+
+  .page-hero,
+  .svc-hero {
+    background-color: color-mix(in srgb, var(--bg2) 48%, transparent);
+  }
+
+  .ic-hero {
+    background:
+      radial-gradient(circle at 85% 12%, var(--primario-claro) 0%, transparent 55%),
+      color-mix(in srgb, var(--bg) 50%, transparent);
+  }
+}

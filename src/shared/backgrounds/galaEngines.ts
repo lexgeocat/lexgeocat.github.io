@@ -59,7 +59,7 @@ export function createBoliviaScene(): CanvasScene {
           else ctx.lineTo(x, y)
         }
         ctx.strokeStyle = strokeCol
-        ctx.lineWidth = 1.4
+        ctx.lineWidth = lt ? 1.7 : 1.4
         ctx.stroke()
 
         for (let x2 = W + step; x2 >= -step; x2 -= step) {
@@ -81,8 +81,8 @@ export function createBoliviaScene(): CanvasScene {
         0.0022,
         0.32,
         0,
-        lt ? 'rgba(155,34,38,0.085)' : 'rgba(196,69,54,0.11)',
-        lt ? 'rgba(155,34,38,0.30)' : 'rgba(196,69,54,0.34)',
+        lt ? 'rgba(155,34,38,0.14)' : 'rgba(196,69,54,0.11)',
+        lt ? 'rgba(155,34,38,0.46)' : 'rgba(196,69,54,0.34)',
         76,
       )
       drawSilkBand(
@@ -91,8 +91,8 @@ export function createBoliviaScene(): CanvasScene {
         0.002,
         0.28,
         1.8,
-        lt ? 'rgba(176,139,69,0.095)' : 'rgba(201,164,92,0.11)',
-        lt ? 'rgba(158,123,59,0.36)' : 'rgba(218,184,112,0.36)',
+        lt ? 'rgba(166,120,38,0.15)' : 'rgba(201,164,92,0.11)',
+        lt ? 'rgba(148,104,32,0.52)' : 'rgba(218,184,112,0.36)',
         82,
       )
       drawSilkBand(
@@ -101,13 +101,13 @@ export function createBoliviaScene(): CanvasScene {
         0.0023,
         0.34,
         3.6,
-        lt ? 'rgba(22,78,63,0.085)' : 'rgba(42,157,143,0.095)',
-        lt ? 'rgba(22,78,63,0.28)' : 'rgba(52,211,153,0.28)',
+        lt ? 'rgba(18,104,78,0.14)' : 'rgba(42,157,143,0.095)',
+        lt ? 'rgba(18,104,78,0.46)' : 'rgba(52,211,153,0.28)',
         76,
       )
 
-      ctx.strokeStyle = lt ? 'rgba(158,123,59,0.18)' : 'rgba(201,164,92,0.14)'
-      ctx.lineWidth = 1
+      ctx.strokeStyle = lt ? 'rgba(148,104,32,0.34)' : 'rgba(201,164,92,0.14)'
+      ctx.lineWidth = lt ? 1.2 : 1
       ctx.setLineDash([7, 11])
       ctx.beginPath()
       ctx.arc(W * 0.92, H * 0.14, Math.min(W, H) * 0.3, 0, Math.PI * 2)
@@ -126,12 +126,12 @@ export function createBoliviaScene(): CanvasScene {
           if (m.x < -12) m.x = W + 12
           if (m.x > W + 12) m.x = -12
         }
-        const al = (0.3 + 0.45 * Math.sin(t * 1.7 + m.ph)) * (lt ? 0.52 : 0.72)
+        const al = (0.35 + 0.45 * Math.sin(t * 1.7 + m.ph)) * (lt ? 0.72 : 0.72)
         ctx.fillStyle = lt
-          ? `rgba(158,123,59,${al.toFixed(3)})`
+          ? `rgba(148,104,32,${al.toFixed(3)})`
           : `rgba(232,198,120,${al.toFixed(3)})`
         ctx.beginPath()
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2)
+        ctx.arc(m.x, m.y, m.r * (lt ? 1.1 : 1), 0, Math.PI * 2)
         ctx.fill()
       }
     },
@@ -184,9 +184,9 @@ export function createAureoScene(): CanvasScene {
       const lt = p.isLight
       const orbs = lt
         ? [
-            { x: 0.16, y: 0.14, r: 0.44, col: 'rgba(182, 140, 62, 0.16)' },
-            { x: 0.86, y: 0.24, r: 0.38, col: 'rgba(22, 78, 63, 0.10)' },
-            { x: 0.52, y: 0.82, r: 0.46, col: 'rgba(214, 178, 108, 0.14)' },
+            { x: 0.16, y: 0.14, r: 0.44, col: 'rgba(176, 128, 42, 0.20)' },
+            { x: 0.86, y: 0.24, r: 0.38, col: 'rgba(18, 104, 78, 0.14)' },
+            { x: 0.52, y: 0.82, r: 0.46, col: 'rgba(196, 152, 68, 0.18)' },
           ]
         : [
             { x: 0.18, y: 0.16, r: 0.46, col: 'rgba(201, 164, 92, 0.15)' },
@@ -208,7 +208,7 @@ export function createAureoScene(): CanvasScene {
 
       if (ptr.active) {
         const pg = ctx.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, 240)
-        pg.addColorStop(0, lt ? 'rgba(182, 140, 62, 0.13)' : 'rgba(201, 164, 92, 0.11)')
+        pg.addColorStop(0, lt ? 'rgba(176, 128, 42, 0.18)' : 'rgba(201, 164, 92, 0.11)')
         pg.addColorStop(1, 'rgba(0,0,0,0)')
         ctx.fillStyle = pg
         ctx.fillRect(0, 0, W, H)
@@ -218,20 +218,20 @@ export function createAureoScene(): CanvasScene {
         ctx.save()
         ctx.translate(cx, cy)
         ctx.rotate(angle)
-        ctx.strokeStyle = lt ? 'rgba(158, 123, 59, 0.18)' : 'rgba(201, 164, 92, 0.14)'
-        ctx.lineWidth = 1
+        ctx.strokeStyle = lt ? 'rgba(148, 104, 32, 0.34)' : 'rgba(201, 164, 92, 0.14)'
+        ctx.lineWidth = lt ? 1.25 : 1
         ctx.setLineDash([6, 10])
         ctx.beginPath()
         ctx.arc(0, 0, radius, 0, Math.PI * 2)
         ctx.stroke()
 
         ctx.setLineDash([])
-        ctx.strokeStyle = lt ? 'rgba(18, 21, 28, 0.065)' : 'rgba(244, 243, 238, 0.05)'
+        ctx.strokeStyle = lt ? 'rgba(18, 21, 28, 0.12)' : 'rgba(244, 243, 238, 0.05)'
         ctx.beginPath()
         ctx.arc(0, 0, radius * 0.78, 0, Math.PI * 2)
         ctx.stroke()
 
-        ctx.strokeStyle = lt ? 'rgba(158, 123, 59, 0.16)' : 'rgba(201, 164, 92, 0.12)'
+        ctx.strokeStyle = lt ? 'rgba(148, 104, 32, 0.30)' : 'rgba(201, 164, 92, 0.12)'
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2
           const r0 = radius * (i % 3 === 0 ? 0.9 : 0.95)
@@ -250,11 +250,11 @@ export function createAureoScene(): CanvasScene {
       const step = Math.max(24, Math.floor(W / 32))
       const waveStrokes = lt
         ? [
-            'rgba(158, 123, 59, 0.32)',
-            'rgba(22, 78, 63, 0.19)',
-            'rgba(158, 123, 59, 0.25)',
-            'rgba(22, 78, 63, 0.16)',
-            'rgba(158, 123, 59, 0.21)',
+            'rgba(148, 104, 32, 0.48)',
+            'rgba(18, 104, 78, 0.32)',
+            'rgba(148, 104, 32, 0.38)',
+            'rgba(18, 104, 78, 0.28)',
+            'rgba(148, 104, 32, 0.34)',
           ]
         : [
             'rgba(218, 184, 112, 0.28)',
@@ -265,11 +265,11 @@ export function createAureoScene(): CanvasScene {
           ]
       const waveFills = lt
         ? [
-            'rgba(168, 129, 54, 0.055)',
-            'rgba(22, 78, 63, 0.032)',
-            'rgba(186, 148, 72, 0.048)',
-            'rgba(22, 78, 63, 0.026)',
-            'rgba(158, 123, 59, 0.042)',
+            'rgba(168, 122, 42, 0.085)',
+            'rgba(18, 104, 78, 0.055)',
+            'rgba(176, 134, 52, 0.075)',
+            'rgba(18, 104, 78, 0.045)',
+            'rgba(158, 114, 42, 0.065)',
           ]
         : [
             'rgba(201, 164, 92, 0.042)',
@@ -301,7 +301,7 @@ export function createAureoScene(): CanvasScene {
           else ctx.lineTo(x, y)
         }
         ctx.strokeStyle = waveStrokes[l]!
-        ctx.lineWidth = l === 0 || l === 2 ? 1.3 : 0.95
+        ctx.lineWidth = l === 0 || l === 2 ? (lt ? 1.55 : 1.3) : lt ? 1.15 : 0.95
         ctx.stroke()
 
         ctx.lineTo(W + step, H + 20)
@@ -326,11 +326,11 @@ export function createAureoScene(): CanvasScene {
           const n = motes[j]!
           const d = Math.hypot(m.x - n.x, m.y - n.y)
           if (d < maxDist) {
-            const a = (1 - d / maxDist) * (lt ? 0.17 : 0.14)
+            const a = (1 - d / maxDist) * (lt ? 0.30 : 0.14)
             ctx.strokeStyle = lt
-              ? `rgba(158, 123, 59, ${a.toFixed(3)})`
+              ? `rgba(148, 104, 32, ${a.toFixed(3)})`
               : `rgba(201, 164, 92, ${a.toFixed(3)})`
-            ctx.lineWidth = 0.7
+            ctx.lineWidth = lt ? 0.85 : 0.7
             ctx.beginPath()
             ctx.moveTo(m.x, m.y)
             ctx.lineTo(n.x, n.y)
@@ -338,10 +338,10 @@ export function createAureoScene(): CanvasScene {
           }
         }
         const tw = 0.62 + Math.sin(t * 1.8 + m.phase) * 0.38
-        const al = (lt ? 0.36 : 0.44) * m.depth * tw
+        const al = (lt ? 0.58 : 0.44) * m.depth * tw
         ctx.fillStyle = m.em ? rgba(p.emerald, al) : rgba(p.gold, al)
         ctx.beginPath()
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2)
+        ctx.arc(m.x, m.y, m.r * (lt ? 1.1 : 1), 0, Math.PI * 2)
         ctx.fill()
       }
     },
@@ -379,10 +379,10 @@ export function createAuroraScene(): CanvasScene {
 
       const lt = p.isLight
       const curtains = [
-        { x: 0.18, w: 0.34, col: rgba(p.emerald, lt ? 0.12 : 0.15), ph: 0 },
-        { x: 0.44, w: 0.32, col: rgba(p.primary, lt ? 0.12 : 0.15), ph: 1.7 },
-        { x: 0.72, w: 0.36, col: rgba(p.accent, lt ? 0.10 : 0.13), ph: 3.1 },
-        { x: 0.88, w: 0.28, col: rgba(p.gold, lt ? 0.11 : 0.11), ph: 4.5 },
+        { x: 0.18, w: 0.36, col: rgba(p.emerald, lt ? 0.22 : 0.15), ph: 0 },
+        { x: 0.44, w: 0.34, col: rgba(p.primary, lt ? 0.22 : 0.15), ph: 1.7 },
+        { x: 0.72, w: 0.38, col: rgba(p.accent, lt ? 0.19 : 0.13), ph: 3.1 },
+        { x: 0.88, w: 0.30, col: rgba(p.gold, lt ? 0.18 : 0.11), ph: 4.5 },
       ]
 
       for (let i = 0; i < curtains.length; i++) {
@@ -407,10 +407,10 @@ export function createAuroraScene(): CanvasScene {
 
       for (let i = 0; i < dust.length; i++) {
         const d = dust[i]!
-        const tw = 0.22 + 0.52 * (0.5 + 0.5 * Math.sin(t * 1.4 + d.ph))
-        ctx.fillStyle = rgba(lt ? p.primary : p.ink, tw * (lt ? 0.40 : 0.55))
+        const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.4 + d.ph))
+        ctx.fillStyle = rgba(lt ? p.primary : p.ink, tw * (lt ? 0.62 : 0.55))
         ctx.beginPath()
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+        ctx.arc(d.x, d.y, d.r * (lt ? 1.15 : 1), 0, Math.PI * 2)
         ctx.fill()
       }
     },
@@ -476,7 +476,7 @@ export function createNavidadScene(): CanvasScene {
       swaySpeed: 0.6 + Math.random() * 1.1,
       phase: Math.random() * Math.PI * 2,
       isGold: Math.random() < 0.25,
-      alpha: 0.22 + depth * 0.52,
+      alpha: 0.28 + depth * 0.52,
     }
   }
 
@@ -493,7 +493,7 @@ export function createNavidadScene(): CanvasScene {
       rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.42),
       phase: Math.random() * Math.PI * 2,
       isGold: Math.random() < 0.34,
-      alpha: 0.24 + depth * 0.4,
+      alpha: 0.34 + depth * 0.42,
     }
   }
 
@@ -502,7 +502,7 @@ export function createNavidadScene(): CanvasScene {
     const H = s.height
     const lt = s.palette.isLight
     const paletteBulbs = lt
-      ? ['#c8931a', '#2b8ac6', '#c94c54', '#2f8f68', '#d8a634']
+      ? ['#b87e0e', '#1d6fa5', '#b8323c', '#1e7a55', '#c88c1a']
       : ['#ffd875', '#7ce2ff', '#ff8b8b', '#7bf0b8', '#fff0c2']
     swags = W < 640 ? 2 : W < 1100 ? 3 : 4
     const bulbsPerSwag = W < 640 ? 6 : 9
@@ -520,7 +520,7 @@ export function createNavidadScene(): CanvasScene {
           color: paletteBulbs[(sw * bulbsPerSwag + b) % paletteBulbs.length]!,
           phase: Math.random() * Math.PI * 2,
           speed: 1.4 + Math.random() * 1.7,
-          r: W < 640 ? 2.1 : 2.6,
+          r: W < 640 ? 2.2 : 2.8,
         })
       }
     }
@@ -547,7 +547,7 @@ export function createNavidadScene(): CanvasScene {
     ctx.translate(x, y)
     ctx.rotate(rot)
     ctx.strokeStyle = strokeStyle
-    ctx.lineWidth = Math.max(0.85, r * 0.11)
+    ctx.lineWidth = Math.max(1.0, r * 0.12)
     ctx.lineCap = 'round'
     ctx.beginPath()
     for (let i = 0; i < 6; i++) {
@@ -577,14 +577,14 @@ export function createNavidadScene(): CanvasScene {
       ctx.clearRect(0, 0, W, H)
 
       const lt = p.isLight
-      const snowRgb: [number, number, number] = lt ? [102, 138, 178] : [236, 246, 255]
-      const goldRgb: [number, number, number] = lt ? [184, 136, 24] : [244, 208, 108]
+      const snowRgb: [number, number, number] = lt ? [64, 108, 156] : [236, 246, 255]
+      const goldRgb: [number, number, number] = lt ? [168, 118, 18] : [244, 208, 108]
       const wind = Math.sin(t * 0.35) * 10
       const step = dt > 0 ? dt : 0
 
       // Aura navideña superior cálida
       const topGlow = ctx.createRadialGradient(W * 0.5, 0, 10, W * 0.5, 0, Math.max(W, H) * 0.52)
-      topGlow.addColorStop(0, lt ? 'rgba(202, 154, 42, 0.13)' : 'rgba(229, 193, 88, 0.12)')
+      topGlow.addColorStop(0, lt ? 'rgba(186, 134, 32, 0.17)' : 'rgba(229, 193, 88, 0.12)')
       topGlow.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = topGlow
       ctx.fillRect(0, 0, W, H)
@@ -611,9 +611,9 @@ export function createNavidadScene(): CanvasScene {
           else if (f.x > W + 16) f.x = -12
         }
         const sh = f.isGold ? 0.65 + 0.35 * Math.sin(t * 3 + f.phase) : 1
-        ctx.fillStyle = rgba(f.isGold ? goldRgb : snowRgb, f.alpha * sh)
+        ctx.fillStyle = rgba(f.isGold ? goldRgb : snowRgb, f.alpha * sh * (lt ? 1.15 : 1))
         ctx.beginPath()
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
+        ctx.arc(f.x, f.y, f.r * (lt ? 1.08 : 1), 0, Math.PI * 2)
         ctx.fill()
       }
 
@@ -633,7 +633,7 @@ export function createNavidadScene(): CanvasScene {
           cr.y,
           cr.radius,
           cr.rotation,
-          rgba(cr.isGold ? goldRgb : snowRgb, cr.alpha),
+          rgba(cr.isGold ? goldRgb : snowRgb, cr.alpha * (lt ? 1.2 : 1)),
         )
       }
 
@@ -641,8 +641,8 @@ export function createNavidadScene(): CanvasScene {
       const topY = W <= 600 ? 70 : 82
       const swagW = W / swags
       ctx.save()
-      ctx.strokeStyle = lt ? 'rgba(150, 118, 42, 0.26)' : 'rgba(229, 193, 88, 0.24)'
-      ctx.lineWidth = 1.1
+      ctx.strokeStyle = lt ? 'rgba(138, 102, 28, 0.44)' : 'rgba(229, 193, 88, 0.24)'
+      ctx.lineWidth = lt ? 1.35 : 1.1
       ctx.beginPath()
       for (let sw = 0; sw < swags; sw++) {
         const x0 = sw * swagW
@@ -655,16 +655,16 @@ export function createNavidadScene(): CanvasScene {
       for (let i = 0; i < bulbs.length; i++) {
         const bl = bulbs[i]!
         const bTw = 0.55 + 0.45 * Math.sin(t * bl.speed + bl.phase)
-        const hr = bl.r * (lt ? 4.0 : 5.2)
+        const hr = bl.r * (lt ? 4.4 : 5.2)
         const bg = ctx.createRadialGradient(bl.x, bl.y, 0.4, bl.x, bl.y, hr)
         bg.addColorStop(0, bl.color)
         bg.addColorStop(1, 'rgba(0,0,0,0)')
-        ctx.globalAlpha = bTw * (lt ? 0.26 : 0.4)
+        ctx.globalAlpha = bTw * (lt ? 0.36 : 0.4)
         ctx.fillStyle = bg
         ctx.beginPath()
         ctx.arc(bl.x, bl.y, hr, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = 0.65 + bTw * 0.35
+        ctx.globalAlpha = 0.75 + bTw * 0.25
         ctx.fillStyle = bl.color
         ctx.beginPath()
         ctx.arc(bl.x, bl.y, bl.r, 0, Math.PI * 2)
@@ -717,10 +717,10 @@ export function createAnoNuevoScene(): CanvasScene {
   const spawnBurst = (cx: number, cy: number, isLight: boolean) => {
     const palette: Array<[number, number, number]> = isLight
       ? [
-          [176, 126, 36],
-          [140, 96, 28],
-          [202, 160, 74],
-          [116, 82, 24],
+          [164, 110, 22],
+          [128, 82, 18],
+          [184, 134, 42],
+          [22, 104, 78],
         ]
       : [
           [250, 224, 152],
@@ -744,7 +744,7 @@ export function createAnoNuevoScene(): CanvasScene {
         life: 0,
         maxLife: 1.8 + Math.random() * 1.1,
         col,
-        r: 1.2 + Math.random() * 1.3,
+        r: 1.3 + Math.random() * 1.3,
       })
     }
   }
@@ -759,12 +759,12 @@ export function createAnoNuevoScene(): CanvasScene {
       vy: 12 + Math.random() * 22,
       amp: 8 + Math.random() * 14,
       ph: Math.random() * Math.PI * 2,
-      alpha: 0.25 + Math.random() * 0.5,
+      alpha: 0.28 + Math.random() * 0.5,
     }))
     stars = Array.from({ length: sCount }, () => ({
       x: Math.random() * s.width,
       y: Math.random() * s.height * 0.85,
-      r: 0.7 + Math.random() * 1.5,
+      r: 0.8 + Math.random() * 1.5,
       ph: Math.random() * Math.PI * 2,
       sp: 1.1 + Math.random() * 2.1,
     }))
@@ -797,9 +797,9 @@ export function createAnoNuevoScene(): CanvasScene {
 
       const glows = lt
         ? [
-            'rgba(182, 134, 42, 0.14)',
-            'rgba(146, 101, 28, 0.10)',
-            'rgba(22, 78, 63, 0.07)',
+            'rgba(182, 130, 36, 0.19)',
+            'rgba(146, 98, 24, 0.14)',
+            'rgba(22, 104, 78, 0.10)',
           ]
         : [
             'rgba(245, 213, 128, 0.15)',
@@ -823,11 +823,11 @@ export function createAnoNuevoScene(): CanvasScene {
         ctx.fillRect(0, 0, W, H)
       }
 
-      const starRgb: [number, number, number] = lt ? [158, 123, 59] : [245, 222, 168]
+      const starRgb: [number, number, number] = lt ? [148, 104, 32] : [245, 222, 168]
       for (let i = 0; i < stars.length; i++) {
         const st = stars[i]!
-        const tw = 0.22 + 0.58 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph))
-        ctx.fillStyle = rgba(starRgb, tw * (lt ? 0.55 : 0.72))
+        const tw = 0.26 + 0.58 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph))
+        ctx.fillStyle = rgba(starRgb, tw * (lt ? 0.72 : 0.72))
         ctx.beginPath()
         ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2)
         ctx.fill()
@@ -844,10 +844,10 @@ export function createAnoNuevoScene(): CanvasScene {
         }
         const bx = bb.x + Math.sin(t * 0.8 + bb.ph) * bb.amp
         ctx.save()
-        ctx.globalAlpha = bb.alpha * (lt ? 0.78 : 0.88)
-        ctx.fillStyle = lt ? 'rgba(176, 130, 44, 0.22)' : 'rgba(232, 198, 120, 0.20)'
-        ctx.strokeStyle = lt ? 'rgba(146, 101, 28, 0.42)' : 'rgba(255, 243, 199, 0.40)'
-        ctx.lineWidth = 0.8
+        ctx.globalAlpha = bb.alpha * (lt ? 0.90 : 0.88)
+        ctx.fillStyle = lt ? 'rgba(168, 118, 32, 0.30)' : 'rgba(232, 198, 120, 0.20)'
+        ctx.strokeStyle = lt ? 'rgba(138, 92, 22, 0.62)' : 'rgba(255, 243, 199, 0.40)'
+        ctx.lineWidth = lt ? 1.0 : 0.8
         ctx.beginPath()
         ctx.arc(bx, bb.y, bb.r, 0, Math.PI * 2)
         ctx.fill()
@@ -871,17 +871,17 @@ export function createAnoNuevoScene(): CanvasScene {
           sp.y += sp.vy * dt
         }
         const a = Math.pow(1 - sp.life / sp.maxLife, 1.45)
-        ctx.strokeStyle = rgba(sp.col, a * (lt ? 0.65 : 0.72))
-        ctx.lineWidth = sp.r
+        ctx.strokeStyle = rgba(sp.col, a * (lt ? 0.82 : 0.72))
+        ctx.lineWidth = sp.r * (lt ? 1.15 : 1)
         ctx.lineCap = 'round'
         ctx.beginPath()
         ctx.moveTo(sp.px, sp.py)
         ctx.lineTo(sp.x, sp.y)
         ctx.stroke()
 
-        ctx.fillStyle = rgba(sp.col, a * (lt ? 0.78 : 0.90))
+        ctx.fillStyle = rgba(sp.col, a * (lt ? 0.92 : 0.90))
         ctx.beginPath()
-        ctx.arc(sp.x, sp.y, sp.r * 0.85, 0, Math.PI * 2)
+        ctx.arc(sp.x, sp.y, sp.r * (lt ? 0.95 : 0.85), 0, Math.PI * 2)
         ctx.fill()
       }
     },
