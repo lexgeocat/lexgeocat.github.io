@@ -113,6 +113,8 @@ export type CmsNavItem = {
   orden: number
 }
 
+import type { ConfigFondosCanvas } from '../shared/backgrounds/catalog'
+
 export type CmsHomeSections = {
   hero_eyebrow?: string
   hero_title?: string
@@ -125,6 +127,7 @@ export type CmsHomeSections = {
   show_iuriscore?: boolean
   show_blog?: boolean
   show_recursos?: boolean
+  canvas_bg?: ConfigFondosCanvas
 }
 
 export type SiteSocial = {

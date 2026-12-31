@@ -1,16 +1,90 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { fetchSiteConfig, upsertSiteConfig } from '../../lib/queries'
-import { DEFAULT_NAV_ITEMS, DEFAULT_SITE_CONFIG } from '../../stores/cms'
+import {
+  DEFAULT_HOME_SECTIONS,
+  DEFAULT_NAV_ITEMS,
+  DEFAULT_SITE_CONFIG,
+  useCmsStore,
+} from '../../stores/cms'
 import { useAdminToast } from '../composables/useAdminToast'
+import { useTheme } from '../../shared/composables/useTheme'
 import RichTextEditor from '../components/RichTextEditor.vue'
+import isotipo from '@/assets/img/isotipo.webp'
+import {
+  CATALOGO_FONDOS_CANVAS,
+  DEFAULT_CONFIG_FONDOS_CANVAS,
+  PAGINAS_FONDO_META,
+  mountCanvasEngine,
+  normalizarConfigFondosCanvas,
+  type ConfigFondosCanvas,
+  type MountedCanvasEngine,
+  type TipoFondoCanvas,
+} from '../../shared/backgrounds'
 import type { CmsNavItem, SiteConfig } from '../../types/supabase'
 
 const { showToast } = useAdminToast()
+const { esOscuro } = useTheme()
+const cmsStore = useCmsStore()
 
-const activeTab = ref<'general' | 'menu' | 'iuriscore' | 'legal'>('general')
+const activeTab = ref<'general' | 'fondos' | 'menu' | 'iuriscore' | 'legal'>('general')
 const loading = ref(true)
 const saving = ref(false)
+
+const previewWrapRef = ref<HTMLElement | null>(null)
+const previewCanvasRef = ref<HTMLCanvasElement | null>(null)
+let previewEngine: MountedCanvasEngine | null = null
+
+const canvasBgForm = ref<ConfigFondosCanvas>({
+  fondoGlobal: DEFAULT_CONFIG_FONDOS_CANVAS.fondoGlobal,
+  fondosPorPagina: { ...DEFAULT_CONFIG_FONDOS_CANVAS.fondosPorPagina },
+})
+
+const selectedBgMeta = computed(
+  () =>
+    CATALOGO_FONDOS_CANVAS.find((f) => f.id === canvasBgForm.value.fondoGlobal) ??
+    CATALOGO_FONDOS_CANVAS[0]!,
+)
+
+function mountPreviewCanvas() {
+  previewEngine?.destroy()
+  previewEngine = null
+  if (activeTab.value !== 'fondos') return
+  const cv = previewCanvasRef.value
+  const wrap = previewWrapRef.value
+  if (!cv || !wrap) return
+  if (canvasBgForm.value.fondoGlobal === 'ninguno') return
+  previewEngine = mountCanvasEngine(cv, {
+    mode: canvasBgForm.value.fondoGlobal,
+    isotipoSrc: isotipo,
+    container: wrap,
+  })
+}
+
+watch(
+  () => [activeTab.value, canvasBgForm.value.fondoGlobal, loading.value] as const,
+  async () => {
+    await nextTick()
+    mountPreviewCanvas()
+  },
+)
+
+onUnmounted(() => {
+  previewEngine?.destroy()
+  previewEngine = null
+})
+
+function selectGlobalBg(id: TipoFondoCanvas) {
+  canvasBgForm.value.fondoGlobal = id
+}
+
+function resetFondosDefaults() {
+  canvasBgForm.value = {
+    fondoGlobal: DEFAULT_CONFIG_FONDOS_CANVAS.fondoGlobal,
+    fondosPorPagina: { ...DEFAULT_CONFIG_FONDOS_CANVAS.fondosPorPagina },
+  }
+  showToast('Fondos restaurados al predeterminado (guarda para aplicar).')
+}
 
 const form = ref<SiteConfig>({
   ...DEFAULT_SITE_CONFIG,
@@ -29,11 +103,13 @@ async function loadConfig() {
         ...cfg,
         social: { ...DEFAULT_SITE_CONFIG.social, ...(cfg.social || {}) },
         iuriscore: { ...DEFAULT_SITE_CONFIG.iuriscore, ...(cfg.iuriscore || {}) },
+        home_sections: { ...DEFAULT_HOME_SECTIONS, ...(cfg.home_sections || {}) },
         nav_items:
           Array.isArray(cfg.nav_items) && cfg.nav_items.length
             ? cfg.nav_items.map((n) => ({ ...n })).sort((a, b) => a.orden - b.orden)
             : DEFAULT_NAV_ITEMS.map((n) => ({ ...n })),
       }
+      canvasBgForm.value = normalizarConfigFondosCanvas(cfg.home_sections?.canvas_bg)
     }
   } catch (err) {
     showToast(err instanceof Error ? err.message : 'Error cargando configuración', 'error')
@@ -87,6 +163,14 @@ async function onSave() {
   saving.value = true
   try {
     normalizeNavOrder()
+    const nextHomeSections = {
+      ...DEFAULT_HOME_SECTIONS,
+      ...(form.value.home_sections || {}),
+      canvas_bg: {
+        fondoGlobal: canvasBgForm.value.fondoGlobal,
+        fondosPorPagina: { ...canvasBgForm.value.fondosPorPagina },
+      },
+    }
     await upsertSiteConfig({
       name: form.value.name.trim() || 'LexGeoCat',
       tagline: form.value.tagline.trim(),
@@ -102,10 +186,16 @@ async function onSave() {
       social: { ...form.value.social },
       iuriscore: { ...form.value.iuriscore },
       nav_items: form.value.nav_items,
+      home_sections: nextHomeSections,
       comentarios_habilitados: form.value.comentarios_habilitados,
       legal_privacidad_html: form.value.legal_privacidad_html || null,
       legal_terminos_html: form.value.legal_terminos_html || null,
     })
+    form.value.home_sections = nextHomeSections
+    cmsStore.config = {
+      ...cmsStore.config,
+      home_sections: nextHomeSections,
+    }
     showToast('Configuración global guardada correctamente.')
   } catch (err) {
     showToast(err instanceof Error ? err.message : 'Error guardando configuración', 'error')
@@ -148,6 +238,16 @@ onMounted(loadConfig)
           aria-hidden="true"
           class="fa-solid fa-sliders"
         /> General y Contacto
+      </button>
+      <button
+        type="button"
+        :class="['cfg-tab', { 'is-active': activeTab === 'fondos' }]"
+        @click="activeTab = 'fondos'"
+      >
+        <i
+          aria-hidden="true"
+          class="fa-solid fa-wand-magic-sparkles"
+        /> Apariencia / Fondos
       </button>
       <button
         type="button"
@@ -333,6 +433,117 @@ onMounted(loadConfig)
         >
         <span>Habilitar comentarios públicos en el Blog (con moderación previa)</span>
       </label>
+    </div>
+
+    <!-- TAB FONDOS CANVAS 2D/3D -->
+    <div
+      v-else-if="activeTab === 'fondos'"
+      class="admin-card admin-form"
+    >
+      <div class="menu-head">
+        <div>
+          <h3
+            class="cfg-subhead"
+            style="margin-top: 0; padding-top: 0; border-top: 0"
+          >
+            Fondo Canvas Global (2D / 3D)
+          </h3>
+          <p style="margin: 4px 0 0; font-size: 0.84rem; color: var(--text2)">
+            Elige el motor Canvas predeterminado que se renderiza en todas las páginas públicas. Todos los fondos geo-jurídicos reaccionan automáticamente al tema Claro/Oscuro y al color primario activo.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="admin-btn admin-btn--outline admin-btn--sm"
+          @click="resetFondosDefaults"
+        >
+          <i
+            aria-hidden="true"
+            class="fa-solid fa-rotate-left"
+          /> Restaurar
+        </button>
+      </div>
+
+      <!-- Vista previa en vivo -->
+      <div
+        ref="previewWrapRef"
+        class="bg-preview-stage"
+      >
+        <canvas
+          v-show="canvasBgForm.fondoGlobal !== 'ninguno'"
+          ref="previewCanvasRef"
+          class="bg-preview-canvas"
+          aria-hidden="true"
+        />
+        <div class="bg-preview-overlay">
+          <span class="bg-preview-cat">
+            {{ selectedBgMeta.categoria }}
+            <template v-if="selectedBgMeta.es3D"> · 3D</template>
+          </span>
+          <strong>{{ selectedBgMeta.nombre }}</strong>
+          <p>{{ selectedBgMeta.descripcion }}</p>
+        </div>
+      </div>
+
+      <!-- Catálogo visual de los 12 fondos -->
+      <div class="bg-catalog-grid">
+        <button
+          v-for="item in CATALOGO_FONDOS_CANVAS"
+          :key="item.id"
+          type="button"
+          class="bg-catalog-card"
+          :class="{ 'is-selected': canvasBgForm.fondoGlobal === item.id }"
+          @click="selectGlobalBg(item.id)"
+        >
+          <span
+            class="bg-catalog-swatch"
+            :style="{ background: esOscuro ? item.swatchDark : item.swatchLight }"
+          >
+            <span class="bg-catalog-pill">{{ item.categoria }}</span>
+            <span
+              v-if="item.es3D"
+              class="bg-catalog-3d"
+            >3D</span>
+          </span>
+          <span class="bg-catalog-body">
+            <strong>{{ item.nombre }}</strong>
+            <small>{{ item.descripcion }}</small>
+          </span>
+        </button>
+      </div>
+
+      <!-- Overrides por página -->
+      <h3 class="cfg-subhead">
+        Fondo específico por página (opcional)
+      </h3>
+      <p style="margin: 0; font-size: 0.83rem; color: var(--text2)">
+        Deja en <strong>Heredar fondo global</strong> para usar el fondo principal en toda la web, o personaliza páginas puntuales (por ejemplo, <em>Orografía 3D</em> en Especialidades o <em>Áureo Editorial</em> en Normativa).
+      </p>
+      <div class="bg-pages-grid">
+        <label
+          v-for="pg in PAGINAS_FONDO_META"
+          :key="pg.key"
+          class="bg-page-row"
+        >
+          <span class="bg-page-lbl">
+            <i
+              aria-hidden="true"
+              :class="['fa-solid', pg.icon]"
+            />
+            {{ pg.label }}
+          </span>
+          <select v-model="canvasBgForm.fondosPorPagina[pg.key]">
+            <option value="heredar">Heredar fondo global ({{ selectedBgMeta.nombreCorto }})</option>
+            <option
+              v-for="item in CATALOGO_FONDOS_CANVAS"
+              :key="item.id"
+              :value="item.id"
+            >
+              {{ item.nombre }}
+            </option>
+          </select>
+        </label>
+      </div>
     </div>
 
     <!-- TAB MENÚ -->
@@ -645,5 +856,172 @@ onMounted(loadConfig)
   letter-spacing: 0.05em;
   color: var(--text2);
   margin-bottom: 6px;
+}
+
+.bg-preview-stage {
+  position: relative;
+  width: 100%;
+  height: 196px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.bg-preview-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bg-preview-overlay {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  background: linear-gradient(180deg, transparent 15%, color-mix(in srgb, var(--bg) 82%, transparent) 100%);
+  pointer-events: none;
+}
+
+.bg-preview-cat {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--copper);
+}
+
+.bg-preview-overlay strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.bg-preview-overlay p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text2);
+  max-width: 62ch;
+}
+
+.bg-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.bg-catalog-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--text);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bg-catalog-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--copper-border);
+}
+
+.bg-catalog-card.is-selected {
+  border-color: var(--copper);
+  box-shadow: 0 0 0 2px var(--copper-lt);
+}
+
+.bg-catalog-swatch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 58px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bg-catalog-pill {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #000 60%, transparent);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.bg-catalog-3d {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--copper);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.bg-catalog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px 11px;
+}
+
+.bg-catalog-body strong {
+  font-family: var(--font-heading);
+  font-size: 0.83rem;
+  color: var(--text);
+}
+
+.bg-catalog-body small {
+  font-size: 0.74rem;
+  line-height: 1.38;
+  color: var(--text2);
+}
+
+.bg-pages-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.bg-page-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+}
+
+.bg-page-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.bg-page-lbl i {
+  color: var(--copper);
 }
 </style>

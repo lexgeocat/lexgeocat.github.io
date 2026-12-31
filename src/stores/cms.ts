@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { SITE } from '../config/site'
 import { TOPICS } from '../content/topics'
 import { FOUNDER_PROFILE } from '../content/team'
+import { DEFAULT_CONFIG_FONDOS_CANVAS } from '../shared/backgrounds/catalog'
 import {
   fetchEspecialidadesPublic,
   fetchProfesionalesPublic,
@@ -49,6 +50,7 @@ export const DEFAULT_HOME_SECTIONS: CmsHomeSections = {
   show_iuriscore: true,
   show_blog: true,
   show_recursos: true,
+  canvas_bg: DEFAULT_CONFIG_FONDOS_CANVAS,
 }
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {

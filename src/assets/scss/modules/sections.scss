@@ -237,3 +237,66 @@
 .page-content {
   padding: 64px 0;
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   CAPAS Y TRANSLUCIDEZ PARA EL FONDO CANVAS GLOBAL (2D / 3D)
+   Asegura visibilidad limpia del Canvas en todas las páginas públicas
+   manteniendo contraste editorial en modo Claro y Oscuro.
+   ═══════════════════════════════════════════════════════════════════ */
+#main-content,
+#ft {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-canvas-bg]:not([data-canvas-bg='ninguno']) {
+  .hero {
+    background: transparent;
+
+    .hero-bg-fade {
+      background: radial-gradient(
+        ellipse 92% 82% at 50% 45%,
+        transparent 52%,
+        color-mix(in srgb, var(--bg) 56%, transparent) 100%
+      );
+    }
+  }
+
+  .sec,
+  .area-header {
+    background-color: transparent;
+  }
+
+  .sec-dark,
+  .sec-muted,
+  .sec-stripe {
+    background-color: color-mix(in srgb, var(--bg2) 60%, transparent);
+    backdrop-filter: blur(2px);
+  }
+
+  .page-hero,
+  .svc-hero {
+    background-color: color-mix(in srgb, var(--bg2) 66%, transparent);
+  }
+
+  .ic-hero {
+    background:
+      radial-gradient(circle at 85% 12%, var(--primario-claro) 0%, transparent 55%),
+      color-mix(in srgb, var(--bg) 68%, transparent);
+  }
+
+  .cat-card,
+  .blog-card,
+  .fd-card,
+  .mv-card,
+  .pc,
+  .svc-item,
+  .prof-dir-card,
+  .cred-card,
+  .contact-item,
+  .norm-toolbar,
+  .inst-founder-card {
+    background-color: color-mix(in srgb, var(--card) 88%, transparent);
+    backdrop-filter: blur(8px);
+  }
+}

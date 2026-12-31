@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useReveal, useCounters } from '../shared/composables/useReveal'
-import HeroBgCanvas2D from '@/shared/components/HeroBgCanvas2D.vue'
 import HeroBoliviaCanvas from '@/shared/components/HeroBoliviaCanvas.vue'
 import type { HeroMapLayer } from '@/shared/components/bolivia-map'
 import { useCmsStore } from '../stores/cms'
@@ -98,7 +97,6 @@ onUnmounted(() => {
 <template>
   <section class="hero">
     <div class="hero-bg">
-      <HeroBgCanvas2D />
       <div
         class="hero-bg-fade"
         aria-hidden="true"

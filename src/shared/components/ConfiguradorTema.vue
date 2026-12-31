@@ -8,6 +8,8 @@ import {
   type ConfigTema,
 } from '../theme/tema'
 import { useTheme } from '../composables/useTheme'
+import { CATALOGO_FONDOS_CANVAS } from '../backgrounds/catalog'
+import { useCanvasBackground } from '../composables/useCanvasBackground'
 import IconoTema from './IconoTema.vue'
 
 const emit = defineEmits<{
@@ -15,6 +17,13 @@ const emit = defineEmits<{
 }>()
 
 const { config, esOscuro, actualizar, aplicarPerfil } = useTheme()
+const { visitorChoice, effectiveBg, setChoice, resetToSiteDefault } = useCanvasBackground()
+
+const bgActivoMeta = computed(
+  () =>
+    CATALOGO_FONDOS_CANVAS.find((f) => f.id === effectiveBg.value) ??
+    CATALOGO_FONDOS_CANVAS[0]!,
+)
 
 const pActivo = computed(
   () => PRIMARIOS.find((x) => x.id === config.value.primary) ?? PRIMARIOS[0],
@@ -244,6 +253,56 @@ function primarioSwatch(id: ConfigTema['primary']): string {
               >
               <span>Primary Color <small>(Light Only)</small></span>
             </label>
+          </div>
+        </div>
+        <!-- 6. Fondo Canvas 2D / 3D -->
+        <div class="tcfg-grupo">
+          <div class="tcfg-lbl-fila">
+            <span class="tcfg-lbl">Fondo Canvas</span>
+            <span class="tcfg-val">
+              {{ visitorChoice === 'site-default' ? `Auto · ${bgActivoMeta.nombreCorto}` : bgActivoMeta.nombreCorto }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="tcfg-bg-auto"
+            :class="{ sel: visitorChoice === 'site-default' }"
+            @click="resetToSiteDefault"
+          >
+            <i
+              aria-hidden="true"
+              class="fa-solid fa-wand-magic-sparkles"
+            />
+            <span>Predeterminado del sitio</span>
+          </button>
+          <div
+            class="tcfg-bg-grid"
+            role="radiogroup"
+            aria-label="Fondo Canvas interactivo"
+          >
+            <button
+              v-for="f in CATALOGO_FONDOS_CANVAS"
+              :key="f.id"
+              type="button"
+              role="radio"
+              :aria-checked="visitorChoice === f.id"
+              class="tcfg-bg-card"
+              :class="{ sel: visitorChoice === f.id }"
+              :title="`${f.nombre} — ${f.descripcion}`"
+              @click="setChoice(f.id)"
+            >
+              <span
+                class="tcfg-bg-swatch"
+                :style="{ background: esOscuro ? f.swatchDark : f.swatchLight }"
+              >
+                <i
+                  v-if="f.es3D"
+                  class="tcfg-bg-3d"
+                  aria-hidden="true"
+                >3D</i>
+              </span>
+              <span class="tcfg-bg-name">{{ f.nombreCorto }}</span>
+            </button>
           </div>
         </div>
       </div>
