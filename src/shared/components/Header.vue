@@ -80,19 +80,18 @@ const mobMenuRef = ref<HTMLElement | null>(null)
 const searchTrap = useFocusTrap(searchModalRef)
 const mobTrap = useFocusTrap(mobMenuRef)
 
-let searchCssLoaded = false
+const searchCssReady = ref(false)
 
-watch(searchOpen, (val) => {
+watch(searchOpen, async (val) => {
   if (val) {
-    if (!searchCssLoaded) {
-      searchCssLoaded = true
-      void import('../../assets/scss/modules/search-modal.scss')
+    if (!searchCssReady.value) {
+      await import('../../assets/scss/modules/search-modal.scss')
+      searchCssReady.value = true
     }
+    await nextTick()
     searchTrap.activate()
-    ensureSearchIndex()
-    nextTick(() => {
-      document.getElementById('srch-modal-input')?.focus()
-    })
+    void ensureSearchIndex()
+    document.getElementById('srch-modal-input')?.focus()
   } else {
     searchTrap.deactivate()
   }
@@ -862,9 +861,10 @@ onUnmounted(() => {
 
   <!-- Search overlay -->
   <div
+    v-if="searchOpen && searchCssReady"
     id="srch-overlay"
     aria-modal="true"
-    :class="{ open: searchOpen }"
+    class="open"
     role="dialog"
     @click.self="searchOpen = false"
   >
