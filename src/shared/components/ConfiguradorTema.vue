@@ -11,6 +11,7 @@ import { useTheme } from '../composables/useTheme'
 import { CATALOGO_FONDOS_CANVAS } from '../backgrounds/catalog'
 import { useCanvasBackground } from '../composables/useCanvasBackground'
 import IconoTema from './IconoTema.vue'
+import '../../assets/scss/modules/theme-configurator.scss'
 
 const emit = defineEmits<{
   cerrar: []

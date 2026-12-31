@@ -71,7 +71,9 @@ let width = 460
 let height = 460
 let dpr = 1
 let rafId = 0
-let isVisible = true
+let lastFrameTs = 0
+let isVisible = false
+let initialized = false
 let reducedMotion = false
 let resizeObs: ResizeObserver | null = null
 let intersectObs: IntersectionObserver | null = null
@@ -813,7 +815,12 @@ function renderNow() {
 
 function loop(now: number) {
   if (!isVisible) return
-  renderFrame(now)
+  // En pantallas móviles limitamos a ~30fps para reducir consumo de CPU
+  const minDelta = width < 640 ? 32 : 0
+  if (minDelta === 0 || now - lastFrameTs >= minDelta) {
+    lastFrameTs = now
+    renderFrame(now)
+  }
   if (!reducedMotion) {
     rafId = requestAnimationFrame(loop)
   }
@@ -912,6 +919,13 @@ watch(
 
 let mountRafId = 0
 
+function ensureInitialized() {
+  if (initialized) return
+  initialized = true
+  readThemeColors()
+  resize()
+}
+
 onMounted(() => {
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -919,37 +933,44 @@ onMounted(() => {
     resizeObs = new ResizeObserver((entries) => {
       const box = entries[0]?.contentRect
       if (box && box.width > 0 && box.height > 0) {
+        if (!initialized && isVisible) {
+          initialized = true
+          readThemeColors()
+        }
         resize(box.width, box.height)
-        if (reducedMotion) renderNow()
+        if (reducedMotion && isVisible) renderNow()
       }
     })
     resizeObs.observe(canvasRef.value)
 
     intersectObs = new IntersectionObserver(
       (entries) => {
-        isVisible = Boolean(entries[0]?.isIntersecting)
-        if (isVisible) startLoop()
-        else cancelAnimationFrame(rafId)
+        const visibleNow = Boolean(entries[0]?.isIntersecting)
+        isVisible = visibleNow
+        if (visibleNow) {
+          mountRafId = requestAnimationFrame(() => {
+            if (!isVisible) return
+            ensureInitialized()
+            startLoop()
+          })
+        } else {
+          cancelAnimationFrame(mountRafId)
+          cancelAnimationFrame(rafId)
+        }
       },
-      { threshold: 0.02 },
+      { threshold: 0.01, rootMargin: '80px' },
     )
     intersectObs.observe(canvasRef.value)
   }
 
   themeObs = new MutationObserver(() => {
+    if (!initialized) return
     readThemeColors()
-    if (reducedMotion) renderNow()
+    if (reducedMotion && isVisible) renderNow()
   })
   themeObs.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-color-scheme', 'data-primary', 'data-surface', 'class', 'style'],
-  })
-
-  // Diferir lectura inicial de estilos/layout al siguiente frame para evitar Forced Reflow al montar
-  mountRafId = requestAnimationFrame(() => {
-    readThemeColors()
-    resize()
-    startLoop()
   })
 })
 

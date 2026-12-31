@@ -4,12 +4,6 @@ import { SITE } from '../config/site'
 import { TOPICS } from '../content/topics'
 import { FOUNDER_PROFILE } from '../content/team'
 import { DEFAULT_CONFIG_FONDOS_CANVAS } from '../shared/backgrounds/catalog'
-import {
-  fetchEspecialidadesPublic,
-  fetchProfesionalesPublic,
-  fetchSiteConfig,
-  fetchSitePagesPublic,
-} from '../lib/queries/cms'
 import type {
   CmsHomeSections,
   CmsNavItem,
@@ -174,6 +168,12 @@ export const useCmsStore = defineStore('cms', () => {
     if ((loaded.value && !force) || loading.value) return
     loading.value = true
     try {
+      const {
+        fetchEspecialidadesPublic,
+        fetchProfesionalesPublic,
+        fetchSiteConfig,
+        fetchSitePagesPublic,
+      } = await import('../lib/queries/cms')
       const [cfg, pgs, esps, profs] = await Promise.all([
         fetchSiteConfig().catch(() => null),
         fetchSitePagesPublic().catch(() => [] as SitePage[]),

@@ -388,3 +388,66 @@
     opacity: 0.65;
   }
 }
+
+/* Botones de tema en el Header (el resto del popover vive en theme-configurator.scss lazy) */
+.nav-tema-grupo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-btn-tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  background-color: var(--nav-pill-bg, var(--glass-pill));
+  border: 1px solid var(--nav-pill-borde, var(--nav-borde));
+  color: var(--nav-texto);
+  border-radius: var(--r-pill) 0 0 var(--r-pill);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+
+  &:hover,
+  &.activo {
+    background-color: var(--nav-hover);
+    color: var(--nav-hover-texto, var(--nav-texto));
+    border-color: var(--nav-borde);
+  }
+}
+
+.nav-btn-paleta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  background-color: var(--nav-pill-bg, var(--glass-pill));
+  border: 1px solid var(--nav-pill-borde, var(--nav-borde));
+  border-left: 0;
+  color: var(--nav-texto);
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  cursor: pointer;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+
+  &:hover,
+  &.activo {
+    background-color: var(--nav-hover);
+    color: var(--nav-hover-texto, var(--nav-texto));
+    border-color: var(--nav-borde);
+  }
+}
+
+.nav-tema-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 1200;
+  animation: fadeInDown 0.16s var(--ease) both;
+}

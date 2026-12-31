@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useReveal, useCounters } from '../shared/composables/useReveal'
-import HeroBoliviaCanvas from '@/shared/components/HeroBoliviaCanvas.vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, type Component } from 'vue'
+import { useReveal } from '../shared/composables/useReveal'
 import type { HeroMapLayer } from '@/shared/components/bolivia-map'
 import { useCmsStore } from '../stores/cms'
 import { useBlogFeed } from '../features/blog/useBlogFeed'
@@ -9,6 +8,10 @@ import BlogCard from '../features/blog/BlogCard.vue'
 import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
 import founderPortrait from '@/assets/img/founder-cristian.webp'
 import '../assets/scss/modules/iuriscore-home.scss'
+
+const HeroBoliviaCanvas: Component = defineAsyncComponent(
+  () => import('@/shared/components/HeroBoliviaCanvas.vue') as Promise<{ default: Component }>,
+)
 
 const cms = useCmsStore()
 const activeMapLayer = ref<HeroMapLayer>(null)
@@ -55,46 +58,53 @@ const {
   categoryLabel: 'Recurso',
 })
 const reveal = useReveal()
-const counters = useCounters()
 
-function updateStatEl(id: string, count: number, suffix = '') {
-  const el = document.getElementById(id)
-  if (!el) return
-  el.setAttribute('data-count', String(count))
-  el.setAttribute('data-final-override', `${count}${suffix}`)
-  el.textContent = `${count}${suffix}`
+let feedsIO: IntersectionObserver | null = null
+let feedsFallbackTimer = 0
+let feedsLoaded = false
+
+function triggerFeedsLoad() {
+  if (feedsLoaded) return
+  feedsLoaded = true
+  if (feedsFallbackTimer) {
+    window.clearTimeout(feedsFallbackTimer)
+    feedsFallbackTimer = 0
+  }
+  feedsIO?.disconnect()
+  feedsIO = null
+  void loadBlog()
+  void loadRecursos()
 }
-
-watch(blogTotal, (val) => {
-  if (val > 0) updateStatEl('stat-articulos', val, '+')
-})
-
-watch(recursosTotal, (val) => {
-  if (val > 0) updateStatEl('stat-recursos', val, '+')
-})
 
 onMounted(() => {
   requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      reveal.observe()
-      counters.observe()
-    })
+    reveal.observe()
   })
 
-  updateStatEl('stat-articulos', blogTotal.value || 0, blogTotal.value ? '+' : '')
-  updateStatEl('stat-especialidades', especialidadesHome.value.length || 7)
-  const svcNum = Number.parseInt(cms.homeSections.stat_servicios || '40', 10) || 40
-  updateStatEl('stat-servicios', svcNum, '+')
-  updateStatEl('stat-recursos', recursosTotal.value || 0, recursosTotal.value ? '+' : '')
-  setTimeout(() => counters.observe(), 80)
-
-  loadBlog()
-  loadRecursos()
+  // Cargar Blog y Recursos solo cuando se acerquen al viewport (below-the-fold) o tras 3.6s
+  const blogEl = document.getElementById('blog-section')
+  const recEl = document.getElementById('recursos-servicios')
+  if ('IntersectionObserver' in window && (blogEl || recEl)) {
+    feedsIO = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          triggerFeedsLoad()
+        }
+      },
+      { rootMargin: '280px 0px' },
+    )
+    if (blogEl) feedsIO.observe(blogEl)
+    if (recEl) feedsIO.observe(recEl)
+    feedsFallbackTimer = window.setTimeout(triggerFeedsLoad, 3600)
+  } else {
+    feedsFallbackTimer = window.setTimeout(triggerFeedsLoad, 1800)
+  }
 })
 
 onUnmounted(() => {
+  if (feedsFallbackTimer) window.clearTimeout(feedsFallbackTimer)
+  feedsIO?.disconnect()
   reveal.disconnect()
-  counters.disconnect()
 })
 </script>
 
@@ -193,9 +203,8 @@ onUnmounted(() => {
               <div
                 id="stat-articulos"
                 class="hstat-n"
-                :data-count="blogTotal"
               >
-                {{ blogTotal || '—' }}
+                {{ blogTotal > 0 ? `${blogTotal}+` : '—' }}
               </div>
               <div class="hstat-l">
                 Artículos
@@ -205,9 +214,8 @@ onUnmounted(() => {
               <div
                 id="stat-recursos"
                 class="hstat-n"
-                :data-count="recursosTotal"
               >
-                {{ recursosTotal || '—' }}
+                {{ recursosTotal > 0 ? `${recursosTotal}+` : '—' }}
               </div>
               <div class="hstat-l">
                 Recursos

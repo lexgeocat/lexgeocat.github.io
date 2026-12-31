@@ -16,9 +16,8 @@
   <meta name="geo.region" content="BO-L" />
   <meta name="geo.placename" content="La Paz, Bolivia" />
 
-  <!-- Preconnect a orígenes críticos (API analítica y Supabase) -->
-  <link rel="preconnect" href="https://stats.1702.workers.dev" crossorigin />
-  <link rel="preconnect" href="https://uhpgvwljcuovlwywlxat.supabase.co" crossorigin />
+  <!-- DNS Prefetch diferido para Supabase (cargado bajo demanda vía import dinámico) -->
+  <link rel="dns-prefetch" href="https://uhpgvwljcuovlwywlxat.supabase.co" />
 
   <!-- Preload fuentes críticas above-the-fold (Hero H1 + Nav/Body) -->
   <link rel="preload" as="font" type="font/woff2" href="/assets/vendor/fonts/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2" crossorigin />
@@ -84,14 +83,19 @@
   </div>
   <script type="module" src="/src/main.ts"></script>
 
-  <!-- Google Tag Manager (G-FH8WV2C62S) diferido tras load/idle o primera interacción -->
+  <!-- Google Tag Manager (G-FH8WV2C62S) diferido hasta primera interacción o 4000 ms tras load -->
   <script>
     (function () {
       var loaded = false;
+      var fallbackTimer = 0;
       var events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
       function loadGtm() {
         if (loaded) return;
         loaded = true;
+        if (fallbackTimer) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = 0;
+        }
         for (var i = 0; i < events.length; i++) {
           window.removeEventListener(events[i], loadGtm);
         }
@@ -109,11 +113,7 @@
         window.addEventListener(events[i], loadGtm, { once: true, passive: true });
       }
       window.addEventListener('load', function () {
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(loadGtm, { timeout: 3500 });
-        } else {
-          window.setTimeout(loadGtm, 2500);
-        }
+        fallbackTimer = window.setTimeout(loadGtm, 4000);
       }, { once: true });
     })();
   </script>

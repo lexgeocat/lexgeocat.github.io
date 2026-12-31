@@ -50,8 +50,30 @@ function onGlobalPointerMove(e: PointerEvent) {
   card.style.setProperty('--my', `${(((e.clientY - spotRect.top) / spotRect.height) * 100).toFixed(1)}%`)
 }
 
-onMounted(() => {
+let cmsDeferredTimer = 0
+const cmsTriggerEvents = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const
+
+function triggerCmsLoad() {
+  if (cmsDeferredTimer) {
+    window.clearTimeout(cmsDeferredTimer)
+    cmsDeferredTimer = 0
+  }
+  for (const ev of cmsTriggerEvents) {
+    window.removeEventListener(ev, triggerCmsLoad)
+  }
   void cms.loadPublic()
+}
+
+onMounted(() => {
+  // En Home diferimos Supabase hasta interacción o 3.2s para no competir con LCP; en otras rutas carga de inmediato
+  if (route.path === '/' || route.path === '/index.html') {
+    for (const ev of cmsTriggerEvents) {
+      window.addEventListener(ev, triggerCmsLoad, { once: true, passive: true })
+    }
+    cmsDeferredTimer = window.setTimeout(triggerCmsLoad, 3200)
+  } else {
+    void cms.loadPublic()
+  }
   window.addEventListener('scroll', onGlobalScroll, { passive: true })
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.addEventListener('pointermove', onGlobalPointerMove, { passive: true })
@@ -59,6 +81,10 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (cmsDeferredTimer) window.clearTimeout(cmsDeferredTimer)
+  for (const ev of cmsTriggerEvents) {
+    window.removeEventListener(ev, triggerCmsLoad)
+  }
   if (scrollRaf) cancelAnimationFrame(scrollRaf)
   window.removeEventListener('scroll', onGlobalScroll)
   document.removeEventListener('pointermove', onGlobalPointerMove)

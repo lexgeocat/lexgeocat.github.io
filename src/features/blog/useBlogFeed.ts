@@ -1,5 +1,4 @@
 import { ref } from 'vue'
-import { fetchBlogPostsPublic } from '../../lib/queries/blog'
 import { detectCategory } from '../../shared/utils/categories'
 import type { BlogPost } from '../../types/supabase'
 
@@ -76,6 +75,7 @@ export function useBlogFeed(options: {
     loading.value = true
     error.value = ''
     try {
+      const { fetchBlogPostsPublic } = await import('../../lib/queries/blog')
       const rows = await fetchBlogPostsPublic({
         categoria: options.categoria,
         etiqueta: options.etiqueta,

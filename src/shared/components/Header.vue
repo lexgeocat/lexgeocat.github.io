@@ -293,13 +293,20 @@ function onClickFueraTema(e: MouseEvent) {
   }
 }
 
+let statsBootTimer = 0
+
 onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('keydown', onKeyDown)
   document.addEventListener('mousedown', onClickFueraTema)
-  load()
+  // Diferir consulta de visitas para no competir con el LCP inicial
+  statsBootTimer = window.setTimeout(() => {
+    statsBootTimer = 0
+    void load()
+  }, 1800)
 })
 onUnmounted(() => {
+  if (statsBootTimer) window.clearTimeout(statsBootTimer)
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('keydown', onKeyDown)
   document.removeEventListener('mousedown', onClickFueraTema)

@@ -1,8 +1,14 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import { getSupabase } from '../lib/supabase/client'
 import { trackPageView } from '../shared/composables/useSiteStats'
 import adminRoutes from '../admin/routes'
 import { ROUTES, seo } from '../routes.meta'
+
+let extraIconsLoaded = false
+function ensureExtraIcons() {
+  if (extraIconsLoaded) return
+  extraIconsLoaded = true
+  void import('../assets/css/icons-extra.css')
+}
 
 // Cloudflare Workers Static Assets (auto-trailing-slash) quita `.html` de la URL;
 // redirigir al path canónico `.html` mantiene compatibilidad total con GitHub Pages.
@@ -232,7 +238,11 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  if (to.path !== '/' && to.path !== '/index.html') {
+    ensureExtraIcons()
+  }
   if (to.path.startsWith('/admin')) {
+    const { getSupabase } = await import('../lib/supabase/client')
     const { data } = await getSupabase().auth.getSession()
     const hasSession = Boolean(data.session)
     if (to.matched.some((r) => r.meta?.public)) {
