@@ -9,6 +9,7 @@ import IurisCoreGallery from '../features/iuriscore/IurisCoreGallery.vue'
 import IurisCorePricing from '../features/iuriscore/IurisCorePricing.vue'
 import IurisCoreFaq from '../features/iuriscore/IurisCoreFaq.vue'
 import '../assets/scss/modules/iuriscore.scss'
+import '../assets/scss/modules/cards-subpages.scss'
 
 const catalog = useIurisCoreCatalog()
 const {

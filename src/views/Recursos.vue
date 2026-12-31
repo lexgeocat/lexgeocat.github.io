@@ -4,6 +4,7 @@ import { getTopic } from '../content/topics'
 import { SITE } from '../config/site'
 import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
 import '../assets/scss/modules/iuriscore-home.scss'
+import '../assets/scss/modules/cards-subpages.scss'
 const topic = getTopic('recursos')!
 </script>
 

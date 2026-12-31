@@ -80,8 +80,14 @@ const mobMenuRef = ref<HTMLElement | null>(null)
 const searchTrap = useFocusTrap(searchModalRef)
 const mobTrap = useFocusTrap(mobMenuRef)
 
+let searchCssLoaded = false
+
 watch(searchOpen, (val) => {
   if (val) {
+    if (!searchCssLoaded) {
+      searchCssLoaded = true
+      void import('../../assets/scss/modules/search-modal.scss')
+    }
     searchTrap.activate()
     ensureSearchIndex()
     nextTick(() => {

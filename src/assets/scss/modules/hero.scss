@@ -16,31 +16,13 @@
         var(--color-hero-light-3) 100%);
   }
 
-  /* Animaciones de entrada escalonadas del hero */
-  &-eyebrow {
-    animation: hero-slide-up 0.7s var(--ease-out) 0.05s both;
-  }
-
-  &-title {
-    animation: hero-slide-up 0.75s var(--ease-out) 0.15s both;
-  }
-
-  &-desc {
-    animation: hero-slide-up 0.75s var(--ease-out) 0.25s both;
-  }
-
-  &-btns {
-    animation: hero-slide-up 0.75s var(--ease-out) 0.35s both;
-  }
-
-  &-stats {
-    animation: hero-slide-up 0.75s var(--ease-out) 0.45s both;
-  }
-
+  /* Render inmediato sin opacity: 0 inicial para eliminar 660ms de render delay en LCP */
   &-bg {
     position: absolute;
     inset: 0;
     pointer-events: none;
+    overflow: hidden;
+    contain: layout paint;
   }
 
   /* ═══════════════════════════════════════════
@@ -92,6 +74,8 @@
     height: 680px;
     border-radius: 50%;
     background: radial-gradient(circle, var(--color-glow-copper), transparent 65%);
+    contain: layout paint;
+    will-change: transform;
     animation: lgc-glow-move 22s ease-in-out infinite alternate;
   }
 
@@ -103,6 +87,8 @@
     height: 620px;
     border-radius: 50%;
     background: radial-gradient(circle, var(--color-glow-sapphire), transparent 65%);
+    contain: layout paint;
+    will-change: transform;
     animation: lgc-glow-move 28s ease-in-out infinite alternate-reverse;
   }
 
@@ -270,6 +256,11 @@
     display: flex;
     justify-content: center;
     align-items: center;
+
+    .bol-stage-placeholder {
+      width: 100%;
+      height: 100%;
+    }
 
     &--canvas {
       &::before,
@@ -453,6 +444,11 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
 
+      .bol-stage-placeholder {
+        grid-column: 1 / -1;
+        min-height: 320px;
+      }
+
       &::before,
       &::after {
         display: none;
@@ -533,25 +529,13 @@
   }
 }
 
-@keyframes hero-slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes lgc-glow-move {
   from {
-    transform: translate(0, 0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 
   to {
-    transform: translate(-2%, 2%) scale(1.04);
+    transform: translate3d(-16px, 16px, 0) scale(1.04);
   }
 }
 

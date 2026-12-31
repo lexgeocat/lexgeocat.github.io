@@ -6,14 +6,24 @@ import { useCanvasBackground } from '../composables/useCanvasBackground'
 
 const { effectiveBg } = useCanvasBackground()
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-const readyToPaint = ref(false)
 
 let engine: MountedCanvasEngine | null = null
 let bootTimer = 0
+const bootEvents = ['pointerdown', 'scroll', 'touchstart'] as const
 
 function syncHtmlAttr(mode: string) {
   if (typeof document === 'undefined') return
   document.documentElement.dataset.canvasBg = mode
+}
+
+function clearBootListeners() {
+  if (bootTimer) {
+    window.clearTimeout(bootTimer)
+    bootTimer = 0
+  }
+  for (const ev of bootEvents) {
+    window.removeEventListener(ev, bootNow)
+  }
 }
 
 function mountCurrent() {
@@ -23,10 +33,7 @@ function mountCurrent() {
   const mode = effectiveBg.value
   syncHtmlAttr(mode)
 
-  if (mode === 'ninguno') {
-    readyToPaint.value = false
-    return
-  }
+  if (mode === 'ninguno') return
   const cv = canvasRef.value
   if (!cv) return
 
@@ -34,29 +41,31 @@ function mountCurrent() {
     mode,
     isotipoSrc: isotipoSm,
   })
-  readyToPaint.value = true
+}
+
+function bootNow() {
+  clearBootListeners()
+  mountCurrent()
 }
 
 watch(effectiveBg, async () => {
-  if (bootTimer) {
-    window.clearTimeout(bootTimer)
-    bootTimer = 0
-  }
+  clearBootListeners()
   await nextTick()
   mountCurrent()
 })
 
 onMounted(() => {
   syncHtmlAttr(effectiveBg.value)
-  // Diferir brevemente el inicio del motor Canvas global para no competir con el LCP del Hero en móvil
-  bootTimer = window.setTimeout(() => {
-    bootTimer = 0
-    mountCurrent()
-  }, 420)
+  // En escritorio inicia tras el primer paint; en móvil se difiere para liberar CPU durante el LCP
+  const delay = window.innerWidth < 768 ? 2200 : 320
+  for (const ev of bootEvents) {
+    window.addEventListener(ev, bootNow, { once: true, passive: true })
+  }
+  bootTimer = window.setTimeout(bootNow, delay)
 })
 
 onUnmounted(() => {
-  if (bootTimer) window.clearTimeout(bootTimer)
+  clearBootListeners()
   engine?.destroy()
   engine = null
   if (typeof document !== 'undefined') {
@@ -70,7 +79,6 @@ onUnmounted(() => {
     v-show="effectiveBg !== 'ninguno'"
     ref="canvasRef"
     class="lgc-global-canvas"
-    :class="{ 'is-ready': readyToPaint }"
     aria-hidden="true"
   />
 </template>
@@ -84,11 +92,7 @@ onUnmounted(() => {
   z-index: 0;
   pointer-events: none;
   display: block;
-  opacity: 0;
-  transition: opacity 0.45s ease;
-}
-
-.lgc-global-canvas.is-ready {
-  opacity: 1;
+  contain: strict;
+  transform: translateZ(0);
 }
 </style>

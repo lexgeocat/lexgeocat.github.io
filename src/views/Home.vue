@@ -15,6 +15,8 @@ const HeroBoliviaCanvas: Component = defineAsyncComponent(
 
 const cms = useCmsStore()
 const activeMapLayer = ref<HeroMapLayer>(null)
+const heroVisualRef = ref<HTMLElement | null>(null)
+const boliviaReady = ref(false)
 const founderPhotoSrc = computed(() => {
   const custom = cms.fundador?.foto_url?.trim()
   return custom ? custom : founderPortrait
@@ -60,7 +62,9 @@ const {
 const reveal = useReveal()
 
 let feedsIO: IntersectionObserver | null = null
+let boliviaIO: IntersectionObserver | null = null
 let feedsFallbackTimer = 0
+let boliviaTimer = 0
 let feedsLoaded = false
 
 function triggerFeedsLoad() {
@@ -76,12 +80,47 @@ function triggerFeedsLoad() {
   void loadRecursos()
 }
 
+function enableBoliviaCanvas() {
+  if (boliviaReady.value) return
+  boliviaReady.value = true
+  boliviaIO?.disconnect()
+  boliviaIO = null
+  if (boliviaTimer) {
+    window.clearTimeout(boliviaTimer)
+    boliviaTimer = 0
+  }
+}
+
 onMounted(() => {
   requestAnimationFrame(() => {
     reveal.observe()
   })
 
-  // Cargar Blog y Recursos solo cuando se acerquen al viewport (below-the-fold) o tras 3.6s
+  // En escritorio montamos el mapa 3D justo tras el primer paint; en móvil solo al entrar al viewport
+  if (window.innerWidth >= 1120) {
+    const winWithIdle = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number
+    }
+    if (typeof winWithIdle.requestIdleCallback === 'function') {
+      winWithIdle.requestIdleCallback(enableBoliviaCanvas, { timeout: 350 })
+    } else {
+      boliviaTimer = window.setTimeout(enableBoliviaCanvas, 120)
+    }
+  } else if ('IntersectionObserver' in window && heroVisualRef.value) {
+    boliviaIO = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          enableBoliviaCanvas()
+        }
+      },
+      { threshold: 0.08 },
+    )
+    boliviaIO.observe(heroVisualRef.value)
+  } else {
+    boliviaTimer = window.setTimeout(enableBoliviaCanvas, 1800)
+  }
+
+  // Cargar Blog y Recursos solo cuando se acerquen al viewport (below-the-fold) o tras 4.5s
   const blogEl = document.getElementById('blog-section')
   const recEl = document.getElementById('recursos-servicios')
   if ('IntersectionObserver' in window && (blogEl || recEl)) {
@@ -91,19 +130,21 @@ onMounted(() => {
           triggerFeedsLoad()
         }
       },
-      { rootMargin: '280px 0px' },
+      { rootMargin: '240px 0px' },
     )
     if (blogEl) feedsIO.observe(blogEl)
     if (recEl) feedsIO.observe(recEl)
-    feedsFallbackTimer = window.setTimeout(triggerFeedsLoad, 3600)
+    feedsFallbackTimer = window.setTimeout(triggerFeedsLoad, 4500)
   } else {
-    feedsFallbackTimer = window.setTimeout(triggerFeedsLoad, 1800)
+    feedsFallbackTimer = window.setTimeout(triggerFeedsLoad, 2500)
   }
 })
 
 onUnmounted(() => {
   if (feedsFallbackTimer) window.clearTimeout(feedsFallbackTimer)
+  if (boliviaTimer) window.clearTimeout(boliviaTimer)
   feedsIO?.disconnect()
+  boliviaIO?.disconnect()
   reveal.disconnect()
 })
 </script>
@@ -224,9 +265,20 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="hero-visual">
+        <div
+          ref="heroVisualRef"
+          class="hero-visual"
+        >
           <div class="floating-dashboard floating-dashboard--canvas">
-            <HeroBoliviaCanvas :active-layer="activeMapLayer" />
+            <HeroBoliviaCanvas
+              v-if="boliviaReady"
+              :active-layer="activeMapLayer"
+            />
+            <div
+              v-else
+              class="bol-stage-placeholder"
+              aria-hidden="true"
+            />
 
             <router-link
               to="/pages/derecho.html"

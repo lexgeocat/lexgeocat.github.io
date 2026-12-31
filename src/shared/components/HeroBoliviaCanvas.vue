@@ -186,13 +186,14 @@ function drawPolygonPath(
 
 function drawRadarFloor(ctx: CanvasRenderingContext2D, t: number) {
   const isLight = colors.isLight
+  const isCompact = width < 520
   const ringRadii = [0.64, 0.94, 1.16]
 
   // Anillos geodésicos proyectados en z = 0
   for (let rIdx = 0; rIdx < ringRadii.length; rIdx++) {
     const rad = ringRadii[rIdx]!
     ctx.beginPath()
-    const segs = 72
+    const segs = isCompact ? 40 : 72
     for (let i = 0; i <= segs; i++) {
       const ang = (i / segs) * Math.PI * 2
       const pr = project(Math.cos(ang) * rad, Math.sin(ang) * rad, 0)
@@ -815,9 +816,13 @@ function renderNow() {
 
 function loop(now: number) {
   if (!isVisible) return
-  // En pantallas móviles limitamos a ~30fps para reducir consumo de CPU
-  const minDelta = width < 640 ? 32 : 0
-  if (minDelta === 0 || now - lastFrameTs >= minDelta) {
+  if (document.hidden) {
+    rafId = requestAnimationFrame(loop)
+    return
+  }
+  // En pantallas móviles limitamos a ~20fps para reducir drásticamente el consumo de CPU
+  const minDelta = width < 640 ? 50 : 16
+  if (now - lastFrameTs >= minDelta) {
     lastFrameTs = now
     renderFrame(now)
   }

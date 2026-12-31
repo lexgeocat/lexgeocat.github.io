@@ -8,6 +8,7 @@ import logoRpa from '../assets/img/logo-rpa.jpg'
 import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 import FounderPortraitStage from '../shared/components/FounderPortraitStage.vue'
 import '../assets/scss/modules/article.scss'
+import '../assets/scss/modules/cards-subpages.scss'
 import type { Profesional } from '../types/supabase'
 
 const cms = useCmsStore()

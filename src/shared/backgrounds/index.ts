@@ -228,13 +228,20 @@ export function mountCanvasEngine(
     attributeFilter: ['data-color-scheme', 'data-primary', 'data-surface', 'data-theme'],
   })
 
+  let lastDrawTs = 0
+
   const tick = (now: number) => {
     if (destroyed) return
     rafId = window.requestAnimationFrame(tick)
-    if (document.hidden) {
+    if (document.hidden || canvas.style.display === 'none') {
       lastTs = now
       return
     }
+    // En pantallas móviles limitamos a ~24fps para proteger el hilo principal y batería
+    if (state.isMobile && now - lastDrawTs < 42) {
+      return
+    }
+    lastDrawTs = now
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000))
     lastTs = now
     t += dt
