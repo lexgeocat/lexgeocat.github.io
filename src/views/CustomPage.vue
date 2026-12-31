@@ -5,6 +5,7 @@ import { useHead } from '@unhead/vue'
 import { fetchSitePageBySlug } from '../lib/queries/cms'
 import { sanitizeHtml } from '../shared/utils/sanitizeHtml'
 import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
+import '../assets/scss/modules/article.scss'
 import type { SitePage } from '../types/supabase'
 
 const route = useRoute()

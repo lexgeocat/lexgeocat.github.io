@@ -1,5 +1,5 @@
-/* LexGeoCat Service Worker — Offline Shell + Asset Cache (v1) */
-const CACHE_NAME = 'lexgeocat-pwa-v1'
+/* LexGeoCat Service Worker — Offline Shell + Asset Cache (v2) */
+const CACHE_NAME = 'lexgeocat-pwa-v2'
 const PRECACHE_URLS = [
   '/',
   '/index.html',

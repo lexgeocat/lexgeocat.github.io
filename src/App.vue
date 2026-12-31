@@ -17,21 +17,37 @@ router.isReady().then(() => { ready.value = true })
 const SPOTLIGHT_SELECTOR =
   '.cat-card, .fd-card, .mv-card, .pc, .svc-item, .prof-dir-card, .cred-card, .process-step, .inst-founder-card'
 
+let scrollRaf = 0
+
 function onGlobalScroll() {
-  const doc = document.documentElement
-  const max = Math.max(1, doc.scrollHeight - window.innerHeight)
-  scrollPct.value = Math.min(100, Math.max(0, (window.scrollY / max) * 100))
+  if (scrollRaf) return
+  scrollRaf = requestAnimationFrame(() => {
+    scrollRaf = 0
+    const doc = document.documentElement
+    const max = Math.max(1, doc.scrollHeight - window.innerHeight)
+    scrollPct.value = Math.min(100, Math.max(0, (window.scrollY / max) * 100))
+  })
 }
+
+let activeSpotCard: HTMLElement | null = null
+let spotRect: DOMRect | null = null
 
 function onGlobalPointerMove(e: PointerEvent) {
   if (e.pointerType !== 'mouse') return
   const target = e.target as Element | null
   const card = target?.closest?.(SPOTLIGHT_SELECTOR) as HTMLElement | null
-  if (!card) return
-  const r = card.getBoundingClientRect()
-  if (!r.width || !r.height) return
-  card.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`)
-  card.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`)
+  if (!card) {
+    activeSpotCard = null
+    spotRect = null
+    return
+  }
+  if (card !== activeSpotCard || !spotRect) {
+    activeSpotCard = card
+    spotRect = card.getBoundingClientRect()
+  }
+  if (!spotRect.width || !spotRect.height) return
+  card.style.setProperty('--mx', `${(((e.clientX - spotRect.left) / spotRect.width) * 100).toFixed(1)}%`)
+  card.style.setProperty('--my', `${(((e.clientY - spotRect.top) / spotRect.height) * 100).toFixed(1)}%`)
 }
 
 onMounted(() => {
@@ -43,6 +59,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (scrollRaf) cancelAnimationFrame(scrollRaf)
   window.removeEventListener('scroll', onGlobalScroll)
   document.removeEventListener('pointermove', onGlobalPointerMove)
 })

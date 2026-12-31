@@ -89,7 +89,14 @@ export function mountCanvasEngine(
     height: 0,
     isMobile: false,
     reducedMotion,
-    palette: readLiveThemePalette(),
+    palette: {
+      isLight: false,
+      primary: [59, 130, 246],
+      accent: [56, 189, 248],
+      gold: [218, 184, 112],
+      emerald: [52, 211, 153],
+      ink: [226, 232, 240],
+    },
     pointer: {
       x: -9999,
       y: -9999,
@@ -105,32 +112,40 @@ export function mountCanvasEngine(
   }
 
   let rafId = 0
+  let initRafId = 0
   let destroyed = false
   let t = 0
   let lastTs = performance.now()
   let resizeTimer: number | null = null
 
-  const measureAndResize = () => {
+  const applyDimensions = (w: number, h: number) => {
     if (destroyed) return
-    const rect = options.container?.getBoundingClientRect()
-    const w = Math.max(1, Math.round(rect ? rect.width : window.innerWidth))
-    const h = Math.max(1, Math.round(rect ? rect.height : window.innerHeight))
-    const isMobile = w < 640
+    const nextW = Math.max(1, Math.round(w))
+    const nextH = Math.max(1, Math.round(h))
+    const isMobile = nextW < 640
     const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2)
 
-    state.width = w
-    state.height = h
+    state.width = nextW
+    state.height = nextH
     state.isMobile = isMobile
 
-    canvas.width = Math.round(w * dpr)
-    canvas.height = Math.round(h * dpr)
-    canvas.style.width = `${w}px`
-    canvas.style.height = `${h}px`
+    canvas.width = Math.round(nextW * dpr)
+    canvas.height = Math.round(nextH * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     scene.onResize?.(state)
     if (reducedMotion) {
       scene.draw(state, 0, 1.2)
+    }
+  }
+
+  const measureAndResize = () => {
+    if (destroyed) return
+    if (options.container) {
+      const rect = options.container.getBoundingClientRect()
+      applyDimensions(rect.width, rect.height)
+    } else {
+      applyDimensions(window.innerWidth, window.innerHeight)
     }
   }
 
@@ -196,7 +211,12 @@ export function mountCanvasEngine(
 
   let resizeObs: ResizeObserver | null = null
   if (options.container && 'ResizeObserver' in window) {
-    resizeObs = new ResizeObserver(onWindowResize)
+    resizeObs = new ResizeObserver((entries) => {
+      const box = entries[0]?.contentRect
+      if (box && box.width > 0 && box.height > 0) {
+        applyDimensions(box.width, box.height)
+      }
+    })
     resizeObs.observe(options.container)
   }
 
@@ -230,16 +250,22 @@ export function mountCanvasEngine(
     scene.draw(state, dt, t)
   }
 
-  measureAndResize()
-  if (!reducedMotion) {
-    lastTs = performance.now()
-    rafId = window.requestAnimationFrame(tick)
-  }
+  // Diferir lectura inicial de getComputedStyle / dimensiones al siguiente frame para evitar Forced Reflow
+  initRafId = window.requestAnimationFrame(() => {
+    if (destroyed) return
+    state.palette = readLiveThemePalette()
+    measureAndResize()
+    if (!reducedMotion) {
+      lastTs = performance.now()
+      rafId = window.requestAnimationFrame(tick)
+    }
+  })
 
   return {
     refreshTheme,
     destroy() {
       destroyed = true
+      if (initRafId) window.cancelAnimationFrame(initRafId)
       if (rafId) window.cancelAnimationFrame(rafId)
       if (resizeTimer !== null) window.clearTimeout(resizeTimer)
       targetEl.removeEventListener('pointermove', onPointerMove as EventListener)

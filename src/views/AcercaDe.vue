@@ -7,6 +7,7 @@ import logoSib from '../assets/img/logo-sib.jpg'
 import logoRpa from '../assets/img/logo-rpa.jpg'
 import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
 import FounderPortraitStage from '../shared/components/FounderPortraitStage.vue'
+import '../assets/scss/modules/article.scss'
 import type { Profesional } from '../types/supabase'
 
 const cms = useCmsStore()
@@ -167,7 +168,10 @@ onUnmounted(() => {
                 <img
                   alt="Sociedad de Ingenieros de Bolivia"
                   :src="logoSib"
+                  width="56"
+                  height="56"
                   loading="lazy"
+                  decoding="async"
                 >
               </div>
               <div class="cred-info">
@@ -193,7 +197,10 @@ onUnmounted(() => {
                 <img
                   alt="Registro Público de la Abogacía"
                   :src="logoRpa"
+                  width="56"
+                  height="56"
                   loading="lazy"
+                  decoding="async"
                 >
               </div>
               <div class="cred-info">
@@ -300,7 +307,10 @@ onUnmounted(() => {
                   v-if="prof.foto_url"
                   :src="prof.foto_url"
                   :alt="prof.nombre"
+                  width="64"
+                  height="64"
                   loading="lazy"
+                  decoding="async"
                 >
                 <span v-else>{{ getInitials(prof.nombre) }}</span>
               </div>

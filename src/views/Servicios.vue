@@ -14,6 +14,7 @@ import { useBlogFeed } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
 import CotizadorModal from '../features/cotizador/CotizadorModal.vue'
 import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
+import '../assets/scss/modules/servicios.scss'
 import type { FactorPrecio } from '../types/supabase'
 
 interface AreaMeta {

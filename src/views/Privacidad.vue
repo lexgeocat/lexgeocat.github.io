@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import { useReveal } from '../shared/composables/useReveal'
 import { useCmsStore } from '../stores/cms'
 import { sanitizeHtml } from '../shared/utils/sanitizeHtml'
+import '../assets/scss/modules/article.scss'
 
 const cms = useCmsStore()
 const reveal = useReveal()

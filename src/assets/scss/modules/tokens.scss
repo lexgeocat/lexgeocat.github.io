@@ -98,6 +98,8 @@
    --color-success: #10b981;
    --color-success-dark: #059669;
    --color-success-glow: rgb(16 185 129 / 28%);
+   --color-whatsapp-btn: #047857;
+   --color-whatsapp-btn-hover: #065f46;
 
    /* ══════════════════════════════════════
      3. COLORES DE ESPECIALIDADES
@@ -200,11 +202,11 @@
         - Mono: JetBrains Mono (Coordenadas, códigos, métricas)
      ══════════════════════════════════════ */
 
-   --font-display: 'DM Serif Display', georgia, 'Times New Roman', serif;
-   --font-heading: 'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', sans-serif;
-   --font-brand: 'Syne', 'Inter', system-ui, sans-serif;
-   --font-body: 'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', sans-serif;
-   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+   --font-display: 'DM Serif Display', 'DM Serif Display Fallback', georgia, 'Times New Roman', serif;
+   --font-heading: 'Inter', 'Inter Fallback', -apple-system, blinkmacsystemfont, 'Segoe UI', sans-serif;
+   --font-brand: 'Syne', 'Syne Fallback', 'Inter', 'Inter Fallback', system-ui, sans-serif;
+   --font-body: 'Inter', 'Inter Fallback', -apple-system, blinkmacsystemfont, 'Segoe UI', sans-serif;
+   --font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, 'Cascadia Code', monospace;
 
    /* ══════════════════════════════════════
      8. ESCALA TIPOGRÁFICA MODULAR

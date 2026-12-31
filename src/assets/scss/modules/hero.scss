@@ -645,8 +645,7 @@
 
   .fd-card {
     position: absolute;
-    background-color: color-mix(in srgb, var(--card) 86%, transparent);
-    backdrop-filter: blur(18px) saturate(145%);
+    background-color: color-mix(in srgb, var(--card) 94%, transparent);
     border: 1px solid var(--border2);
     padding: 9px 11px;
     border-radius: 14px;
@@ -654,11 +653,11 @@
     align-items: center;
     gap: 9px;
     box-shadow: var(--sh2);
+    will-change: transform;
     transition:
       transform 0.28s var(--ease),
-      border-color 0.28s var(--ease),
-      box-shadow 0.28s var(--ease),
-      background-color 0.28s var(--ease);
+      opacity 0.28s var(--ease),
+      border-color 0.28s var(--ease);
     width: 178px;
     z-index: 3;
     border-left: 3px solid var(--copper);
@@ -681,12 +680,8 @@
     }
 
     &:hover {
-      background-color: var(--card);
       border-color: var(--copper);
       transform: translateY(-4px) scale(1.03);
-      box-shadow:
-        var(--sh3),
-        0 0 26px var(--color-glow-copper);
       border-left-color: var(--sapphire);
 
       &::before {
@@ -704,7 +699,7 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: all 0.24s var(--ease);
+      transition: transform 0.24s var(--ease);
 
       i {
         font-size: 0.9rem;
@@ -713,16 +708,12 @@
     }
 
     &:hover .fd-icon {
-      background-color: var(--sapphire-lt);
-      border-color: var(--sapphire-bd);
       transform: scale(1.08);
-
-      i {
-        color: var(--sapphire);
-      }
     }
 
-    h4 {
+    h4,
+    .fd-title {
+      display: block;
       font-family: var(--font-heading);
       font-size: 0.75rem;
       font-weight: 700;

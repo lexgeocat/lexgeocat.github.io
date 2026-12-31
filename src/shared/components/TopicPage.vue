@@ -7,6 +7,7 @@ import type { TopicConfig } from '../../content/topics'
 import { useCmsStore } from '../../stores/cms'
 import { sanitizeHtml } from '../utils/sanitizeHtml'
 import PageHeroCanvas from './PageHeroCanvas.vue'
+import '../../assets/scss/modules/article.scss'
 
 const props = defineProps<{ topic: TopicConfig }>()
 const cms = useCmsStore()

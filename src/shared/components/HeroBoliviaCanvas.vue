@@ -832,12 +832,21 @@ function startLoop() {
   }
 }
 
-function resize() {
+function resize(knownW?: number, knownH?: number) {
   const canvas = canvasRef.value
   if (!canvas) return
-  const rect = canvas.getBoundingClientRect()
-  width = Math.max(240, Math.floor(rect.width))
-  height = Math.max(240, Math.floor(rect.height))
+  let nextW = knownW
+  let nextH = knownH
+  if (nextW === undefined || nextH === undefined) {
+    const rect = canvas.getBoundingClientRect()
+    nextW = rect.width
+    nextH = rect.height
+  }
+  const w = Math.max(240, Math.floor(nextW))
+  const h = Math.max(240, Math.floor(nextH))
+  if (w === width && h === height && canvas.width > 0) return
+  width = w
+  height = h
   dpr = Math.min(window.devicePixelRatio || 1, width < 520 ? 1.5 : 2)
   canvas.width = Math.floor(width * dpr)
   canvas.height = Math.floor(height * dpr)
@@ -901,15 +910,18 @@ watch(
   },
 )
 
+let mountRafId = 0
+
 onMounted(() => {
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  readThemeColors()
-  resize()
 
   if (canvasRef.value) {
-    resizeObs = new ResizeObserver(() => {
-      resize()
-      if (reducedMotion) renderNow()
+    resizeObs = new ResizeObserver((entries) => {
+      const box = entries[0]?.contentRect
+      if (box && box.width > 0 && box.height > 0) {
+        resize(box.width, box.height)
+        if (reducedMotion) renderNow()
+      }
     })
     resizeObs.observe(canvasRef.value)
 
@@ -933,10 +945,16 @@ onMounted(() => {
     attributeFilter: ['data-color-scheme', 'data-primary', 'data-surface', 'class', 'style'],
   })
 
-  startLoop()
+  // Diferir lectura inicial de estilos/layout al siguiente frame para evitar Forced Reflow al montar
+  mountRafId = requestAnimationFrame(() => {
+    readThemeColors()
+    resize()
+    startLoop()
+  })
 })
 
 onUnmounted(() => {
+  cancelAnimationFrame(mountRafId)
   cancelAnimationFrame(rafId)
   resizeObs?.disconnect()
   intersectObs?.disconnect()

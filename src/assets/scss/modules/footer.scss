@@ -83,7 +83,8 @@
     }
   }
 
-  h3 {
+  h3,
+  .ft-brand-title {
     font-family: var(--font-brand);
     font-size: var(--fs-2xl);
     font-weight: 800;
@@ -171,7 +172,8 @@
 }
 
 .ft-col {
-  h4 {
+  h4,
+  .ft-col-title {
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
     font-weight: 600;

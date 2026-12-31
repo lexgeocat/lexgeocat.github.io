@@ -1,18 +1,29 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  ref,
+  onMounted,
+  onUnmounted,
+  watch,
+  nextTick,
+  type Component,
+} from 'vue'
 import { SITE } from '../../config/site'
 import { useTheme } from '../composables/useTheme'
 import { PRIMARIOS } from '../theme/tema'
 import IconoTema from './IconoTema.vue'
-import ConfiguradorTema from './ConfiguradorTema.vue'
 import { useSiteStats, FLAG_CDN, FLAG_CDN_2X } from '../composables/useSiteStats'
 import { useFocusTrap } from '../composables/useFocusTrap'
 import { usePwa } from '../composables/usePwa'
-import isotipo from '@/assets/img/isotipo.webp'
+import isotipoSm from '@/assets/img/isotipo-sm.webp'
 import { useRouter } from 'vue-router'
-import { fetchServiciosActivos, fetchNormativaActiva, fetchBlogPostsPublic } from '../../lib/queries'
 import { useCmsStore } from '../../stores/cms'
 import type { BlogPost, Normativa, Servicio } from '../../types/supabase'
+
+const ConfiguradorTema: Component = defineAsyncComponent(
+  () => import('./ConfiguradorTema.vue') as Promise<{ default: Component }>,
+)
 
 const { config, esOscuro, alternarEsquema } = useTheme()
 const { hasNativePrompt, promptInstall } = usePwa()
@@ -47,6 +58,9 @@ async function ensureSearchIndex() {
   if (searchDataLoaded.value || searchLoading.value) return
   searchLoading.value = true
   try {
+    const { fetchServiciosActivos, fetchNormativaActiva, fetchBlogPostsPublic } = await import(
+      '../../lib/queries'
+    )
     const [sv, nm, bl] = await Promise.all([
       fetchServiciosActivos().catch(() => [] as Servicio[]),
       fetchNormativaActiva().catch(() => [] as Normativa[]),
@@ -308,8 +322,11 @@ onUnmounted(() => {
           <div class="logo-icon">
             <img
               id="hdr-logo"
-              :src="isotipo"
+              :src="isotipoSm"
               alt="Isotipo LexGeoCat"
+              width="38"
+              height="38"
+              decoding="async"
             >
           </div>
           <div class="logo-text">
@@ -538,8 +555,12 @@ onUnmounted(() => {
           style="padding: 4px"
         >
           <img
-            :src="isotipo"
+            :src="isotipoSm"
             alt="Isotipo LexGeoCat"
+            width="32"
+            height="32"
+            loading="lazy"
+            decoding="async"
             style="width: 100%; height: 100%; object-fit: contain"
           >
         </div>

@@ -120,16 +120,16 @@
     }
   }
 
-  /* WhatsApp */
+  /* WhatsApp — WCAG AA (ratio 5.48:1 sobre #fff) */
   &-whatsapp {
-    background-color: var(--color-success) !important;
+    background-color: var(--color-whatsapp-btn) !important;
     color: #fff !important;
     box-shadow:
       0 4px 16px var(--color-success-glow),
       var(--sh-inset) !important;
 
     &:hover {
-      background-color: var(--color-success-dark) !important;
+      background-color: var(--color-whatsapp-btn-hover) !important;
       transform: translateY(-2px);
       box-shadow:
         0 8px 24px var(--color-success-glow),

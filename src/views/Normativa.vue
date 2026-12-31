@@ -12,6 +12,7 @@ import {
 import { useNormativaTaxonomia } from '../features/normativa/useNormativaTaxonomia'
 import { resolveNormativaImageUrl } from '../lib/normativaImage'
 import PageHeroCanvas from '../shared/components/PageHeroCanvas.vue'
+import '../assets/scss/modules/normativa.scss'
 import type { Normativa } from '../types/supabase'
 
 // ── Servicios ─────────────────────────────────────────────────────────────────
@@ -437,7 +438,10 @@ onUnmounted(() => {
               v-if="cardImage(n.id)"
               :src="cardImage(n.id)!"
               :alt="`Portada de ${n.titulo}`"
+              width="300"
+              height="400"
               loading="lazy"
+              decoding="async"
               class="norm-card-img"
             >
             <div

@@ -15,7 +15,10 @@ defineProps<{ entry: BlogEntry }>()
         v-if="entry.thumb"
         :src="entry.thumb"
         :alt="entry.title"
+        width="480"
+        height="300"
         loading="lazy"
+        decoding="async"
       >
       <div
         v-else

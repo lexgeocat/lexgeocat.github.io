@@ -8,6 +8,7 @@ import { useIurisCoreCatalog } from '../features/iuriscore/useIurisCoreCatalog'
 import IurisCoreGallery from '../features/iuriscore/IurisCoreGallery.vue'
 import IurisCorePricing from '../features/iuriscore/IurisCorePricing.vue'
 import IurisCoreFaq from '../features/iuriscore/IurisCoreFaq.vue'
+import '../assets/scss/modules/iuriscore.scss'
 
 const catalog = useIurisCoreCatalog()
 const {
@@ -244,6 +245,9 @@ onUnmounted(() => {
             <img
               :src="portadaPc.url"
               :alt="portadaPc.titulo"
+              width="960"
+              height="600"
+              decoding="async"
               class="ic-device-pc-img"
             >
           </button>
@@ -291,6 +295,10 @@ onUnmounted(() => {
             <img
               :src="portadaMovil.url"
               :alt="portadaMovil.titulo"
+              width="360"
+              height="740"
+              loading="lazy"
+              decoding="async"
               class="ic-device-phone-img"
             >
             <span class="ic-device-phone-tag">

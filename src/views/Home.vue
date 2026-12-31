@@ -8,10 +8,14 @@ import { useBlogFeed } from '../features/blog/useBlogFeed'
 import BlogCard from '../features/blog/BlogCard.vue'
 import IurisCoreLogo from '../shared/components/IurisCoreLogo.vue'
 import founderPortrait from '@/assets/img/founder-cristian.webp'
+import '../assets/scss/modules/iuriscore-home.scss'
 
 const cms = useCmsStore()
 const activeMapLayer = ref<HeroMapLayer>(null)
-const founderPhotoSrc = computed(() => cms.fundador?.foto_url || founderPortrait)
+const founderPhotoSrc = computed(() => {
+  const custom = cms.fundador?.foto_url?.trim()
+  return custom ? custom : founderPortrait
+})
 
 const ESP_CARD_CLASS: Record<string, string> = {
   derecho: 'esp-derecho',
@@ -232,7 +236,7 @@ onUnmounted(() => {
                 />
               </div>
               <div>
-                <h4>Derecho</h4>
+                <span class="fd-title">Derecho</span>
                 <p>Civil, Agrario y Registral</p>
               </div>
             </router-link>
@@ -253,7 +257,7 @@ onUnmounted(() => {
                 />
               </div>
               <div>
-                <h4>Catastro</h4>
+                <span class="fd-title">Catastro</span>
                 <p>Valuación y registro predial</p>
               </div>
             </router-link>
@@ -274,7 +278,7 @@ onUnmounted(() => {
                 />
               </div>
               <div>
-                <h4>Ordenamiento Territorial</h4>
+                <span class="fd-title">Ordenamiento Territorial</span>
                 <p>Zonificación y uso de suelo</p>
               </div>
             </router-link>
@@ -295,7 +299,7 @@ onUnmounted(() => {
                 />
               </div>
               <div>
-                <h4>Geografía</h4>
+                <span class="fd-title">Geografía</span>
                 <p>Análisis territorial y riesgos</p>
               </div>
             </router-link>
@@ -316,7 +320,7 @@ onUnmounted(() => {
                 />
               </div>
               <div>
-                <h4>Topografía y Geodesia</h4>
+                <span class="fd-title">Topografía y Geodesia</span>
                 <p>GNSS y redes SIRGAS-BOL</p>
               </div>
             </router-link>
@@ -337,7 +341,7 @@ onUnmounted(() => {
                 />
               </div>
               <div>
-                <h4>Geomática</h4>
+                <span class="fd-title">Geomática</span>
                 <p>PostGIS, QGIS y Teledetección</p>
               </div>
             </router-link>
@@ -358,7 +362,7 @@ onUnmounted(() => {
                 />
               </div>
               <div>
-                <h4>Software &amp; Web GIS</h4>
+                <span class="fd-title">Software &amp; Web GIS</span>
                 <p>Geoportales y apps a medida</p>
               </div>
             </router-link>
@@ -796,7 +800,10 @@ onUnmounted(() => {
               <img
                 :src="founderPhotoSrc"
                 :alt="cms.fundador?.nombre || cms.config.founder"
+                width="88"
+                height="88"
                 loading="lazy"
+                decoding="async"
               >
             </div>
             <div class="inst-founder-card__meta">

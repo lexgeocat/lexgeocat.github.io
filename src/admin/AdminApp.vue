@@ -336,7 +336,8 @@ import { useTheme } from '../shared/composables/useTheme'
 import { fetchCotizacionesPendientesCount } from '../lib/queries/cotizaciones'
 import { fetchBlogComentariosPendientesCount } from '../lib/queries/blog'
 import AdminConfirmModal from './components/AdminConfirmModal.vue'
-import isotipo from '@/assets/img/isotipo.webp'
+import isotipo from '@/assets/img/isotipo-sm.webp'
+import '../assets/css/icons-admin.css'
 
 const { user, isAdmin, loading, signOut, onSessionExpired } = useAdminAuth()
 const { toast } = useAdminToast()

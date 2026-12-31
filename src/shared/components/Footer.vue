@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useCmsStore } from '../../stores/cms'
-import isotipo from '@/assets/img/isotipo.webp'
+import isotipoSm from '@/assets/img/isotipo-sm.webp'
 
 const cms = useCmsStore()
 const showTop = ref(false)
@@ -31,13 +31,19 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
         <div class="ft-brand">
           <div class="ft-brand-head">
             <img
-              :src="isotipo"
+              :src="isotipoSm"
               alt=""
               aria-hidden="true"
               class="ft-brand-logo"
+              width="44"
+              height="44"
+              loading="lazy"
+              decoding="async"
             >
             <div>
-              <h3>Lex<span class="geo">Geo</span><span class="cat">Cat</span></h3>
+              <div class="ft-brand-title">
+                Lex<span class="geo">Geo</span><span class="cat">Cat</span>
+              </div>
               <div class="ft-tagline">
                 {{ cms.config.tagline }}
               </div>
@@ -108,7 +114,9 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           </div>
         </div>
         <div class="ft-col">
-          <h4>Especialidades</h4>
+          <p class="ft-col-title">
+            Especialidades
+          </p>
           <ul>
             <li
               v-for="esp in cms.especialidades.filter((e) => e.slug !== 'recursos' && e.activo)"
@@ -132,7 +140,9 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           </ul>
         </div>
         <div class="ft-col">
-          <h4>Plataforma</h4>
+          <p class="ft-col-title">
+            Plataforma
+          </p>
           <ul>
             <li>
               <a

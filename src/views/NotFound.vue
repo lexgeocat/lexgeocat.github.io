@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { SITE } from '../config/site'
+import '../assets/scss/modules/article.scss'
 </script>
 
 <template>

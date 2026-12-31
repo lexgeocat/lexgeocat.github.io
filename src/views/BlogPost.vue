@@ -15,6 +15,7 @@ import { sanitizeHtml } from '../shared/utils/sanitizeHtml'
 import { checkSubmission, generateCaptcha, recordSubmission, type CaptchaChallenge } from '../features/cotizador/anti-spam'
 import { useCmsStore } from '../stores/cms'
 import { SITE_URL } from '../routes.meta'
+import '../assets/scss/modules/article.scss'
 import type { BlogComentario, BlogPost, Profesional } from '../types/supabase'
 
 const route = useRoute()
@@ -390,6 +391,9 @@ onUnmounted(() => {
             <img
               :src="post.portada_url"
               :alt="post.titulo"
+              width="960"
+              height="540"
+              decoding="async"
             >
           </figure>
 
@@ -470,6 +474,10 @@ onUnmounted(() => {
               v-if="autorPerfil.foto_url"
               :src="autorPerfil.foto_url"
               :alt="autorPerfil.nombre"
+              width="64"
+              height="64"
+              loading="lazy"
+              decoding="async"
               class="bp-author-ava"
             >
             <div
